@@ -194,7 +194,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   html,body{margin:0;padding:0;color:var(--tx);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
     font-weight:var(--w-body);line-height:1.45;letter-spacing:-.01em;
-    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+    overflow-wrap:break-word}   /* un enlace pegado en una nota, o un nombre sin espacios, se parte: no ensancha la pagina */
   /* la raiz NO lleva tamaño: si lo fijara, 1rem dejaria de ser la letra del
      telefono y la escala no creceria nunca. El tamaño base va en body. */
   body{max-width:600px;margin:0 auto;min-height:100vh;min-height:100dvh;overflow-x:hidden;
@@ -499,10 +500,14 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .streak .stpost b{color:var(--tx2);font-weight:var(--w-bold);font-variant-numeric:tabular-nums}
 
   /* la semana pasa de siete tarjetas a un riel */
-  .week{display:flex;border-top:1px solid var(--line);container-type:inline-size}
-  .week .day{flex:1;min-width:0;border-radius:0;box-shadow:none;background:none;border:none;
-    border-left:1px solid var(--line);padding:10px 2px 9px}
+  /* HU-110: siete dias de 44 px y sus lineas piden 315. Con menos (un telefono de 320 px, o media pantalla con la
+     letra al doble) van en dos filas, cuatro y tres, como en «¿Que dias entrenas?». La cuenta va en el
+     ancho y no en una @container, que en iOS 15, el ultimo de los de 320 px, no existe */
+  .week{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);container-type:inline-size;overflow:hidden}
+  .week .day{flex:1 1 min(25%,max(0px,(315px - 100%)*999));max-width:max(25%,(100% - 314px)*999);min-width:0;border-radius:0;background:none;border:none;
+    border-left:1px solid var(--line);box-shadow:0 -1px 0 var(--line);padding:10px 2px 9px}   /* la sombra es la linea entre las dos filas; la de la primera la recorta .week */
   .week .day:first-child{border-left:none}
+  @container (max-width:314.9px){.week .day:nth-child(5){border-left-color:transparent}}
   .week .day.on{background:var(--primary-tint)}
   .week .day.on .d{color:var(--primary-ink)}
 
@@ -512,6 +517,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .rlist .rcard{margin:0;border-radius:0;box-shadow:none;background:none;
     border:none;border-top:1px solid var(--line)}
   .rlist .rcard:first-child{border-top:none}
+  .rlist{container-type:inline-size}
+  @container (max-width:10.6em){.rlist .rcard>:is(.em,.go){display:none}}   /* a 320 px y al 200 % partian «Movilida-d» */
   .rlist>*+*{border-top:1px solid var(--line)}
   .rgrupo>summary,.rlist .rcard{padding:9px 14px;gap:var(--s3)}
   .rgrupo>summary .t{flex:1;min-width:0}
@@ -780,14 +787,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      el nombre que no cabe en una linea ("Descanso" no cabe ni a 412 px) se parte */
   .day .tag :is(.ic,.ab){display:none}
   .day .tag .ab{font-size:var(--t-xs);white-space:nowrap} .day .tag .ab i{font-style:normal}
-  @container (max-width:19em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
-  @container (max-width:15em){.day .tag .ab i{display:none}}
+  /* en dos filas (menos de 315 px) la columna es casi el doble, y el nombre aguanta hasta 11 em */
+  @container ((min-width:315px) and (max-width:19em)) or (max-width:11em){.day .tag .tx{display:none} .day .tag .ic{display:inline-block;vertical-align:-3px} .day .tag .ab{display:inline-block}}
+  @container (min-width:315px) and (max-width:15em){.day .tag .ab i{display:none}}
   /* HU-103: el dia cumplido, con el visto al lado de su letra y en el color de su rutina */
   .day .d{white-space:nowrap}
   .day .d .ic{width:.9em;height:.9em;margin-left:.1em;stroke-width:3.4;vertical-align:-.08em;color:var(--primary-ink)}
   .day.d-g .d .ic{color:var(--load-ink)} .day.d-n .d .ic{color:var(--accent-ink)}
   /* con la letra al 200 % no caben los dos en la misma linea: el visto baja al pie del dia */
-  @container (max-width:13em){.week .day{display:flex;flex-direction:column;align-items:center} .day .d{display:contents} .day .d .ic{order:1;margin:3px 0 0}}
+  @container (min-width:315px) and (max-width:13em){.week .day{display:flex;flex-direction:column;align-items:center} .day .d{display:contents} .day .d .ic{order:1;margin:3px 0 0}}
   /* el dia de hoy se marca con el tinte del riel (.week .day.on), no tambien
      con un anillo: dos senales para lo mismo se leen como un error */
   .day.on .d{color:var(--primary-ink)}
@@ -881,6 +889,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      no por opacity: atenuado no se leia (HU-62) */
   .ex.off .nm{color:var(--tx2)}
   .optsub{font-size:var(--t-xs);color:var(--mut);font-weight:var(--w-med);margin-top:2px}
+  .optsub .mol{display:block;color:var(--primary-ink);font-weight:var(--w-semi)} .optsub .mol .ic{vertical-align:-2px}
 
   /* pasos numerados (detalle y guiado comparten formato) */
   .glist{list-style:none;margin:var(--s2) 0 0;padding:0;counter-reset:s}
@@ -929,7 +938,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:linear-gradient(0deg,var(--bg) 62%,transparent)}
   /* en una fila mientras quepan: la segunda no roba 60 px a la lista */
   .cta2{display:flex;flex-wrap:wrap;gap:var(--s2)}
-  .cta2 .btn{width:auto;flex:3 1 auto} .cta2 .btn.sec{flex:1 1 auto}
+  .cta2 .btn{width:auto;flex:3 1 auto;overflow-wrap:anywhere} .cta2 .btn.sec{flex:1 1 auto}
   .ctanote{flex:1 0 100%;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink);text-align:center}
 
   /* ========================= MODO GUIADO ========================= */
@@ -950,7 +959,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      por encima de la barra en vez de quedar detras */
   #guided .stage :is(button,[role=button],input,textarea,summary,a){scroll-margin-bottom:calc(8.5rem + env(safe-area-inset-bottom))}
   .gtop{display:flex;align-items:center;gap:var(--s2);
-    padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px}
+    padding:calc(14px + env(safe-area-inset-top)) var(--gut) 6px;container-type:inline-size}
+  @container (max-width:11em){.gsalir .ic{display:none}}   /* a 320 px y al 200 % la fila no cabia: queda «Salir», que es lo que se lee */
   .pbar{flex:1;height:8px;background:var(--sunk);border-radius:var(--r-pill);overflow:hidden}
   .pbar>i{display:block;height:100%;background:var(--primary)}
   /* HU-65: el contador abre «Lo que queda»; zona de 44 px */
@@ -962,7 +972,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
      siempre a la vista, en la pagina podia quedar sin verse */
   .last.corrige{color:var(--primary-ink);background:none;border:none;padding:0;margin:0 0 var(--s2);text-align:center;text-wrap:balance}
   .gcount{color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-bold);font-family:inherit;
-    background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;
+    background:none;border:none;min-width:44px;min-height:44px;padding:0 var(--s1);cursor:pointer;white-space:nowrap;flex:0 0 auto;
     border-radius:var(--r-sm);text-decoration:underline dotted;text-underline-offset:3px}
   /* HU-83: la serie entera en una pantalla de telefono, sin desplazar. La figura
      se queda con el alto que sobra (nunca menos de 100 px, o 60 con letra grande):
@@ -1207,6 +1217,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .ytlink{display:inline-block;color:var(--accent-ink);font-size:var(--t-sm);
     margin:var(--s2) 2px 0;text-decoration:none;font-weight:var(--w-med)}
   .target{text-align:center;font-size:var(--t-xl);font-weight:var(--w-bold);margin:var(--s3) 0}
+  @container paso (max-width:13em){.target{font-size:var(--t-lg)} .exname{font-size:var(--t-md);letter-spacing:-.3px}}   /* «repeticiones» e «Hiperextensión» enteras a 320 px y al 200 % */
   .target small{display:block;color:var(--mut);font-size:var(--t-sm);font-weight:var(--w-med);margin-top:var(--s1)}
 
   /* steppers: el ancla visual de la pantalla */
@@ -1235,7 +1246,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* -1 px con la letra de serie; en em para que la cifra crezca entera con la
      letra y la consulta de abajo la mida igual a cualquier tamaño */
   .stepper .row b.pide{color:var(--primary-ink)}
-  .stepper .row b{flex:1 1 0;min-width:0;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
+  .stepper .row b{flex:1 1 0;min-width:0;overflow-wrap:normal;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
   /* Entre los dos botones de 48 px quedan 34 px a 320 de ancho: un "57.5" no
      cabia ya con la letra de serie y, pegado a los botones, empujaba el
      stepper de las reps fuera del margen; al 130 % pasaba hasta con un "12".
@@ -1409,6 +1420,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* en el alto del renglon, sin perder los 44 px de toque; con la letra grande baja de linea */
   .dayblock .mrow{flex-wrap:wrap} .dayblock .mrow .exact{margin:calc((1.4em - 44px)/2) 0;padding:0;white-space:nowrap}
   .dayblock .mrow.dos{gap:0 var(--s4);padding-bottom:0} .dayblock .mrow.dos .exact{margin:0;white-space:normal;text-align:left}
+  .mrow.dos .mtag{flex:1 1 100%} .mrow.dos .mdel{min-height:44px}
   .dayblock .mtag{font-size:var(--t-2xs);font-weight:var(--w-bold);letter-spacing:.04em;
     text-transform:uppercase;color:var(--mut)}
   .dayblock .mdel{border:none;background:none;color:var(--mut);font-family:inherit;
@@ -1708,7 +1720,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
-  .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;
+  .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;overflow-wrap:anywhere;
     font-weight:var(--w-med);font-size:var(--t-base);color:var(--tx);background:var(--card2)}
   .planopt .em{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;
     justify-content:center;background:var(--primary-tint);color:var(--primary-ink);flex:0 0 auto}
@@ -1783,7 +1795,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exsitio p{margin:0;font-size:var(--t-sm);line-height:1.4;color:var(--tx2)}
   .exsitio .exacts,.edops{justify-content:flex-start}
   .exsitio .exact{padding:0 14px 0 0;text-align:left}
-  .ordena{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s3);margin:0 var(--s1) var(--s2);padding-block:var(--s1)} .ordena span{flex:1 1 12em} .ordena .exact{padding:0}
+  .ordena{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s3);margin:0 var(--s1) var(--s2);padding-block:var(--s1)} .ordena span{flex:1 1 12em;min-width:0} .ordena .exact{padding:0}
   /* el editor: el asa, la fila que se abre y sus botones */
   .ednom{margin:0 0 var(--s2)}
   #editor .hint{margin:0 0 var(--s3)} #editor .hint .ic{vertical-align:-2px}
@@ -1945,15 +1957,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entPie .icbtn{width:46px;height:46px;border-radius:50%}
   #entMic.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   #entPie .entgo{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
-  #entPie .entgo:disabled{background:var(--sunk);color:var(--mut);border-color:var(--line)}
+  #entPie .entgo[aria-disabled=true]{background:var(--sunk);color:var(--mut);border-color:var(--line)}
   .entpanel{display:flex;flex-direction:column;align-items:stretch;gap:var(--s3)}
   .entpanel h3{margin:var(--s2) 0 0} .entpanel>.minibtn{align-self:flex-start;margin:0;min-height:44px}
   .enthist{list-style:none;margin:0;padding:0}
   .enthist li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--line);font-size:var(--t-base);line-height:1.4}
   .enthist li>div{flex:1 1 12em;min-width:0} .enthist .minibtn{margin:0;min-height:44px}
-  .bknag{display:flex;align-items:center;gap:var(--s2) 10px;margin:var(--s3) var(--gut) 0;padding:var(--s2) var(--s2) var(--s2) 14px;
+  .bknag{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) 10px;margin:var(--s3) var(--gut) 0;padding:var(--s2) var(--s2) var(--s2) 14px;
     border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:var(--t-sm);line-height:1.45}
-  .bknag>div{flex:1 1 0;min-width:0} .bknag .minibtn{margin-top:0;flex:0 0 auto}
+  .bknag>div{flex:1 1 7em;min-width:0} .bknag .minibtn{margin-top:0;flex:0 0 auto}
   .minibtn.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   .exnote{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:9px 12px;
     border-radius:var(--r-sm);background:var(--sunk);color:var(--tx);font:inherit;font-size:var(--t-sm);
@@ -2081,7 +2093,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   :focus-visible{outline:2px solid var(--foco);outline-offset:2px}
   .toast,.today,.heroP{--foco:var(--hero-accent)}
   /* pegados al borde de una caja que recorta: el contorno, por dentro */
-  .week .day:focus-visible,.rlist :is(.rcard,summary):focus-visible,.recap summary:focus-visible,.gvl:focus-visible,.ajfila:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
+  .week .day:focus-visible,.dayblock .mrow.dos button:focus-visible,.rlist :is(.rcard,summary):focus-visible,.recap summary:focus-visible,.gvl:focus-visible,.ajfila:focus-visible,.dayblock .hitem:focus-visible{outline-offset:-2px}
   /* lo que enfoca la app para que el lector empiece ahi no es un control */
   [tabindex="-1"]:not([role="tab"]):focus-visible{outline:none}
   /* ================ LA SERIE CON LETRA GRANDE (HU-98) ================
@@ -2333,6 +2345,6 @@ function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod
     document.body.appendChild(d);}
   d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
 function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
-<script src="app-v55.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
+<script src="app-v56.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>

@@ -399,4 +399,41 @@
         app.$$("#cx_pide .mchip,#cx_mas>summary").forEach(b=>{const r=b.getBoundingClientRect();if(r.height<43.5||r.width<43.5)mal.push([z,"bajo",txt(b),r.height]);});}}
       }finally{raiz.style.fontSize="";fr.style.width=an;}expect(mal).toEqual([]);app.reiniciarMemoria();app.sembrar({});});
   });
+
+  /* ---- HU-110: con una molestia anotada, la biblioteca ofrecia sin aviso lo que carga esa zona ---- */
+  escenario("Agregar y cambiar · con una molestia anotada (HU-110)",F.vacio,()=>{
+    const P="gym_pierna",MOL="Molestia anotada en esa zona ",con=(id,n)=>masa({rp_pain:id?{[id]:[F.fecha(n)]}:{}}),
+      sub=f=>txt(f.querySelector(".optsub")),de=f=>{const c=f.querySelector("[data-ex],[data-bib]")||f;return f.dataset.ex||f.dataset.bib||c.dataset.ex||c.dataset.bib;},
+      /* la regla de siempre: lo que carga lo que duele, o trabaja de frente lo que lo que duele carga de paso */
+      toca=(app,s,l)=>{const Z=app.ev("ZONAS"),b=app.w.BIB.find(b=>b.s===s),z=b?{p:b.p,s:b.s2||[]}:Z[s];return !b&&l.includes(s)||l.some(x=>Z[x].p.some(m=>z.p.concat(z.s||[]).includes(m))||z.p.some(m=>Z[x].p.concat(Z[x].s||[]).includes(m)));};
+    test("al agregar, lo que carga esa zona sale igual, con el aviso y detrás de lo demás; sin molestia, o de hace más de 28 días, como siempre",async app=>{
+      const ve=async(D,q)=>{limpio(app,D);await abre(app,P);app.$('#addEq [data-q="'+q+'"]').click();const b=app.$("#addBib .vertodas");if(b)b.click();return ["#addList","#addBib"].map(r=>app.$$(r+" .planopt"));};
+      for(const q of ["maquina",""]){const antes=(await ve(con(),q)).map(l=>l.map(f=>[de(f),sub(f)]));expect(antes[1].length).toBeGreaterThan(20);
+        for(const [id,n] of [["hack_squat",40],["hack_squat",3],["press_banca_db",28]]){const ya=n>28,l=await ve(con(id,n),q);
+          l.forEach((fs,i)=>{const a=antes[i],mal=x=>!ya&&toca(app,x[0],[id]);
+            /* las mismas, ni una menos, y en cada parte el orden que tenian */
+            expect(fs.map(f=>[de(f),sub(f)])).toEqual(a.filter(x=>!mal(x)).concat(a.filter(mal).map(x=>[x[0],MOL+x[1]])));if(!ya&&i)expect(a.filter(mal).length).toBeGreaterThan(3);});}}
+      limpio(app,{});});
+    test("buscándolo por su nombre no se mueve de sitio, pero lleva el aviso; el que ya está en la rutina, no",async app=>{
+      const ve=async D=>{limpio(app,D);await abre(app,P);busca(app,"sentadilla");return app.$$("#addList .planopt");},a=(await ve(con())).map(f=>f.dataset.ya||de(f)),l=await ve(con("prensa_inclinada",1));
+      expect(l.map(f=>f.dataset.ya||de(f))).toEqual(a);const otros=l.filter(f=>!f.dataset.ya);
+      expect(otros.map(f=>[de(f),sub(f).startsWith(MOL)])).toEqual(otros.map(f=>[de(f),toca(app,de(f),["prensa_inclinada"])]));expect(otros.filter(f=>sub(f).startsWith(MOL)).length).toBeGreaterThan(5);
+      expect(l.filter(f=>f.dataset.ya).map(sub).join()).not.toContain("Molestia");limpio(app,{});});
+    test("al cambiar un ejercicio y al elegir sus alternativas, igual: avisa en los de la app y en los de la biblioteca, y estos van detrás",async app=>{
+      const E="gym_empuje",A="press_banca_db",hoja=async(D,fn)=>{limpio(app,D);app.w.openRoutine(E);oye(app);fn();await app.w.bibCarga();await null;const l=app.$$("#swapBody .planopt").map(f=>[de(f),sub(f).startsWith(MOL)]);app.$("#swapov").classList.remove("show");return l;};
+      for(const fn of [()=>app.w.openSwap(E,A),()=>app.w.openAlt(A)]){
+        expect((await hoja(con(),fn)).some(x=>x[1])).toBe(false);let si=0,no=0;
+        for(const id of ["extension_triceps_polea","elevaciones_laterales","press_hombro_db"]){const l=await hoja(con(id,2),fn);expect(l.length).toBeGreaterThan(4);
+          l.forEach(x=>{expect([id,x[0],x[1]]).toEqual([id,x[0],toca(app,x[0],[id])]);if(x[1])si++;else no++;});
+          const b=l.filter(x=>app.w.BIB.some(y=>y.s===x[0])).map(x=>+x[1]);expect(b).toEqual(b.slice().sort((p,q)=>p-q));}
+        expect([si>3,no>3]).toEqual([true,true]);}
+      limpio(app,{});});
+    test("el aviso cabe entero a 320 px, también con la letra al doble",async app=>{
+      const h=app.doc.documentElement,mal=[];
+      try{for(const pct of [100,200]){app.frame.style.width="320px";h.style.fontSize=pct+"%";limpio(app,con("hack_squat",3));await abre(app,P);app.$('#addEq [data-q="maquina"]').click();app.quieto();
+        const c=app.$("#swapov .ovcard");if(c.scrollWidth>c.clientWidth+1)mal.push([pct,"ancho"]);const m=app.$$("#swapBody .mol");expect(m.length).toBeGreaterThan(3);
+        m.forEach(x=>{const r=x.getBoundingClientRect(),f=x.closest(".planopt").getBoundingClientRect();if(r.left<f.left||r.right>f.right+.5)mal.push([pct,Math.round(r.right),Math.round(f.right)]);});}}
+      finally{app.frame.style.width="400px";h.style.fontSize="";}
+      expect(mal).toEqual([]);limpio(app,{});});
+  });
 })();

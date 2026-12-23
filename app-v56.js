@@ -627,7 +627,7 @@ const SECDOSE={
 };
 const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 
-const VERSION="v55 · pulido";
+const VERSION="v56 · a prueba de todo";
 /* ==== [S5] ICONOS =========================================================
    Solo el interior del <svg>; ic() lo envuelve. Rejilla 24x24, sin relleno
    salvo los marcados .solid. */
@@ -861,8 +861,10 @@ function toastCierra(){const f=toastFin;toastFin=null;if(f)f();}
    y el siguiente toque ya llega a lo de debajo; el de Deshacer sigue igual,
    para no perder el Deshacer por rozar su texto. El click de su boton
    tambien sube hasta aqui, y para entonces deshacerSerie() ya ha puesto
-   «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra */
-function toastToca(e){const el=e.currentTarget;if(toastFin||!el.classList.contains("show"))return;
+   «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra.
+   Ese aviso es mas corto: el segundo toque de uno doble caia en lo de debajo */
+function toastToca(e){const el=e.currentTarget;if(e.target.closest&&e.target.closest(".tact"))sordo();
+  if(toastFin||!el.classList.contains("show"))return;
   if(e.target.closest&&e.target.closest(".tact"))return;
   clearTimeout(toastT);el.classList.remove("show");}
 document.getElementById("toast").addEventListener("click",toastToca);
@@ -903,14 +905,16 @@ function enfocaTitulo(caja){const t=caja.querySelector(".ovhead .t,h1,h2");if(!t
    la pagina. Se llama ANTES de cambiar nada y mira al acabar el turno: si quien
    pinto ya lo puso en su sitio no hace nada; si no, va al mismo control recien
    pintado o, si ya no esta, al titulo de lo que se ve. de: a donde volver.
-   A un campo de escribir no: con el dedo abriria el teclado.
+   A un campo de escribir no: con el dedo abriria el teclado. Lo que abrio una hoja
+   puede no coger el foco (los pasos a la vista, en el guiado): de es entonces la
+   pagina, y va al titulo.
    en: el bloque que se repinta. Si el control ya no esta, el foco va al que
    queda en su sitio dentro del bloque, o al bloque, sin mover la pagina */
 let focoT=0,focoDe=null,focoVista=false,focoEn=null;
 const enfocables=b=>Array.from(b.querySelectorAll('button,a[href],select,input:not([type=file]),[tabindex="0"]')).filter(x=>!x.disabled&&x.getClientRects().length);
 function cuidaFoco(de,en){const f=de||document.activeElement,b=en&&$(en);
   if(b&&f&&b.contains(f))focoEn={id:en,i:Math.max(0,enfocables(b).indexOf(f))};
-  if(f&&f!==document.body&&(de||!focoDe))focoDe=f;
+  if(de||f&&f!==document.body&&!focoDe)focoDe=f;
   if((focoDe||focoVista)&&!focoT)focoT=setTimeout(ponFoco,0);}
 function ponFoco(){const de=focoDe,otra=focoVista,en=focoEn,a=hojaArriba(),caja=a?$(a.id):document.querySelector(".view.active"),ae=document.activeElement,
     /* un control recien escondido aun tiene el foco, y lo suelta en el siguiente fotograma */
@@ -1317,7 +1321,7 @@ const LIMPIA={
   rp_deload:d=>{const ok=x=>esObj(x)&&!!(x.from=fechaDe(x.from))&&!!(x.to=fechaDe(x.to));
     if(("from" in d||"to" in d)&&!ok(d)){delete d.from;delete d.to;}
     if("hist" in d)d.hist=listaDe(d.hist,ok);return d;},
-  rp_prefs:p=>{sinMalos(p,["banda"],esObj);if(p.banda)solo(p.banda,esTexto);
+  rp_prefs:p=>{sinMalos(p,["banda"],esObj);sinMalos(p,["planDesde","planHasta"],fechaDe);if(p.banda)solo(p.banda,esTexto);
     /* una lista en la que no queda nada legible no es «ninguno»: es como no haber elegido */
     ["equipo","grupos","pesosDB"].forEach(c=>{if(!(c in p))return;const l=listaDe(p[c],c==="pesosDB"?x=>esNum(x)&&x>0:esTexto);
       if(l.length||(Array.isArray(p[c])&&!p[c].length))p[c]=l;else delete p[c];});return p;}};
@@ -1419,14 +1423,21 @@ function posturaSemana(){const desde=wkKey(new Date()),dias={};
 function weekGoal(){const p=loadPlan();
   const n=p.filter(esFuerza).length;
   return n||3;}
+/* HU-110: el dia en que se puso el plan (lo apunta ponPlan). Los de antes no lo traen: "" */
+function planDesde(){const d=prefGet("planDesde","");return FECHA.test(d)&&d<=today()?d:"";}
+/* la meta de la semana en curso. En la que se puso el plan, lo de antes de ese dia no se debe:
+   cuentan los que quedaban y lo que ya se hubiera hecho, tambien ese dia, sin pasar de la de siempre */
+function metaViva(){const n=weekGoal(),d=planDesde(),l=wkKey(new Date()),p=loadPlan();if(d<=l||!p.some(esFuerza))return n;
+  const ya=histRows().reduce((s,r)=>s+(GYMKEYS.indexOf(r.key)>=0&&r.date>=l&&(r.date<d||r.date===d&&!esFuerza(p[dowDe(d)]))?r.cuenta:0),0);
+  return Math.max(1,Math.min(n,ya+p.filter((v,i)=>i>=dowDe(d)&&esFuerza(v)).length));}
 /* La meta de cada semana se congela en rp_weekgoal mientras la semana esta
    viva. Antes todas las semanas se median con el plan de HOY: pasar de 3 a 4
    dias volvia incumplidas las semanas viejas y la racha caia a 0. Las
    semanas anteriores a v35 no tienen foto y siguen con la meta actual. */
-function weekStats(){const m=gymSessionsByWeek(),goal=weekGoal(),hoy=new Date();
+function weekStats(){const m=gymSessionsByWeek(),goal=metaViva(),hoy=new Date();
   const actual=wkKey(hoy),hechas=m[actual]||0,gs=jget("rp_weekgoal",{});
   if(gs[actual]!==goal){gs[actual]=goal;jset("rp_weekgoal",gs);}
-  const gOf=k=>gs[k]!=null?gs[k]:goal;
+  const gOf=k=>gs[k]!=null?gs[k]:weekGoal();
   let racha=0,cur=wkMonday(hoy);
   for(;;){cur.setDate(cur.getDate()-7);const k=ds(cur);
     if((m[k]||0)>=gOf(k))racha++;else break;
@@ -1994,12 +2005,12 @@ function hallaEj(q){if(window.BIB)return buscaTodo(q);
 const filaAgrega=(k,id)=>{const e=EX[id];
     return `<div class="planopt" onclick="addExTo('${k}','${id}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(figuraDe(id),id)}</div><div class="fdat"><div>${esc(e.name)}</div>
-      <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
+      <div class="optsub">${avisoMol(!sinDolor(id))}${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
       ${e.custom&&!addMus?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;},
   filaAgregaBib=(k,b)=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(b.s,zonaBib(b))}</div><div class="fdat"><div>${esc(b.n)}</div>
-      <div class="optsub">${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
+      <div class="optsub">${avisoMol(dueleBib(b))}${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
       <div class="fbot"><button type="button" class="chip" data-bib="${b.s}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(b.n)}">Ver</button><div class="optck">${ic("plus","sm")}</div></div></div>`,
   filaYa=id=>{const v=$("editor").classList.contains("active")?"editor":"routine",se=!!document.querySelector(`#${v} .ex[data-ex="${id}"]`);
     return `<div class="planopt" data-ya="${id}"${se?` onclick="addVerYa('${id}')" role="button" tabindex="0"`:""}><div class="diag">${figuraFila(id)}</div>
@@ -2030,11 +2041,11 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
   sale=ya=>H.filter(x=>x.b?B.indexOf(x.b)>=0&&mioB(x.b)&&esEqB(x.b):A.indexOf(x)>=0&&(on.indexOf(x.id)>=0?esEq(x.id)&&(x.nom||ya):fit(x.id))),
   T=!q?[]:sale(casi).length?sale(casi):sale(true),L=casi?T.slice(0,PARECIDOS):T,ver=bibTodos?L.length:Math.min(L.length,BIB_CORTA),hay=L.length>0,nada=!!q&&!hay&&!fuera&&!otros&&!masEq,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-  mine=q?[]:Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),
+  mal=id=>!sinDolor(id),mine=q?[]:detrasSi(Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),mal),
   /* completando un musculo, delante los que esa rutina ya tiene de repuesto y, en el gimnasio, los de peso */
   suyo=id=>!addMus?0:(ROUTINES[k].extras||[]).indexOf(id)>=0?0:ROUTINES[k].group==="Casa"||EX[id].load===true?1:2,mas=addMus&&!q&&goalPref()==="masa"?queSumar(addMus.m):null,
-  cat=q?[]:A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),
-  bib=q?[]:B.filter(b=>mioB(b)&&esEqB(b)),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
+  cat=q?[]:detrasSi(A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),mal),
+  bib=q?[]:detrasSi(B.filter(b=>mioB(b)&&esEqB(b)),dueleBib),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
   boton=(n,v)=>v<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${v?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"";
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
   $("addNueva").hidden=hay||igual||!!addMus;
@@ -2065,7 +2076,11 @@ const dueleEn=(m,l)=>l.some(id=>zonasEj(id).concat(Object.keys(MUSC[id]||{})).in
 /* lo que trabaja, aunque sea de paso, lo que otro anoto que duele: no se propone ni se le suma */
 const cargaDolida=(zs,l)=>(l||dolidos()).some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));
 /* ni lo que trabaja de frente un musculo que lo que duele carga de paso: Progreso dice «con molestia» en los dos */
-const lejosDe=(id,l)=>l.indexOf(id)<0&&!cargaDolida(zonasEj(id),l)&&!((ZONAS[id]||{}).p||[]).some(m=>dueleEn(m,l)),sinDolor=id=>lejosDe(id,dolidos());
+const zonaDolida=(p,s,l)=>cargaDolida(p.concat(s),l)||p.some(m=>dueleEn(m,l)),
+  lejosDe=(id,l)=>l.indexOf(id)<0&&!zonaDolida((ZONAS[id]||{}).p||[],(ZONAS[id]||{}).s||[],l),sinDolor=id=>lejosDe(id,dolidos()),
+  /* HU-110: en lo que se ofrece para elegir no se esconde: se dice en su fila y, si es la app la que ordena, va detras */
+  dueleBib=b=>zonaDolida(b.p,b.s2||[],dolidos()),avisoMol=si=>si?`<span class="mol">${ic("alert","xs")} Molestia anotada en esa zona</span> `:"",
+  detrasSi=(l,mal)=>l.filter(x=>!mal(x)).concat(l.filter(mal));
 /* HU-107: la misma regla con lo anotado un dia. El de hoy no sube, y parar o saltar ese dia no es fallar */
 function dueleEl(id,f,P){const p=P||loadPain(),l=Object.keys(p).filter(x=>EX[x]&&Array.isArray(p[x])&&p[x].indexOf(f)>=0);return l.length>0&&!lejosDe(id,l);}
 const dueleHoy=id=>dueleEl(id,today());
@@ -2892,12 +2907,12 @@ function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLl
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(b.dif||1)/4+(dueleBib(b)?40:0);
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
 function filaBib(b,attrs){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
-    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
+    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${avisoMol(dueleBib(b))}${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
 /* los pinta en su sitio de la hoja cuando la biblioteca llega, si la hoja sigue ahi. Con
    #cambioAntes (HU-95) y algun aparato que ofrecer, ese sitio es delante de lo del suelo; si
    llega tarde baja las filas que ya se veian, y el toque que iba a una no elige otra */
@@ -2911,7 +2926,7 @@ function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;co
   tocaCambio(k,o,id,hoy);if(ocupa(k,o)!==id){volverA(foto);mergeCustom();}}
 function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
   return `<div class="planopt filaopc${on?" sel":""}" data-ex="${id}" ${attrs} tabindex="0"><div class="diag">${figuraFila(id)}</div>
-    <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
+    <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${avisoMol(!sinDolor(id))}${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
 function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por,otra=sessConflict(k),n=(sessLog(k)[cur]||[]).length,
     siempre=!!otra||cambioSiempre,l=cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o),
     fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":op(id)?"Opcional de esta rutina · ":""),
@@ -3277,7 +3292,7 @@ function pintaMas(){const s=steps[stepi];if(!s||!mas||masEscribe())return;
 function masHTML(s){const k=curRoutine,sig=s.hecho?null:trasDejar(k,s.id),h=(t,x)=>x.trim()?`<section class="massec"><h3 class="blockt">${t}</h3>${x}</section>`:"",
     b=(f,i,t)=>`<button type="button" class="minibtn" onclick="bajoElDedo();cierraMas();sordo();${f}">${ic(i,"sm")} ${t}</button>`;
   return h("Este ejercicio",s.hecho?"":`<div class="gacc">${sig?b("guidedDejar()","clock","Dejar para después"):""}${b("guidedSkipExercise()","skip","Saltar ejercicio")}</div>`
-      +(sig?`<div class="fh vuelve">Si lo dejas, vuelve después de ${esc(sinParentesis(sig))}.</div>`:pendientes(k,true).indexOf(s.id)>=0?'<div class="fh vuelve">Es el último que queda: no hay otro para hacer antes.</div>':"")
+      +(sig?`<div class="fh vuelve">Si lo dejas, vuelve después de ${esc(sinParentesis(sig))}.</div>`:pendientes(k,true).indexOf(s.id)>=0?`<div class="fh vuelve">${pendientes(k,true).length>1?"Es el último de la lista: detrás":"Es el último que queda:"} no hay otro para hacer antes.</div>`:"")
       +seriesBox(s)+(s.load===true||conAyuda(s.id)?incChipHTML(s.id)+incPickHTML(s.id):""))
     +h("El porqué y la última vez",serieMas(s))
     +h("Notas y molestias",exNoteHTML(s.id)+notaHoyHTML(s.id)+painHTML(s.id)+cambiaPorHTML(s.id))
@@ -3549,7 +3564,8 @@ function edCoge(e){const asa=e.currentTarget,fila=asa.closest(".ex"),caja=$("edi
       const foto=fotoRutinas(),r=mueveEnRutina(k,id,i,{calienta:cal});if(!r.ok){noSePudo(r);return;}
       recien=null;const y=scrollY;pintaEditor();scrollTo(0,y);avisaLista(`${esc(shortName(id))}, ahora el ${r.i+1}`,vuelveRutinas(foto));};
   f.classList.add("coge");caja.classList.add("moviendo");["pointermove","pointerup","pointercancel"].forEach(n=>document.addEventListener(n,n==="pointermove"?va:fin));raf=requestAnimationFrame(corre);}
-function edNombre(el){const k=curRoutine,foto=fotoRutinas(),r=guardaRutina({k:k,name:el.value});
+/* al salir con el nombre a medio escribir, el campo avisa con la pantalla ya cambiada: una nueva sin ejercicios ya se olvido */
+function edNombre(el){const k=curRoutine;if(!hayRutina(k))return;const foto=fotoRutinas(),r=guardaRutina({k:k,name:el.value});
   if(r.ok===false){noSePudo(r);el.value=(borrador&&borrador.k===k?borrador:ROUTINES[k]).name;return;}
   el.value=ROUTINES[k].name;if(rutinasGuardadas()[k])avisaLista("Nombre cambiado",vuelveRutinas(foto));}
 function edOriginal(){const k=curRoutine,foto=fotoRutinas(),r=rutinaOriginal(k);edId=recien=null;if(r.ok)pintaRutina(k,"Como venía en la app",foto);else noSePudo(r);}
@@ -4427,6 +4443,8 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
     const j=corrige?stepi:pasoLibre(stepi,steps,sessionLog);if(j<steps.length&&steps[j].id===s.id)stepi=j;
     /* con todas otra vez, el paso es el de una ya hecha: se corrige, no se anota otra */
     if(!corrige)llega=serieDe(stepi);renderStep();}
+  /* descansando, lo que viene se vuelve a mirar: la devuelta puede ser la que faltaba */
+  else if(ids.length&&enDescanso())guiadoAlDia();
   if(foco){const l=$("sl_"+u0.id+"_"+u0.si),v=l&&l.querySelector(".v");if(v)v.focus();else enfocarGuiado();}}
 /* ==== fin [S2] ============================================================ */
 function persistSession(k,dateOverride,startedAt,dur){
@@ -4699,6 +4717,9 @@ function editNum(which){const isW=which==="w",el=$(isW?"lw":"lr"),ay=isW&&conAyu
   if(isW)i.addEventListener("input",()=>pintaGo(faltaPeso()&&!(numDe(i.value)>=0)));
   i.addEventListener("blur",commit);
   i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();$(isW?"lw":"lr").focus({preventScroll:true});}});}
+/* HU-110: con el campo del peso abierto y vacio, «Elige el peso» no le quita el foco. El segundo toque de uno
+   doble, que no cuenta, lo cerraba nada mas abrirse, y el teclado subia y bajaba */
+$("guided").addEventListener("mousedown",e=>{if($("numin")&&!$("lw")&&e.target.closest('.gbtn.go[data-falta="true"]'))e.preventDefault();});
 function loadPlan(){return jget("rp_plan",[null,null,null,null,null,null,null]).map(v=>borrada(v)?null:v);}
 /* ---- HU-96: un dia distinto, solo esta vez ----
    rp_semana: {"AAAA-MM-DD": lo que iria en rp_plan ese dia}. Manda sobre el plan en su
@@ -4723,6 +4744,10 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
 /* la semana de siempre. El dia que cambia (y dia, aunque se elija lo que ya tenia) suelta lo
    que hubiera solo para esa fecha: si no, el riel seguiria enseñando lo otro */
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),n=Object.keys(s).length;
+  /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
+     no es poner uno: se deben los mismos dias */
+  const habia=a.some(esFuerza),hasta=prefGet("planHasta","");
+  if(habia!==p.some(esFuerza)&&(habia||!FECHA.test(hasta)||wkKey(dlocal(hasta))!==wkKey(new Date()))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
   Object.keys(s).forEach(f=>{const i=dowDe(f);if(f>=today()&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
   return jset("rp_plan",p)&&(Object.keys(s).length===n||guardaSemana(s));}
 /* ---- HU-27: «Siguiente de Gimnasio» y «Siguiente de Casa» ----
@@ -4781,8 +4806,9 @@ function planSigla(v){const p=planShort(v).split(/\s+/),w=p.filter(x=>!/^(mi|y|e
   return mayus(w.length>1&&u.length>2?w.slice(0,3).map(x=>[...x][0]).join("").toUpperCase():[...u].slice(0,3).join(""));}
 /* HU-103: que rutina cumple cada dia de esta semana, {fecha: rutina}. De fuerza, las que suman en
    «N de M» (cuenta: la misma regla), tocara o no ese dia; de postura, solo si era lo que tocaba, que
-   va aparte de esa cifra. p: lo que toca de lunes a domingo */
-function cumplidos(fs,p){const o={};histRows().forEach(r=>{const i=fs.indexOf(r.date),v=p[i];if(i<0||!ROUTINES[r.key]||o[r.date]===v&&v)return;
+   va aparte de esa cifra; con las dos el mismo dia, la de fuerza, que es la que suma (HU-110). p: lo
+   que toca de lunes a domingo */
+function cumplidos(fs,p){const o={};histRows().forEach(r=>{const i=fs.indexOf(r.date),v=p[i];if(i<0||!ROUTINES[r.key]||o[r.date]===v&&GYMKEYS.indexOf(v)>=0)return;
     if(GYMKEYS.indexOf(r.key)>=0?r.cuenta:!o[r.date]&&ROUTINES[v]&&GYMKEYS.indexOf(v)<0)o[r.date]=r.key;});return o;}
 function renderWeek(){const fs=[0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)),p=planDias(fs),ya=cumplidos(fs,p);let h=`<div class="week">`;
   /* un dia cumplido dice lo que se hizo, que es lo que lleva el visto; su hoja, lo que toca siempre */
@@ -4869,7 +4895,7 @@ function pintaSem(){const p=loadPlan(),q=semPlan(),n=q.filter(esFuerza).length,l
   else l.push("Marca al menos un día.");
   $("semQue").innerHTML=l.map(t=>`<p>${t}</p>`).join("");}
 /* se compara dia a dia: un hueco y null son lo mismo, y sin cambios no se escribe ni se avisa */
-function guardaSem(){const p=loadPlan(),q=semPlan(),foto=fotoClaves(["rp_plan","rp_semana"]),igual=q.every((v,i)=>v===p[i]);
+function guardaSem(){const p=loadPlan(),q=semPlan(),foto=fotoClaves(["rp_plan","rp_semana","rp_prefs"]),igual=q.every((v,i)=>v===p[i]);
   if(!q.some(esFuerza))return;
   const ok=igual||ponPlan(q);if(!ok)volverA(foto);
   closePlan();sordo();if(igual)return;
@@ -5066,7 +5092,9 @@ function entregaCopia(data,fotos,l,otra){try{const ids=l?l.filter(x=>fotos[x.id]
    cancelo, no(false) devuelve true y se descargan por enlace: hecho(true) */
 function saca(l,titulo,hecho,no){
   let files=null;try{files=l.map(([b,n])=>new File([b],n,{type:b.type}));}catch(e){}
-  const baja=falla=>{l.forEach(([b,n])=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;
+  /* el toque en el boton del aviso deja sordo un rato, y se comia tambien el del enlace: decia que la copia
+     estaba en las descargas y no estaba */
+  const baja=falla=>{sordoT=-Infinity;l.forEach(([b,n])=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);});
   hecho(falla);};
   if(files&&matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:files})){
@@ -6237,28 +6265,42 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
   const toca=tocaCal(calSel);b+=toca;
   if(!sel.length&&!selA.length&&!(toca&&futuro))b+=`<div class="empty" style="padding:16px 10px">Sin actividad este día.<br>${futuro?"Todavía no ha llegado.":"Si hiciste una rutina y no quedó anotada, añádela con «Registrar rutina». Un paseo o la bici, con «Registrar actividad»."}</div>`;
   else b+=sel.map((x,i)=>{const rows=dayRows(calSel,x.key,x.iso?Date.parse(x.iso):0),tot=dayTotals(x,rows);
-    const meta=[x.day||"",x.manual?"":(x.time||"")].filter(Boolean).join(" · ");
+    const meta=[x.day||"",x.manual?"":(x.time||"")].filter(Boolean).join(" · "),c=cuentaDe(x),
+      tag=`<div class="mrow${c?" dos":""}"><span class="mtag">${[x.manual?"Añadida a mano":"",["","A medias: "+NO_SUMA,"Contado como completo"][c]].filter(Boolean).join(" · ")}</span>`
+        +(c?`<button type="button" class="exact comp" data-c="${x.iso} ${x.key}" onclick="calCuenta('${x.iso}','${x.key}',${Number(x.mid)||0})">${c===1?"Contarlo como completo":"Volver a medias"}</button>`:"");
     return `<div class="dayblock"><div class="hitem" onclick="toggleDay(${i})" role="button" tabindex="0" aria-expanded="false">
       <div class="dot ${routColor(x.key)}">${ic(routIcon(x.key),"sm")}</div>
-      <div style="flex:1"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
-      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span>${!rows.length&&esDeFuerza((ROUTINES[x.key]||{}).group)&&iaDisponible()?`<button type="button" class="exact" onclick="calSeries('${x.key}')">Añadir las series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
-        :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar entreno</button></div>`:"")}</div>`;}).join("");
+      ${x.manual?`${tag}${!rows.length&&esDeFuerza((ROUTINES[x.key]||{}).group)&&iaDisponible()?`<button type="button" class="exact" onclick="calSeries('${x.key}')">Añadir las series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
+        :(x.iso?`${tag}<button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar entreno</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
-      <div style="flex:1"><div class="nm">${n}</div><div class="dt">${m}${x.int==="intensa"?" · intensa, cuenta "+actMin(x):""}</div></div></div>
+      <div style="flex:1;min-width:0"><div class="nm">${n}</div><div class="dt">${m}${x.int==="intensa"?" · intensa, cuenta "+actMin(x):""}</div></div></div>
       <div class="mrow"><span class="mtag">Fuera de la app</span><button type="button" class="mdel" onclick="calActDel('${x.date}',${Number(x.t)||0})" aria-label="Quitar ${n}, ${m}">Quitar</button></div></div>`;}).join("");
   $("histBody").innerHTML=b+"</div>";recolocaAviso(true);}
 
+/* HU-110: lo que falta por apuntar no siempre falta por hacer. 1: quedo a medias y no suma; 2: se conto como
+   completo sin llegar, aqui o con el entrenador. Es el mismo dato (completa, HU-106), asi que lo leen igual la
+   semana, la racha y todo lo demas. Solo la fuerza, que es lo que cuenta la semana. eraParte: contado a mano, y si
+   antes se habia dicho que fue solo una parte, para poder volver a eso mismo */
+function cuentaDe(x){if(!x.iso||GYMKEYS.indexOf(x.key)<0)return 0;
+  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&(x.eraParte===true||aMedias(Object.assign({},x,{completa:null})))?2:0;}
+function calCuenta(iso,key,mid){const h=jget("rp_history",[]),x=h.find(e=>e.iso===iso&&e.key===key&&(Number(e.mid)||0)===mid);if(!x)return;
+  const foto=fotoClaves(["rp_history"]),va=aMedias(x),
+    pinta=()=>{renderHistory();scheduleRem();const b=document.querySelector(`#histBody .comp[data-c="${iso} ${key}"]`)||$("calRut");if(b)b.focus({preventScroll:true});};
+  if(va){x.eraParte=x.completa===false;x.completa=true;}else{if(x.eraParte===true)x.completa=false;else delete x.completa;delete x.eraParte;}sordo();
+  if(!jset("rp_history",h)){toast(NO_CUPO_AJ,7000);return;}
+  pinta();avisoFoto(va?"Cuenta como completo":"Vuelve a estar a medias",foto,"Como estaba",pinta);}
 /* HU-96: lo que toca ese dia, lo mismo que en el riel de Inicio, de hoy (si no se entreno) a
    dentro de dos semanas; y pasarlo a otro */
 function tocaCal(f){const h=today(),v=f<h||f>masDias(h,13)||f===h&&hoyHecho()?null:f===h&&rutinaHoy()||planDe(f),una=f===h&&!!rutinaHoy()||f in loadSemana();
   if(v!=="rest"&&!ROUTINES[v])return "";
   const bt=(fn,t)=>`<button type="button" class="exact" onclick="${fn}">${t}</button>`,b=(sePasa(f)?bt(`pideDia('${f}')`,"Pasar a otro día"):"")+(f in loadSemana()?bt("semanaSiempre()","Volver a mi semana de siempre"):"");
   return `<div class="dayblock tocablock"><div class="hitem"><div class="dot ${v==="rest"?"rest":routColor(v)}">${ic(v==="rest"?"moon":routIcon(v),"sm")}</div>
-      <div style="flex:1"><div class="nm">${v==="rest"?"Descanso":esc(ROUTINES[v].name)}</div><div class="dt">${f===h?"Toca hoy":"Toca este día"}${una?" · solo esta vez":""}</div></div></div>${b?`<div class="mrow dos">${b}</div>`:""}</div>`;}
+      <div style="flex:1;min-width:0"><div class="nm">${v==="rest"?"Descanso":esc(ROUTINES[v].name)}</div><div class="dt">${f===h?"Toca hoy":"Toca este día"}${una?" · solo esta vez":""}</div></div></div>${b?`<div class="mrow dos">${b}</div>`:""}</div>`;}
 /* HU-95: el dia apuntado a mano se quedaba en «Sin series anotadas». El entrenador ya
    sabe guardarlas ahi: se le deja la frase empezada, salvo que haya otra a medias */
 function calSeries(k){return entFrase("Registra las series de "+ROUTINES[k].name+(calSel===today()?" de hoy: ":" del "+diaLargo(calSel)+": "));}
@@ -6426,7 +6468,7 @@ function toggleDay(i){const el=$("dd_"+i);if(el)el.previousElementSibling.setAtt
    vez que ese ejercicio sale en el guiado (Strong y Hevy la llaman nota fijada). */
 function loadNotes(){return jget("rp_notes",{});}
 function exNoteHTML(id){const n=loadNotes()[id];
-  return n?`<div class="exnote" onclick="editExNote('${id}')" role="button" tabindex="0">${ic("flag","xs")} <span style="flex:1">${esc(n)}</span><u>Editar</u></div>`
+  return n?`<div class="exnote" onclick="editExNote('${id}')" role="button" tabindex="0">${ic("flag","xs")} <span style="flex:1;min-width:0">${esc(n)}</span><u>Editar</u></div>`
     :`<button type="button" class="exnote add" onclick="editExNote('${id}')">${ic("plus","xs")} Nota fija: ajuste de máquina, agarre…</button>`;}
 /* ---- nota de hoy por ejercicio (HU-33) ----
    Lo que paso hoy («asiento en 4», «con la polea de la izquierda»), aparte de la
@@ -8452,12 +8494,12 @@ function todayTarget(k,id,LOGS,normal){const t=metaDe(k,id,LOGS,normal);return t
 function sinSubir(id,t,LOGS){const u=(lastLogs(id,1,LOGS||loadLogs())[0]||{}).sets,f=u&&u[0];if(!f||t.nuevo)return t;
   /* en una asistida subir es quitar ayuda (HU-104) */
   if(t.a!=null)return sinQuitarAyuda(id,t,u);
-  const w1=Number(f.w)||0,r1=repsDe(f),sube=t.w>w1+1e-9,w=sube?w1:t.w,r=r1&&(sube||Math.abs(t.w-w1)<1e-9)?Math.min(r1,sube?r1:t.reps):t.reps,
+  const w1=Number(f.w)||0,r1=repsDe(f),sube=t.w>w1+1e-9,w=sube?w1:t.w,r=r1?sube?r1:Math.min(r1,t.reps):t.reps,
     n={w:w,reps:r,hoyDuele:true},suave=t.dolor||t.vuelta||t.descarga||t.fallos;
   ["dolor","vuelta","descarga","fallos"].forEach(x=>{if(t[x])n[x]=true;});
   n.why=suave&&w===t.w&&r===t.reps?t.why:dueleAqui(id)+(w>0?fmtW(w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"))+", sin subir";
   return n;}
-function sinQuitarAyuda(id,t,u){const f=u.find(s=>ayudaDe(s)!=null)||{},a0=ayudaDe(f),r1=repsDe(f),quita=a0!=null&&t.a<a0,a=quita?a0:t.a,r=r1&&a===a0?(quita?r1:Math.min(r1,t.reps)):t.reps,
+function sinQuitarAyuda(id,t,u){const f=u.find(s=>ayudaDe(s)!=null)||{},a0=ayudaDe(f),r1=repsDe(f),quita=a0!=null&&t.a<a0,a=quita?a0:t.a,r=r1?quita?r1:Math.min(r1,t.reps):t.reps,
     n=Object.assign({},t,{a:a,reps:r,hoyDuele:true});["subeCarga","masDificil","mantiene"].forEach(x=>{delete n[x];});
   if(a!==t.a||r!==t.reps||!(t.dolor||t.vuelta||t.descarga||t.fallos))n.why=dueleAqui(id)+fmtSet({w:0,a:a,reps:r},id)+", sin subir";
   return n;}
@@ -9134,9 +9176,12 @@ function prReales(days,LOGS){return prFeed(days,LOGS).filter(p=>p.lvl===2);}
 function porEjercicio(prs){const m=new Map();prs.forEach(p=>{const q=m.get(p.id);if(!q||p.n>q.n)m.set(p.id,p);});return [...m.values()];}
 
 /* --- constancia --- */
-function adherence(){const rows=histRows(),from=dOffset(27),plan=loadPlan();
-  const planned=plan.filter(esFuerza).length*4;
-  const done=rows.filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from).reduce((n,r)=>n+r.cuenta,0);
+/* previsto: lo que pide el plan (el de ahora o p) en esos 28 dias, desde que se puso; lo que se hizo
+   antes de ponerlo, o ese dia sin que tocara, va en los dos lados (HU-110, como en metaViva) */
+function adherence(p){const from=dOffset(27),plan=p||loadPlan(),de=planDesde(),rows=histRows().filter(r=>GYMKEYS.indexOf(r.key)>=0&&r.date>=from),
+    suma=l=>l.reduce((n,r)=>n+r.cuenta,0),n=Array.from({length:28},(x,i)=>dOffset(i)).filter(f=>f>=de&&esFuerza(plan[dowDe(f)])).length;
+  /* recien puesto y sin llegar al primer dia, uno: cero seria no tener plan */
+  const planned=plan.some(esFuerza)?Math.max(1,n+suma(rows.filter(r=>r.date<de||r.date===de&&!esFuerza(plan[dowDe(de)])))):0,done=suma(rows);
   return {planned:planned,done:done,pct:planned?Math.round(100*done/planned):null};}
 /* a: solo actividad fuera de la app. Si ese dia tambien hubo rutina, manda ella */
 function heatCells(act){const rows=histRows(),map={};

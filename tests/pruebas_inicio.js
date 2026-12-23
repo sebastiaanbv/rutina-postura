@@ -483,7 +483,8 @@
 
   escenario("Registrar en el calendario se confirma y se deshace (HU-67)",()=>F.conHoy(F.dueno(),{}),()=>{
     const CONTROLES=".view.active button,.view.active [role=button],.view.active input,.view.active a,#nav .tab";
-    const registra=(app,dia,k)=>{app.w.calPick(dia);app.$("#histBody .calladd").click();opcion(app,k||"gym_pierna").click();};
+    /* otro toque, no el segundo de uno doble en el «Deshacer» de antes (sordo, HU-109) */
+    const registra=(app,dia,k)=>{app.ev("sordoT=-Infinity");app.w.calPick(dia);app.$("#histBody .calladd").click();opcion(app,k||"gym_pierna").click();};
     const deshacer=app=>app.$("#toast.show .tact");
     /* ayer: las rutinas de mas que ya habia ayer, anadidas a mano */
     const enCal=(app,ayer)=>{const D=F.conHoy(F.dueno(),{}),d=F.momento(1,12,0);

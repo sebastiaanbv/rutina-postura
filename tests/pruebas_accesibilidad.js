@@ -163,6 +163,13 @@
         expect(inerte(app)).toEqual({app:false,nav:false,hojas:[]});
         expect([cierra,foco(app).getAttribute("onclick"),visible(app,foco(app))]).toEqual([cierra,k,true]);listo(app);}}
       finally{recoge(app);}}));
+    /* los pasos a la vista, en el guiado, abren «Cómo se hace» al tocarlos y no cogen el foco. Leyendola se suelta el
+       del titulo, y con el atras del telefono no quedaba nadie con el (HU-109) */
+    test("abierta desde algo que no coge el foco y cerrada con el atrás, no se queda al principio de la página",async app=>{
+      try{app.w.openRoutine(K);app.w.startRoutine(E);await app.espera(30);foco(app).blur();listo(app);app.$("#guided .gver").click();await app.espera(30);
+        expect(hojaDe(app)).toBe("masov");foco(app).blur();expect(foco(app)===app.doc.body).toBe(true);
+        app.w.history.back();await cerrada(app,"masov");await app.espera(60);expect([app.$("#guided").contains(foco(app)),visible(app,foco(app))]).toEqual([true,true]);}
+      finally{recoge(app);}});
     test("Escape cierra una sola hoja, la de encima, también si se repite; y sin hojas no hace nada",async app=>{
       const H=app.w.history,atras=H.back;let n=0;
       try{app.w.openRoutine(K);pulsa(app,app.$("#routine .addexbtn"));await app.espera(30);
