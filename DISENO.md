@@ -628,7 +628,7 @@ El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejerci
 
 **Compartir la sesión** (HU-32). En la pantalla de fin, bajo las cifras, un botón secundario: el grande sigue siendo «Volver al inicio». Pasa al menú del teléfono un texto plano, sin archivo ni enlace: «Casa — Fuerza A · 28 min · 6 ejercicios · 14 series» y una línea por ejercicio con sus series («hecho» si solo se marcó, «· récord» si lo hubo). Lo que no se sabe no sale, tampoco los minutos de una sesión que no los tiene. Sin menú, el texto se copia y se avisa («Copiado: pégalo donde quieras»); sin portapapeles, sale seleccionado en una hoja. Cerrar el menú sin elegir no dice nada. Compartir solo lee: no guarda ni cambia ningún dato. **Lo lee otra gente: nunca lleva notas ni peso corporal.**
 
-**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si hay por qué cambiarlo. La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo en otra estación. Si en el gimnasio a la vista no queda ninguno así, la biblioteca va delante (HU-95 y HU-99, «Relevos de la biblioteca»). No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
+**Cambiar ejercicio, sin salir de la serie** (HU-19). Debajo de lo que se anota en la serie, junto a «Más»; solo sale si la hoja va a tener algo que ofrecer, en casa y en el gimnasio (HU-127). La hoja da los de ese puesto (el original, las alternativas que elegiste y las que trae la rutina), cada uno con su figura, su aparato y «Última vez 45 kg × 10» o «Nuevo para ti». En «Otros parecidos», plegado, hasta cinco con el mismo músculo principal, el mismo conteo y la misma carga (`candidatosCambio`), delante los que hacen lo mismo en otra estación. Si en el gimnasio a la vista no queda ninguno así, la biblioteca va delante (HU-95 y HU-99, «Relevos de la biblioteca»). No propone nada que ya esté en la rutina, ni con dos molestias en 28 días, ni excluido, ni con un aparato que ahí no hay; en gimnasio, tampoco espalda con mancuernas. Vale **solo hoy** si no se dice otra cosa: es una máquina ocupada. A la tercera vez seguida con el mismo, el aviso ofrece «Dejarlo fijo». Cada uno conserva su historial y su peso, y turnarse no cuenta como parón (`seTurna`).
 
 Lo ya registrado no se mueve: las series del original se quedan en el original, la hoja lo dice antes de elegir, y el guiado sigue en la serie 1 del nuevo. La flecha vuelve a esas series solo para corregirlas. «Solo hoy» vive en la sesión y caduca con ella o al cambiar de día. «Siempre» con el ejercicio ya terminado vale desde la próxima vez: hoy no se pide otra vez. Todo o nada: si no cabe en el teléfono, no cambia nada y se avisa.
 
@@ -1258,8 +1258,28 @@ siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro no
   rodilla y de una en una.
 - **Contar por lado ya no deja fuera a uno propio ni, en los ejercicios grandes, a uno de la app.** Un remo a una mano de la
   biblioteca salía para el remo en máquina solo la primera vez. En lo pequeño el patrón no basta: la rotación externa y las
-  aperturas inversas comparten músculo y no son lo mismo. Solo en el gimnasio: en casa no hay máquina que se ocupe, el remo a
-  una mano va apoyado y el inclinado no, y el botón le quitaba alto a la figura con la letra grande.
+  aperturas inversas comparten músculo y no son lo mismo. En casa, desde HU-127, también sale: ver abajo.
+
+**En casa, la misma ayuda** (HU-127). «Cambiar ejercicio» callaba en el remo con mancuerna, la abducción con banda, los
+pájaros o las aperturas con banda, y «Alternativas» sí ofrecía para ellos. HU-108 lo dejó así porque en casa no hay máquina
+que se ocupe, el remo a una mano va apoyado y el inclinado no, y el botón le quita alto a la figura. Pero en casa se cambia
+por otra cosa: falta la banda, algo molesta o cansa. Lo del apoyo se dice, no se esconde; y la figura cede 27 px solo con la
+letra al 130 % en 360×740.
+
+- **Una sola regla.** Fuera del gimnasio, `candidatosCambio` admite todo lo que `releva`, y `pintaAlt` sale de ella. A un
+  calentamiento solo lo releva otro, y por uno sin peso no se pide peso, salvo calentando. Girar el hombro y abrirlo dejan de
+  relevarse también en «Alternativas» del gimnasio (`gira`).
+- **«Más exigente» se dice y va detrás** (`EXIGE`, `masExige`). De la pared al suelo no es un relevo igual, y `harder` lo
+  ofrecía sin decirlo. Tres niveles: con apoyo, normal, y con el cuerpo o la espalda sin él. La biblioteca pasa delante si
+  trae uno más llevadero que los de la app: de la pared se va a las rodillas antes que al suelo. En el gimnasio no se dice:
+  allí se cambia de máquina, y el peso ya lo gradúa.
+- **El botón sale si la hoja tendrá algo** (`hayCambio`), también en el gimnasio: en la hiperextensión abría una hoja vacía.
+  Lo de la biblioteca se mira una vez, al llegar al ejercicio (`conBib`): si entra tarde, el botón no aparece bajo el dedo.
+  Se pide al empezar. Sin ella, en el gimnasio sale igual, como siempre.
+- **El calentamiento que ocupa un puesto de trabajo se queda en él** (`deCalor`): las aperturas con banda por los pájaros se
+  iban al principio de la lista.
+- **Sin relevo**: press de hombro, elevaciones laterales, perro de caza, Pallof, caminata del granjero, equilibrio a una
+  pierna y marcha en el sitio. La biblioteca no trae otro fácil y sin material raro que haga lo mismo; sin él, no hay botón.
 
 ### Que siga rápida con los años (HU-118)
 

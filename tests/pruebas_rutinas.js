@@ -72,9 +72,10 @@
       Object.keys(ref.fabrica).forEach(k=>C.forEach(c=>{FA[k][c]=ref.fabrica[k][c];}));
       /* y con los minutos como se contaban en v47, sin cambio de aparato ni aproximacion (HU-97): aqui
          vigilan que la lista sea la misma; lo que suman ahora lo miran «estMinutes» y el guiado. Ni con
-         las series del puesto en el relevo (HU-101), que miran pruebas_pesos.js */
-      const T=app.ev("TIEMPO"),rel=app.w.relevaA,A=app.ev("APROX"),t0=Object.assign({},T),a0=Object.assign({},A);T.pasoGym=T.paso;A[1]=[];A[2]=[];app.w.relevaA=()=>null;
-      try{r=fotoRutinas(app);}finally{app.w.relevaA=rel;Object.assign(T,t0);Object.assign(A,a0);Object.keys(de).forEach(k=>C.forEach(c=>{if(de[k][c]===undefined)delete FA[k][c];else FA[k][c]=de[k][c];}));}
+         las series del puesto en el relevo (HU-101), que miran pruebas_pesos.js; ni, en casa, con el calentamiento que ocupa un
+         puesto de trabajo (HU-127), que se mira en «el relevo ocupa el puesto» */
+      const T=app.ev("TIEMPO"),rel=app.w.relevaA,cal=app.w.deCalor,A=app.ev("APROX"),t0=Object.assign({},T),a0=Object.assign({},A);T.pasoGym=T.paso;A[1]=[];A[2]=[];app.w.relevaA=()=>null;app.w.deCalor=(k,o,id)=>app.ev("EX")[id].tag==="calent";
+      try{r=fotoRutinas(app);}finally{app.w.relevaA=rel;app.w.deCalor=cal;Object.assign(T,t0);Object.assign(A,a0);Object.keys(de).forEach(k=>C.forEach(c=>{if(de[k][c]===undefined)delete FA[k][c];else FA[k][c]=de[k][c];}));}
       /* que no se compare entre vacios: hay de todo lo que mueve una lista */
       const todo=JSON.stringify(ref);["+","*","~","$","<"].forEach(m=>expect(todo).toContain(m));
       expect(Object.keys(ref["sin nada"]).length).toBe(9);
@@ -586,9 +587,60 @@
       toca(app,app.$('#swapBody [data-bib="'+CT+'"]'));await sinHojas(app);await app.espera(60);const [id]=Object.keys(app.leer("rp_custom"));app.w.jset("rp_session",null);app.w.mergeCustom();
       const c=app.w.candidatosCambio(P,PI);expect([SM,BU,ZA].filter(x=>c.indexOf(x)<0||c.indexOf(x)>c.indexOf(id))).toEqual([]);h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,SM,BU,ZA]);expect(i(id)>i("belt-squat")).toBe(true);
       await cierraC(app);app.reiniciarMemoria();});
-    test("en casa y en postura no hay máquina que se ocupe: el remo a una mano, apoyado, no cambia por el inclinado, y el guiado no pierde alto por ese botón",app=>{
-      siembra(app,{});for(const [k,o,b] of [["salud_fuerza_b","remo_db","remo_inclinado"],["postura_completa","remo_inclinado","remo_db"]])expect([k,app.w.candidatosCambio(k,o).indexOf(b),app.w.opcionesCambio(k,o)]).toEqual([k,-1,[o]]);
+    /* HU-127: en casa el botón solo salía si la rutina traía otro, y «Alternativas» sí ofrecía. La regla es una, y el botón sale si la hoja va a tener algo */
+    const CB="abduccion_banda",PA="banda_pull_apart",RF="reverse_fly",RE="rotacion_externa_db",RD="remo_db",RIn="remo_inclinado",FPa="flexiones_pared",SS="sentadilla_silla",CR="cuello_rostro",PC="postura_completa",
+      fuera=app=>Object.keys(app.ev("ROUTINES")).filter(k=>app.ev("ROUTINES")[k].group!=="Gimnasio"),puestos=(app,k)=>app.ev("ROUTINES")[k].list.concat(app.ev("ROUTINES")[k].extras||[]),
+      conBoton=(app,k,id)=>{app.ev("curRoutine=\""+k+"\";conBib={}");return app.w.accionesEj({id:id}).includes("Cambiar ejercicio");},
+      /* lo que hay para elegir en cada hoja, sin abrirla: son cientos */
+      ofrece=(app,k,o)=>{app.w.pintaCambio(k,o);return app.$$("#swapBody .planopt").map(claveDe).filter(x=>x!==app.w.ocupa(k,o));},
+      alterna=(app,k,o)=>{app.ev("curRoutine=\""+k+"\";altId=\""+o+"\"");app.$("#swapBody").innerHTML='<input id="altq"><div id="altList"></div>';app.w.pintaAlt();return app.$$("#altList .planopt").map(claveDe);};
+    test("en casa «Cambiar ejercicio» sale en todo el que tiene con qué cambiarse, y solo en esos: nunca abre una hoja vacía",async app=>{
+      const mal=[];let si=0,no=0;
+      for(const D of [{},{rp_prefs:{goal:"salud",material:"casa",equipo:["mancuerna"]}},{rp_prefs:{goal:"salud",material:"casa",equipo:[]}},{rp_excluidos:ex(RIn,"flexiones","sentadilla_goblet"),rp_extras:{[B]:["extension_triceps_db"]}}]){
+        siembra(app,D);await app.w.bibCarga();for(const k of fuera(app)){for(const id of app.w.effList(k)){const o=app.w.origenDe(k,id),b=conBoton(app,k,id),l=ofrece(app,k,o);b?si++:no++;if(b!==l.length>0)mal.push([k,id,b,l.join()]);}}}
+      expect(mal).toEqual([]);expect(si>40&&no>40).toBe(true);
+      siembra(app,{});for(const [k,id] of [[B,RD],[A,CB],[B,PA],[CR,RF],[PC,RF],[A,"dead_bug"]])expect([id,conBoton(app,k,id)]).toEqual([id,true]);
+      for(const [k,id] of [[A,"press_hombro_db"],[B,"elevaciones_laterales"],[B,"bird_dog"],[Q,"pallof_banda"],[Q,"caminata_granjero"],[Q,"equilibrio_unipodal"],[Q,"marcha_sitio"]])expect([id,conBoton(app,k,id)]).toEqual([id,false]);
       app.reiniciarMemoria();});
+    test("en casa «Alternativas» y «Cambiar ejercicio» ofrecen lo mismo: una sola regla",async app=>{
+      siembra(app,{});await app.w.bibCarga();const mal=[];
+      for(const k of fuera(app)){const dec=app.ev("ROUTINES")[k].swaps||{};for(const o of app.ev("ROUTINES")[k].list){const c=ofrece(app,k,o).filter(x=>!(dec[o]||[]).includes(x));
+        const a=alterna(app,k,o);if(a.slice().sort().join()!==c.slice().sort().join())mal.push([k,o,a.join(),c.join()]);}}
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
+    test("en casa un calentamiento solo se cambia por otro, abrir el hombro no es girarlo, y nada pide peso por uno que no lo lleva",async app=>{
+      siembra(app,{});await app.w.bibCarga();const X=app.ev("EX"),mal=[],cal=id=>X[id].tag==="calent";
+      for(const k of fuera(app))for(const o of puestos(app,k)){const dec=(app.ev("ROUTINES")[k].swaps||{})[o]||[];app.w.candidatosCambio(k,o).filter(x=>!dec.includes(x)).forEach(x=>{
+        if(cal(o)&&!cal(x)||X[x].load&&!X[o].load&&!cal(o)||(x===RE)!==(o===RE)||app.w.sinAparatos(k).includes(app.ev("ZONAS")[x].eq))mal.push([k,o,x]);});}
+      expect(mal).toEqual([]);expect(app.w.candidatosCambio(B,PA)).toEqual(["vuelos_posteriores_ligeros"]);expect(app.w.candidatosCambio(CR,RF)).toEqual([PA]);
+      /* tampoco en «Alternativas» del gimnasio, que lo ofrecia por el pec deck inverso */
+      for(const [k,o,x] of [[T,"pec_deck_inverso",RE],[E,RE,"pec_deck_inverso"]]){expect([o,alterna(app,k,o).includes(x)]).toEqual([o,false]);}
+      app.reiniciarMemoria();});
+    test("en casa, el que exige más lo dice y va detrás de los que no; en el gimnasio no se dice nada",async app=>{
+      siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),dice=x=>/Más exigente · /.test(txt(app.$('#swapBody [data-ex="'+x+'"] .optsub,#swapBody [data-bib="'+x+'"] .optsub')));
+      for(const k of [A,B,Q])for(const o of Object.keys(R[k].harder)){ofrece(app,k,o);expect([k,o,dice(R[k].harder[o]),dice(o)]).toEqual([k,o,true,false]);}
+      /* el remo a una mano va apoyado y el inclinado no; el mismo aviso en «Alternativas» */
+      let l=ofrece(app,B,RD);expect([l.length>1,l.indexOf(RIn),dice(RIn)]).toEqual([true,l.length-1,true]);alterna(app,B,RD);expect(dice(RIn)).toBe(true);
+      for(const [k,o] of [[A,"zancada_estatica"],[A,FPa],[A,SS]]){l=ofrece(app,k,o);expect([o,l.length>1,l.filter(x=>!dice(x))]).toEqual([o,true,[]]);}
+      /* de la pared se pasa a las rodillas, y no al suelo; de la silla, al aire antes que con peso */
+      expect(ofrece(app,A,FPa)).toEqual(["knee-push-up","flexiones"]);expect(ofrece(app,A,SS).slice(0,2)).toEqual(["sentadilla_aire","sentadilla_goblet"]);
+      const TR="extension_triceps_db";siembra(app,{rp_extras:{[B]:[TR]}});l=ofrece(app,B,TR);expect([l.length,l.indexOf("chair-dip"),l.map(dice)]).toEqual([2,1,[false,true]]);
+      /* ya en el dificil, volver al facil no exige mas, ni el de ahora lleva la marca */
+      siembra(app,{rp_swaps:{[A]:{[FPa]:"flexiones"}}});ofrece(app,A,FPa);expect([dice(FPa),dice("flexiones")]).toEqual([false,false]);
+      siembra(app,{});for(const k of [P,E,T])for(const o of R[k].list){ofrece(app,k,o);expect([o,txt(app.$("#swapBody")).includes("Más exigente")]).toEqual([o,false]);}
+      app.reiniciarMemoria();});
+    test("si la biblioteca llega con el ejercicio a la vista, el botón no aparece bajo el dedo: sale al volver a él",async app=>{
+      siembra(app,{});await app.w.bibCarga();const W=app.w.BIB,carga=app.w.bibCarga;let pide=0;const bot=()=>app.$$("#guided button").some(b=>txt(b)==="Cambiar ejercicio");
+      try{app.w.BIB=undefined;app.w.bibCarga=()=>{pide++;return Promise.resolve([]);};app.w.openRoutine(A);app.w.startRoutine(CB);expect([bot(),pide>0]).toEqual([false,true]);
+        app.w.BIB=W;app.w.renderStep();expect(bot()).toBe(false);app.w.openRoutine(A);app.w.startRoutine(CB);expect(bot()).toBe(true);
+        /* lo que trae la app no espera a nadie */
+        app.w.BIB=undefined;app.w.openRoutine(B);app.w.startRoutine(RD);expect(bot()).toBe(true);
+        /* en el gimnasio, con la maquina ocupada, tampoco */
+        app.w.openRoutine(E);app.w.startRoutine("press_hombro_db");expect(bot()).toBe(true);}
+      finally{app.w.BIB=W;app.w.bibCarga=carga;}app.reiniciarMemoria();});
+    test("el relevo ocupa el puesto: las aperturas con banda por los pájaros no se van al calentamiento",async app=>{
+      siembra(app,{rp_swaps:{[PC]:{[RF]:PA}}});const b=app.w.routineBuckets(PC),n=app.w.progDose(PC,RF,null).sets,i=app.ev("ROUTINES")[PC].list.indexOf(RF);
+      expect([b.cal.some(x=>x.id===PA),b.ent.some(x=>x.id===PA),app.w.effList(PC).indexOf(PA),app.w.doseHoy(PC,PA).sets,app.w.puestosFijos(PC)[i].w]).toEqual([false,true,i,n,false]);
+      app.w.openRoutine(PC);const g=app.$('#routine .ex[data-ex="'+PA+'"]').closest(".exgroup");expect(txt(g.querySelector("h2"))).toBe("Entrenamiento");app.reiniciarMemoria();});
     test("con molestia en lo que cargan no salen ni la búlgara ni la zancada; con una molestia de brazo, sí",async app=>{
       for(const [duele,salen] of [[HK,false],[PI,false],["extension_cuadriceps",false],[BU,false],["maquina_gluteo",false],["curl_barra",true]])for(const o of [PI,HK]){
         siembra(app,{rp_pain:{[duele]:[AYER]}});const c=app.w.candidatosCambio(P,o);expect([duele,o,c.includes(BU),c.includes(ZA),c.includes(SM)]).toEqual([duele,o,salen,salen,true]);}
