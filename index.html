@@ -1219,6 +1219,10 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* el descanso: pantalla propia, con el mismo anillo que el sosten */
   .stage.isrest{padding-top:var(--s2)}
   .gsig{flex:1 1 auto;display:flex;flex-direction:column}
+  .mas30{display:block;margin:var(--s2) auto 0;min-width:88px;min-height:44px;font-size:var(--t-base)}
+  .mas30[hidden]{display:none}
+  /* con poco alto le quitaria el sitio a los pasos de lo que viene: arriba, en la esquina que deja el circulo */
+  @media (max-width:639px) and (max-height:700px){.stage.isrest .gctl{position:relative} .isrest .phaselab{text-align:left} .mas30{position:absolute;top:0;right:0;margin:0}}
   .ring #arc,.ring #rarc{transition:stroke-dashoffset var(--dur-tick) linear}
   .ring.rest .val b{letter-spacing:-2px;color:var(--energy-ink)}
   .ring.rest.last .val b{color:var(--energy-strong)}
@@ -2291,6 +2295,12 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     #guided .gsig .gver{max-height:none}
     #guided .stage.isrest .gctl{align-self:center}
     #guided>.gpie{grid-area:6/2;padding:var(--s1) 0 max(var(--s2),env(safe-area-inset-bottom))}
+  }
+  /* con poco alto, bajo el anillo no cabe: «+30 s», a su lado */
+  @media (min-width:640px) and (orientation:landscape) and (max-height:480px){
+    #guided .stage.isrest .gctl{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:var(--s3)}
+    #guided .stage.isrest .gctl>:is(.phaselab,.nextup){grid-column:1/-1}
+    #guided .mas30{margin:0}
   }
   /* con poco alto (667x375), «Cambiar ejercicio» y «Más» no caben sobre la accion:
      van bajo el nombre, y se ven tambien con series hechas. La figura cede el sitio */

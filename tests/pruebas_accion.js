@@ -158,4 +158,35 @@
         app.ev("sessionLog={}");});
       R.scrollbarWidth="";app.reiniciarMemoria();app.sembrar({});expect(mal.slice(0,8)).toEqual([]);expect([todas>20,juntas>5]).toEqual([true,true]);});
   });
+
+  /* ---------- 4. el descanso se alarga ---------- */
+  escenario("La acción a la vista (HU-128) · alargar el descanso",F.dueno,()=>{
+    const b30=app=>app.$$("#guided .gctl button").find(b=>txt(b)==="+30 s"),voz=app=>app.texto("#dice"),
+      descansa=(app,sec)=>{siembra(app,()=>{const d=F.dueno();delete d.rp_session;d.rp_checks={};return d;});app.w.openRoutine(E);app.w.startRoutine(PB);app.w.renderRest(sec||90);app.quieto();oye(app);},
+      quedan=app=>Math.round((app.ev("restEnds")-Date.now())/1000),pon=(app,s)=>app.ev("restEnds=Date.now()+"+s*1000+";tickFn()"),
+      arco=app=>1-parseFloat(app.$("#rarc").style.strokeDashoffset)/(2*Math.PI*90);
+    test("«+30 s» suma treinta a lo que queda sin volver a empezar: la cifra, el anillo, el pitido y el aviso del final van con la hora nueva",app=>{
+      descansa(app);const paso=app.ev("stepi"),fig=app.$("#guided .gsig"),reloj=app.ev("tId"),an=app.$("#guided .ring.rest");pon(app,40);expect(app.texto("#rv")).toBe("40");
+      const l=[],f=app.w.scheduleRestNotif;app.w.scheduleRestNotif=ms=>l.push(Math.round(ms/1000));try{toca(app,b30(app));}finally{app.w.scheduleRestNotif=f;}
+      expect([quedan(app),app.texto("#rv"),app.texto("#guided .ring.rest .val span"),l]).toEqual([70,"1:10","minutos",[70]]);expect(Math.abs(arco(app)-70/120)).toBeLessThan(.02);
+      expect([app.ev("stepi"),app.$("#guided .gsig")===fig,app.ev("tId")===reloj,app.$("#guided .ring.rest")===an,app.doc.activeElement===b30(app)]).toEqual([paso,true,true,true,true]);
+      expect(voz(app)).toBe("30 segundos más: quedan 70 segundos");
+      /* otra vez, y desde los ultimos segundos: vuelve a contar 10 y a pitar */
+      pon(app,9);expect(voz(app)).toBe("Quedan 9 segundos");pon(app,3);expect([app.$("#guided .ring.rest").matches(".last"),app.ev("ticR")]).toEqual([true,3]);toca(app,b30(app));
+      expect([quedan(app),app.$("#guided .ring.rest").matches(".last"),app.ev("ticR"),app.ev("diezV")]).toEqual([33,false,4,false]);pon(app,10);expect(voz(app)).toBe("Quedan 10 segundos");
+      /* y se acaba como siempre */
+      pon(app,-.01);expect([app.ev("stepi"),app.$("#guided .ring.rest")]).toEqual([paso+1,null]);app.reiniciarMemoria();app.sembrar({});});
+    test("es solo esa vez: no cambia la rutina ni lo guardado, y pasados los diez minutos ya no se ofrece",app=>{
+      descansa(app);const antes=app.foto();toca(app,b30(app));toca(app,b30(app));expect(quedan(app)).toBe(150);expect(app.foto()).toEqual(antes);
+      pon(app,565);toca(app,b30(app));expect([quedan(app),b30(app).hidden]).toEqual([595,true]);pon(app,560);expect(b30(app).hidden).toBe(false);
+      const s=app.ev("stepi");app.w.skipRest();expect(app.ev("stepi")).toBe(s+1);expect(app.w.doseHoy(E,PB).rest).toBe(app.w.dose(E,PB).rest);app.reiniciarMemoria();app.sembrar({});});
+    test.pintado("se ve sin desplazar, mide 44 px y no se pega a «Saltar descanso», del teléfono pequeño con letra grande al computador",async app=>{
+      const mal=[];await aCada(app,[[320,568,100],[320,640,130],[360,640,130],[360,740,130],[390,844,100],[844,390,100],[667,375,100],[820,1180,100],[1440,900,100]],async q=>{descansa(app,180);const b=b30(app),r=b.getBoundingClientRect(),s=app.$("#guided .gbtn.rest").getBoundingClientRect(),a=app.$("#guided .ring.rest").getBoundingClientRect();
+        if(r.height<43.5||r.width<43.5)mal.push(q+"mide "+Math.round(r.width)+"x"+Math.round(r.height));
+        if(r.top<0||r.bottom>s.top-7&&r.right>s.left&&r.left<s.right)mal.push(q+"no se ve entero o toca la barra: "+[r.top,r.bottom,s.top].map(Math.round));
+        /* del centro del circulo al punto mas cercano del boton */
+        const X=(a.left+a.right)/2,Y=(a.top+a.bottom)/2,dx=X-Math.max(r.left,Math.min(X,r.right)),dy=Y-Math.max(r.top,Math.min(Y,r.bottom));if(Math.hypot(dx,dy)<a.width/2+2)mal.push(q+"pisa el anillo");
+        const t=app.$("#guided .phaselab"),g=app.doc.createRange();g.selectNodeContents(t);const L=g.getBoundingClientRect();if(L.right>r.left-4&&L.bottom>r.top&&L.top<r.bottom)mal.push(q+"pisa «Descanso»");const c=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!b.contains(c))mal.push(q+"algo lo tapa");});
+      app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);});
+  });
 })();

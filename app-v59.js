@@ -6328,7 +6328,14 @@ function nextStepLabel(){const n=steps[sigPaso()];if(!n)return "Última serie";
    siguiente; si es otra, su nombre, para ir preparandola */
 function sigueHTML(){const n=steps[sigPaso()],mismo=n&&n.id===(sigDesc?sigDesc.p:steps[stepi]).id;
   return `<div class="gsig"><div class="nextup">${esc(nextStepLabel())}${mismo?` · <b>${esc(sigueCarga(n))}</b>`:""}</div>${mismo?ofertaHTML(n):""}${n?gverHTML(n,true):""}</div>`;}
-function renderRest(sec,t){cuidaFoco();clearTimer();sigDesc=null;ticR=4;diezV=false;restR=sec;restEnds=Date.now()+sec*1000;
+/* HU-128: la maquina ocupada o una serie dura piden mas descanso, y solo se podia saltar. Suma a lo que queda, sin
+   repintar: la figura y el foco no se mueven. restSec es el total, la medida del anillo. Solo esta vez: el de
+   siempre se cambia en «Editar rutina». Hasta diez minutos */
+const MAS_S=30,MAS_TOPE=600;let restSec=0;
+function masDescanso(){const q=Math.ceil((restEnds-Date.now())/1000)+MAS_S;if(!enDescanso()||q<=MAS_S||q>MAS_TOPE)return;
+  restEnds+=MAS_S*1000;restSec+=MAS_S;ticR=4;diezV=false;saltosAnillo($("rarc"),restSec);scheduleRestNotif(q*1000);tickFn();
+  dice(MAS_S+" segundos más: quedan "+durHablada(q));}
+function renderRest(sec,t){cuidaFoco();clearTimer();sigDesc=null;ticR=4;diezV=false;restR=restSec=sec;restEnds=Date.now()+sec*1000;
   /* mientras descansa, el paso guardado es la serie que viene: el aviso de fin
      de descanso (#retomar) abre ahi. Solo hay descanso con otra serie detras */
   touchSess(Math.min(sigPaso(),steps.length-1),t);if(!masEscribe())cierraMas();
@@ -6339,12 +6346,12 @@ function renderRest(sec,t){cuidaFoco();clearTimer();sigDesc=null;ticR=4;diezV=fa
       <circle cx="100" cy="100" r="90" stroke="var(--ring-track)" stroke-width="13" fill="none"/>
       <circle id="rarc" cx="100" cy="100" r="90" stroke="var(--energy-strong)" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></g></svg>
       <div class="val n${fmtDur(sec).length}"><b id="rv">${fmtDur(restR,sec)}</b><span>${sec>=120?"minutos":"segundos"}</span></div></div>
-    ${holdRecien()}`,{rest:true,sigue:sigueHTML(),
+    <button type="button" class="minibtn mas30" aria-label="Descansar ${MAS_S} segundos más" onclick="masDescanso()">+${MAS_S} s</button>${holdRecien()}`,{rest:true,sigue:sigueHTML(),
     pie:`<button class="gbtn rest" onclick="bajoElDedo();skipRest()">Saltar descanso ${ic("next","sm")}</button>`});
   ponPasos();dice("Descanso de "+durHablada(sec)+". "+hablado(nextStepLabel()));
   const arc=$("rarc"),CC=2*Math.PI*90;saltosAnillo(arc,sec);
-  const upd=()=>{const ms=restEnds-Date.now();restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv");
-    ponCifra(el,fmtDur(restR,sec));
+  const upd=()=>{const ms=restEnds-Date.now(),sec=restSec;restR=Math.max(0,Math.ceil(ms/1000));const el=$("rv"),v=el&&el.parentNode,m=document.querySelector("#guided .mas30");
+    ponCifra(el,fmtDur(restR,sec));if(v){v.className="val n"+fmtDur(sec).length;ponCifra(v.lastElementChild,sec>=120?"minutos":"segundos");}if(m)m.hidden=restR+MAS_S>MAS_TOPE;
     /* se vacia, no se llena: lo que queda es lo que importa */
     if(arc)arc.style.strokeDashoffset=(CC*(1-Math.max(0,restEnds-Date.now())/1000/Math.max(1,sec))).toFixed(1);
     const rg=document.querySelector(".ring.rest");
