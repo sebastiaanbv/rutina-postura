@@ -4240,6 +4240,9 @@ const FIG_MS=3000,figPide={},figTarde={};
    mismo gesto (HU-124), que se dice donde se ve grande: enseña el movimiento, no el aparato */
 function figuraDe(id){const e=EX[id]||{};return FIGSLUG[id]||e.fig||(e.par||{}).s||null;}
 const pareceA=n=>"Parecida a: "+esc(n),parecida=id=>!FIGSLUG[id]&&(EX[id]||{}).par?pareceA(EX[id].par.n):"";
+/* HU-140: un dibujo rehecho va en otro archivo, que el de antes ya lo tienen guardado los telefonos y
+   sw.js no lo vuelve a pedir. El slug no cambia: es lo que llevan la biblioteca y los ejercicios propios */
+const FIGNUEVA={"hack-squat":"hack-squat-2"},figArchivo=sl=>FIGNUEVA[sl]||sl;
 /* pide un dibujo y dice si llego. Un fallo se recuerda un rato: sin conexion,
    cada pintado volveria a pedir lo mismo */
 function figuraLista(sl){
@@ -4249,7 +4252,7 @@ function figuraLista(sl){
       fin=()=>{const si=!!(window.FIGS||{})[sl];clearTimeout(t);s.remove();
         if(si){delete figPide[sl];delete figTarde[sl];}else{figTarde[sl]=true;setTimeout(()=>{delete figPide[sl];},FIG_MS);}
         figurasListas(sl);ok(si);};
-    s.src="figs/"+sl+".js";s.onload=s.onerror=fin;document.head.appendChild(s);}));}
+    s.src="figs/"+figArchivo(sl)+".js";s.onload=s.onerror=fin;document.head.appendChild(s);}));}
 /* lo que ya se ve y esperaba este dibujo. Solo el dibujo: repintar el paso
    entero tiraria lo que se este escribiendo */
 function figurasListas(sl){
@@ -4319,7 +4322,7 @@ function bibCarga(){
 function figurasSinRed(){
   const l=new Set();Object.values(ROUTINES).forEach(r=>(r.list||[]).concat(r.extras||[],...Object.values(r.swaps||{})).forEach(id=>l.add(figuraDe(id))));
   Object.keys(EX).forEach(id=>{if(EX[id].custom&&!EX[id].del)l.add(figuraDe(id));});l.delete(null);
-  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({tipo:"figuras",lista:[...l]})).catch(()=>{});
+  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({tipo:"figuras",lista:[...l].map(figArchivo)})).catch(()=>{});
 }
 /* ==== fin [S-FIG] ========================================================= */
 

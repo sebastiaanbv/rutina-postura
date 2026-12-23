@@ -4813,6 +4813,12 @@ liberó 300, pero las ilustraciones cuestan 651. No hay forma honesta de contarl
   falten de tres en tres. No van en `install`: ni lo frenan ni lo tumban si una falla.
 - **Tienen su propia caja** (`figuras-mi-rutina-1`), que no depende de `CACHE`: actualizar la app no
   las vuelve a bajar. Si algún día se rehacen, sube ese número en `sw.js`.
+- **Si se rehace una sola, va en otro archivo** (HU-140, `FIGNUEVA`): los teléfonos ya guardaron el de antes y no lo vuelven
+  a pedir. El slug no cambia, que es lo que llevan la biblioteca y los ejercicios propios. El de antes se queda para quien
+  siga en una versión vieja. La primera es el hack squat (`figs/hack-squat-2.js`): dos de sus tres cuadros traían el disco y
+  el respaldo cortados, y cada uno la máquina en otra postura. Los tres salen ahora del cuadro del medio, el único entero:
+  la plataforma, el riel y la base no se mueven; el carro, con la persona y el disco, sube y baja por el riel, y las piernas
+  doblan por la rodilla con los pies quietos.
 
 Las coordenadas van redondeadas a entero: con `viewBox` de 512 pintado a 150 px, una unidad es
 0,3 px. Ahorra el 44 % y no se distingue del original.
