@@ -15,8 +15,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v52 · a tu ritmo (HU-96 y HU-97) | `main` 2b7b9d5, PR 146 y 147, Pages verde | **PUBLICADA** el 22-dic a las 21:40; avisado; 137, 138 e hito 21 cerrados | nada. Un arreglo suyo ya va en la v53 |
 | v53 · se ve y se encuentra (HU-98, 99 y 100) | `main` eaabb5f, PR 151 y 152, Pages verde | **PUBLICADA** el 22-dic a las 22:09; avisado; 143, 144, 145 e hito 22 cerrados | nada; lo que dejó su revisión ya está en `sprint/v54` |
 | v54 · con criterio (HU-101, 102 y 103) | `main` 5b79d62, PR 158 y 159, Pages verde | **PUBLICADA** el 22-dic a las 23:52; avisado; 148, 149, 150 e hito 23 cerrados | nada; lo que dejó su revisión ya está en `sprint/v55` |
-| v55 · pulido (hito 24, tareas 153 a 157) | `sprint/v55` c52d700, completa (HU-104 a 108 + arreglos + arnés que no se cuelga al fallar) | suite en `suite55c.txt`; revisión independiente en marcha (`wt/rev55`, agente a9cd9a02efe39fd44) | arreglar lo que bloquee; `textos55.py publicada`; `pr_v55.md`; PR a desarrollo; `lanza.sh` a `lanza55.txt`; cerrar 153–157 e hito 24; aviso |
-| v56 · a prueba de todo (hito 25, tareas 160 y 161) | `hu/109-mono` (agente a6370acf13c29261b, `wt/h109`): toques al azar. `hu/110-cabos` desde c52d700 (`wt/h110`): cabos sueltos de las revisiones | en desarrollo | unir las dos, nombre v56, suite, revisión, publicar |
+| v55 · pulido (HU-104 a 108) | `main` a613436, PR 162 y 163, Pages verde | **PUBLICADA** el 23-dic a la 1:53; avisado; 153 a 157 e hito 24 cerrados | nada; lo que dejó su revisión ya está en `sprint/v56` |
+| v56 · a prueba de todo (hito 25, tareas 160 y 161) | `sprint/v56` c555fe5: v55 + HU-110 (tarea 161) + arreglos de la revisión, suite VERDE (`suite56a.txt`). Falta `hu/109-mono` (agente a6370acf13c29261b, `wt/h109`): toques al azar | en desarrollo | unir HU-109; `mono56.txt` con sus frases; `version56.py` y `textos56.py`; suite; revisión independiente; `pr_v56.md`; publicar; cerrar 160, 161 e hito 25 |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
