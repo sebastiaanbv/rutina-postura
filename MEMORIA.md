@@ -11,7 +11,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 |---|---|---|---|
 | v48 · más simple y más clara (hito 18) | `sprint/v48` 979fdc1 | **publicada** a las 17:46 (PR 132 y 133, `main` 5d3956d); issues e hito cerrados | nada |
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
-| v50 · tu entrenador (hito 20) | `sprint/v50` f2ba199 (6169701 VERDE, 2078) | **revisión independiente: 2 rechazos**, los dos arreglados; tercera vuelta en marcha. Aceptación contra los 12 puntos: 7 cumplen, 4 a medias, 1 necesita la clave | unir `hu/95-uso` (caminadora que se puede parar, relevos del press, detalles) y `hu/95-sindibujo` (pasos a la vista y nombres en español); suite; veredicto; publicar con `trabajo/lanza.sh`; cerrar 125 a 129 con `cierra50.sh` |
+| v50 · tu entrenador (hito 20) | `sprint/v50` 62146b1, con `hu/95-uso` y `hu/95-sindibujo` ya unidas | tercera vuelta de revisión arreglada (d80f647 VERDE, 2081); el revisor mira ahora lo de HU-95; suite de 62146b1 en marcha | veredicto; llenar `pr_sprint50.md` y `pr_rel50.md`; publicar con `trabajo/lanza.sh`; cerrar 125 a 129 y 136; aviso al teléfono |
+| v52 · lo que faltaba (hito 21) | `hu/96-mando` (sale de v50) | un agente: pasar un entreno a otro día solo esta semana, y que el entrenador borre, nombre y ordene rutinas, alternativas y ejercicios propios | revisar, unir a v50 y separar el código otra vez (ver v51); publicar tras la v51 |
 | v51 · más rápida (HU-94, issue 130) | ensayo en `hu/94-codigo` edf22b9; la definitiva irá en `sprint/v51` | un solo guion la rehace: `trabajo/monta51.sh "<medidas>" [rama]` (con `cod_pruebas.py`, `cod_extra.py`, `textos51.py`, `codigo51.py`) | rehacerla sobre la v50 final, medir, revisar, publicar |
 
 **Decisiones de esta ola**
@@ -25,6 +26,9 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 - **El cuidado por dolor lo quita la persona con un toque** («Cuidando: hombro ✕», `entLibera`), no la app leyendo «ya no me duele»: esa lectura falló en dos revisiones. Por eso una falsa alarma cuesta un toque, y ante la duda se cuida.
 - **Un ejercicio sin dibujo enseña sus pasos escritos.** No se dibuja a mano: se intentó tres veces y enseñaba mal.
 - **`entSueltas` solo rescata series si falló un guardado** (`sesSuelta`): que el teléfono tenga otra cosa puede ser otra pestaña.
+- **Una prueba que espera un fotograma va con `test.pintado`**: con el reloj virtual a veces se cuelga 20 s en GitHub y en local pasa siempre.
+- **Una prueba no puede suponer que un día está libre** (`dOffset(40)`): falló sola al pasar la medianoche.
+- **Rehacer la v51 sobre una rama ya subida, sin `--force`:** el árbol de `monta51.sh` se comete con dos padres (`git commit-tree`): la rama subida y la v50.
 - **Un comparador de nombres único no se nota** (medido): descartado, y la v51 es solo mover el código.
 - **Ensayo del entrenador sin clave:** un agente hace de modelo con el texto que la app enviaría y la app valida (`trabajo/ensayo/`). No mide el costo ni reemplaza la prueba con la clave del dueño.
 
