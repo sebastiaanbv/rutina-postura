@@ -340,8 +340,8 @@
         }finally{f.style.width=ancho;Object.keys(grande).forEach(k=>r.removeProperty(k));}});
       test("«Listo por hoy», Inicio, «Tu historial» y Ajustes: racha y mejor de weekStats()",app=>{
         terminar(app,o.rutina);tab(app,"home");const w=app.w.weekStats();
-        expect(app.texto("#todayCard")).toContain(conMejor(w));
-        if(!w.mejor)expect(app.texto("#todayCard")).not.toContain("mejor");
+        /* HU-106: con cero semanas cumplidas, debajo de «Listo por hoy» no se dice */
+        expect(app.texto("#todayCard .mt").replace(/\s+/g," ").trim()).toBe("Completaste "+app.ev("ROUTINES")[o.rutina].name+(w.racha?" · "+conMejor(w):""));
         expect(app.texto("#stCount")).toBe(String(w.racha));
         expect(app.texto("#stCountL")).toBe(semanas(w.racha).replace(/^\d+ /,""));
         tab(app,"progress");
@@ -437,8 +437,7 @@
       expect(app.texto("#guided")).not.toMatch(/mejor|0 semanas/i);});
     test("«Listo por hoy», «Tu historial» y Ajustes: sin «mejor 0» y con «1 sesión»",app=>{
       terminar(app,"gym_empuje");tab(app,"home");
-      expect(app.texto("#todayCard")).toContain("Completaste Empuje · 0 semanas cumplidas");
-      expect(app.texto("#todayCard")).not.toContain("mejor");
+      expect(app.texto("#todayCard .mt").trim()).toBe("Completaste Empuje");
       tab(app,"progress");
       const h=historial(app);
       expect(h.slice(0,2)).toEqual(["0 semanas cumplidas","1 entreno · 1 de fuerza"]);
