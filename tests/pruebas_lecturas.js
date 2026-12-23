@@ -576,7 +576,8 @@
     test("buscar uno que pide otro material dice dónde está, en vez de «Nada con»",app=>{
       const K="salud_fuerza_a";limpio(app,conEquipo(F.vacio,CASA));agregar(app,K);
       busca(app,K,"hack");expect(filas(app)).toEqual([]);expect(txt(app.$("#addList"))).toBe("Hay 2 más que piden otro material: búscalos en «Ver todos».");
-      botonDe(app,"#addFil","Ver todos").click();expect(filas(app)).toEqual(["hack_squat"]);
+      /* el de la app y, detras, el de la biblioteca, que no tiene id */
+      botonDe(app,"#addFil","Ver todos").click();expect(filas(app)).toEqual(["hack_squat",null]);
       botonDe(app,"#addFil","Solo mi material").click();busca(app,K,"zzzz");expect(txt(app.$("#addList"))).toContain("Nada con «zzzz»");cierra(app);});
 
     test("las rutinas no cambian: la misma lista con y sin material, sea cual sea",app=>{
