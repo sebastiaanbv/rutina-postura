@@ -224,12 +224,12 @@
     test("«0 de 12 entrenos» dice al lado cuántos quedaron a medias, y al abrirlo por qué; el mes y el historial, lo mismo",async app=>{
       for(const [g,s,v] of [["salud","Últimos 28 días · 9 a medias","0 de 12 entrenos"],["masa","28 días: 0 % de tu plan · 9 a medias","0 de 3 entrenos"]])await enJueves(app,()=>D(g,[3]),()=>{const antes=app.leer("rp_history");app.w.irA("progress");
         expect(fila(app,"pgConstancia")).toEqual([s,v]);
-        const t=lee(app.bloqueProg("pgConstancia"));expect(t).toContain("Y 9 que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios.");
+        const t=lee(app.bloqueProg("pgConstancia"));expect(t).toContain("Y 9 que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios o de sus series.");
         expect(t).toContain("9 entrenos · 9 de fuerza, 9 a medias");
         /* del 1 al 8 de octubre van tres; en septiembre, del 1 al 8, ninguno */
         expect(fila(app,"pgMes")[1]).toBe("3 entrenos");expect(fila(app,"pgMes")[0]).toMatch(/^3 a medias · \+3 que en septiembre$/);expect(lee(app.bloqueProg("pgMes"))).toContain("3 entrenos de fuerza, 3 a medias.");
         app.w.show("history");app.w.renderHistory();expect(lee(app.$("#histBody .calsum"))).toBe("Octubre: 3 entrenos · 3 de fuerza, 3 a medias");app.w.irA("progress");
-        if(g==="salud"){const h=lee(app.bloqueProg("pgSemana"));expect(h).toContain("0 de 3 entrenos · 2 a medias");expect(h).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios. Los minutos suman siempre.");}
+        if(g==="salud"){const h=lee(app.bloqueProg("pgSemana"));expect(h).toContain("0 de 3 entrenos · 2 a medias");expect(h).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios o de sus series. Los minutos suman siempre.");}
         expect(app.leer("rp_history")).toEqual(antes);});app.reiniciarMemoria();});
     test("si hay postura, el mes dice cuántos fueron de fuerza: los que cuenta Constancia",async app=>{
       await enJueves(app,()=>{const d=D("salud",[9]);d.rp_history.unshift(entreno(M,1,5,5),entreno(M,2,5,5));return d;},()=>{app.w.irA("progress");
@@ -374,19 +374,20 @@
       termina=(app,k,ids)=>{app.w.openRoutine(k);ids.forEach(id=>app.w.markCheck(k,id,true));app.w.show("guided");app.w.finish();},
       inicio=app=>{app.w.show("home");app.w.renderHome();},
       planTodo=k=>({rp_prefs:{goal:k===A?"salud":"masa",material:k===A?"casa":"gimnasio"},rp_plan:Array(7).fill(k)});
-    [[T,"el gimnasio"],[A,"casa"]].forEach(([k,d])=>test("en "+d+", terminar a medias no dice «Completaste»: dice que no suma, cuánto falta y sigue por lo pendiente; al completarlo, sí suma",app=>{
+    /* m: los que faltan. En casa, con cinco de sus seis ya van diez de dieciseis series, y cuenta (HU-121) */
+    [[T,"el gimnasio",1],[A,"casa",2]].forEach(([k,d,m])=>test("en "+d+", terminar a medias no dice «Completaste»: dice que no suma, cuánto falta y sigue por lo pendiente; al completarlo, sí suma",app=>{
       pon(app,planTodo(k));const l=base(app,k),min=app.w.minimoSemana(l.length),n=app.ev("ROUTINES")[k].name,tot=app.w.effList(k).length;
-      termina(app,k,l.slice(0,min-1));
+      termina(app,k,l.slice(0,min-m));
       /* la pantalla de fin lo dice al lado de la cifra que no subio */
       expect(app.texto("#guided .donest")).toMatch(/^Esta semana: 0 de \d$/);expect(lee(app.$("#guided .done"))).toContain("A medias: no suma en la semana.");
       inicio(app);const antes=app.foto();app.w.renderHome();
-      expect(hoy(app)).toContain("Hiciste "+(min-1)+" de "+tot+" ejercicios: no suma en la semana. Para que cuente, registra al menos 1 más.");
+      expect(hoy(app)).toContain("Hiciste "+(min-m)+" de "+tot+" ejercicios: no suma en la semana. Para que cuente, registra al menos "+m+" más.");
       expect([lee(app.$("#todayCard .kick")),lee(app.$("#todayCard .tt"))]).toEqual(["Guardado a medias",n]);
       expect(hoy(app)).not.toMatch(/Completaste|Listo por hoy|semanas? cumplida/);expect(app.w.weekStats().hechas).toBe(0);expect(app.foto()).toEqual(antes);
       /* el boton sigue por el primero que falta, no empieza de cero */
       expect(lee(boton(app))).toBe("Seguir entrenando");boton(app).click();
-      expect([app.activa(),app.ev("curRoutine")]).toEqual(["guided",k]);expect(l.slice(0,min-1).indexOf(app.ev("steps[stepi].id"))).toBe(-1);
-      const h=app.leer("rp_history")[0];termina(app,k,l.slice(min-1,min));
+      expect([app.activa(),app.ev("curRoutine")]).toEqual(["guided",k]);expect(l.slice(0,min-m).indexOf(app.ev("steps[stepi].id"))).toBe(-1);
+      const h=app.leer("rp_history")[0];termina(app,k,l.slice(min-m,min));
       expect(app.texto("#guided .donest")).toMatch(/^Esta semana: 1 de \d$/);expect(lee(app.$("#guided .done"))).not.toContain("no suma");
       inicio(app);expect([lee(app.$("#todayCard .tt")),lee(app.$("#todayCard .mt"))]).toEqual(["Listo por hoy","Completaste "+n]);expect(app.w.weekStats().hechas).toBe(1);
       /* lo de antes sigue tal cual: cuentan juntas, no se reescribe */
@@ -484,5 +485,107 @@
           if(z[0].right>z[1].left+.5&&z[0].bottom>z[1].top+.5)mal.push(q+" se pisan");}});}
       finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}
       expect(mal).toEqual([]);});
+  });
+  escenario("La app no se contradice · un entreno también cuenta por el trabajo hecho (HU-121)",F.vacio,()=>{
+    const A="salud_fuerza_a",ENT=[E,T,P,A,"salud_fuerza_b","salud_equilibrio"],boton=app=>app.$("#todayCard .today-go"),hoy=app=>limpio(app.$("#todayCard").textContent),
+      filas=(app,k)=>{const b=app.w.routineBuckets(k);return b.ent.concat(b.se,b.fin).filter(x=>!x.calienta).map(x=>x.id);},
+      suma=(app,l)=>l.reduce((n,id)=>n+app.w.doseHoy(app.ev("curRoutine"),id).sets,0),
+      /* termina k por el camino de siempre: con las series que le tocan a cada uno, o un visto donde no se apuntan. n: {id: series} */
+      termina=(app,k,ids,n)=>{const W=app.w,EX=app.ev("EX");W.openRoutine(k);W.show("guided");W.joinSessionLog(k,null);
+        ids.forEach((id,i)=>{const s=(n||{})[id]||W.doseHoy(k,id).sets;if(EX[id].load==null)W.markCheck(k,id,true);else for(let j=0;j<s;j++)W.apuntaSerie(id,EX[id].load?20:0,10,null,null,null);});W.finish();},
+      inicio=app=>{app.w.show("home");app.w.renderHome();},
+      cal=(app,n)=>{app.w.show("history");app.w.calPick(app.w.dOffset(n));app.calma();},
+      gim=()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:Array(7).fill("next:gym")}),casa=()=>({rp_prefs:{goal:"salud",material:"casa"},rp_plan:Array(7).fill(A)}),
+      /* la rutina de la persona de gimnasio: doce principales, 37 series, 83 min */
+      doce=()=>{const D=F.dueno();return Object.assign(gim(),{rp_custom:D.rp_custom,rp_extras:D.rp_extras});};
+
+    test("siete de doce ejercicios, 24 series: es un entreno de una hora, y lo dicen igual la pantalla de fin, Inicio, el Calendario, la rotación, Constancia y el entrenador",async app=>{
+      await app.w.entCarga();pon(app,doce());const W=app.w;W.openRoutine(T);const l=filas(app,T);expect([l.length,suma(app,l),suma(app,l.slice(0,7)),W.minimoSemana(12)]).toEqual([12,37,24,8]);
+      termina(app,T,l.slice(0,7));expect(app.texto("#guided .donest")).toBe("Esta semana: 1 de 7");expect(lee(app.$("#guided .done"))).not.toContain("no suma");
+      inicio(app);expect(hoy(app)).toContain("Completaste Tirón");expect(W.weekStats().hechas).toBe(1);expect(W.histRows().map(r=>[r.media,r.cuenta])).toEqual([[false,1]]);
+      cal(app,0);expect(lee(app.$("#calDay"))).not.toContain("medias");expect(app.$("#calDay .comp")).toBe(null);expect(lee(app.$("#histBody .calsum"))).not.toContain("medias");
+      expect([W.resolveNext("gym",W.masDias(W.today(),1)),W.adherence().done]).toEqual([P,1]);
+      expect(W.entVerSemana()).not.toContain("a medias");expect(W.entDiaTxt(W.today(),W.histIndex()[W.today()][0])).not.toContain("a medias");
+      /* lo que se hizo se guarda tal cual, con las series que tocaban */
+      const e=app.leer("rp_history")[0];expect([e.exBase,e.exBaseDone,e.sets,e.serBase,e.serBaseDone,"completa" in e]).toEqual([12,7,24,37,24,false]);app.reiniciarMemoria();});
+
+    test("con una serie menos de las que bastan sigue a medias, y dice lo que falta por el camino más corto",app=>{
+      /* 22 bastan aunque la rutina tenga mas; en las de serie, el 60 % de las suyas */
+      for(const [D,n] of [[doce,22],[gim,20]]){pon(app,D());const W=app.w;W.openRoutine(T);const l=filas(app,T),q=[];let s=0;
+        /* pocos ejercicios con muchas series: lo que falta son series, no ejercicios */
+        l.slice(0,4).forEach((id,i)=>{const v=i<3?6:n-1-s;q.push([id,v]);s+=v;});
+        termina(app,T,q.map(x=>x[0]),Object.fromEntries(q));expect([n,W.weekStats().hechas]).toEqual([n,0]);expect(lee(app.$("#guided .done"))).toContain("A medias: no suma en la semana.");
+        inicio(app);expect(hoy(app)).toContain("ejercicios: no suma en la semana. Para que cuente, registra al menos 1 serie más.");
+        /* y una mas, el mismo dia, la completa: los dos ratos cuentan juntos y son uno */
+        boton(app).click();W.apuntaSerie(l[0],20,10,null,null,null);W.openFinish();expect(app.$("#finBody .semaviso")).toBe(null);W.finish();
+        expect([n,W.weekStats().hechas,W.histRows().map(r=>r.media)]).toEqual([n,1,[false,false]]);cal(app,0);expect(app.$$("#calDay .comp").length).toBe(0);}
+      app.reiniciarMemoria();});
+
+    test("antes de guardar pide lo mismo que contará: ejercicios si es lo más corto, series si lo son ellas",app=>{
+      const aviso=()=>{app.w.openFinish();const x=app.$("#finBody .semaviso");return x&&lee(x);},va=n=>{pon(app,doce());app.w.openRoutine(T);app.w.joinSessionLog(T,null);const l=filas(app,T);n.forEach((v,i)=>{for(let j=0;j<v;j++)app.w.apuntaSerie(l[i],20,10,null,null,null);});return aviso();},
+        P0="Para que cuente en tu semana, registra al menos ";
+      expect(va([4,5])).toBe(P0+"6 ejercicios más");expect(va([4,5,3,3,3])).toBe(P0+"3 ejercicios más");expect(va([5,5,4,3,3])).toBe(P0+"2 series más");expect(va([5,5,4,4,3])).toBe(P0+"1 serie más");expect(va([5,5,4,4,4])).toBe(null);
+      app.reiniciarMemoria();});
+
+    test("en casa también: los cinco primeros de Fuerza A son diez de sus dieciséis series; con cuatro, no. Lo marcado sin cifras vale las suyas",app=>{
+      pon(app,casa());app.w.openRoutine(A);const l=filas(app,A);expect([l.length,suma(app,l),suma(app,l.slice(0,5)),app.w.minimoSemana(l.length)]).toEqual([9,16,10,6]);
+      termina(app,A,l.slice(0,4));expect(app.w.weekStats().hechas).toBe(0);inicio(app);expect(hoy(app)).toContain("no suma en la semana");
+      pon(app,casa());termina(app,A,l.slice(0,5));expect(app.w.weekStats().hechas).toBe(1);
+      /* marcados desde la lista, sin ninguna serie: igual */
+      pon(app,casa());app.w.openRoutine(A);l.slice(0,5).forEach(id=>app.w.markCheck(A,id,true));app.w.show("guided");app.w.finish();expect([app.leer("rp_history")[0].sets,app.w.weekStats().hechas]).toEqual([0,1]);
+      app.reiniciarMemoria();});
+
+    test("la medida es la de ese día: la versión corta y lo adaptado, con sus series; el calentamiento no suma",app=>{
+      pon(app,gim());const W=app.w,corta=(n,mas)=>{pon(app,gim());W.openRoutine(T);if(n)W.ponRecorte(T,n);if(mas)mas();return filas(app,T);};
+      let l=corta(45);const tot=suma(app,l),h=suma(app,l.slice(0,4));expect([l.length,W.minimoSemana(l.length),h>=W.minimoSemana(tot),h<20]).toEqual([7,5,true,true]);
+      const cierra=ids=>{ids.forEach(id=>{const s=W.doseHoy(T,id).sets;for(let j=0;j<s;j++)W.apuntaSerie(id,20,10,null,null,null);});W.show("guided");W.finish();return W.weekStats().hechas;};
+      expect(cierra(l.slice(0,4))).toBe(1);
+      /* las mismas, sin haberla recortado, no llegan */
+      const n=Object.fromEntries(l.slice(0,4).map(id=>[id,0]));l.slice(0,4).forEach(id=>{n[id]=corta(45)&&W.doseHoy(T,id).sets;});pon(app,gim());termina(app,T,l.slice(0,4),n);expect(W.weekStats().hechas).toBe(0);
+      /* trece del trabajo y muchas de calentar no son un entreno */
+      pon(app,gim());termina(app,T,l.slice(0,3).concat("colgado_escapular","vuelos_posteriores_ligeros"),{colgado_escapular:6,vuelos_posteriores_ligeros:6});
+      expect([app.leer("rp_history")[0].sets>=22,W.weekStats().hechas]).toEqual([true,0]);app.reiniciarMemoria();});
+
+    test("«solo una parte» se respeta siempre, tenga las series que tenga; y lo contado a mano que ya sumaba solo no ofrece volver atrás",async app=>{
+      const s=(n,x)=>entreno(T,n,7,12,Object.assign({sets:24,ids:["a","b"]},x));
+      await enJueves(app,()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PG,rp_history:[s(0,{completa:false}),s(1,{completa:true}),s(2,{serBase:37,serBaseDone:24,completa:true}),s(3,{sets:12})]}),()=>{
+        const h=[0,1,2,3].map(n=>app.w.histRows()[n]).map(r=>[r.media,r.cuenta]);expect(h).toEqual([[true,0],[false,1],[false,1],[true,0]]);expect(app.w.weekStats().hechas).toBe(2);
+        const b=[0,1,2,3].map(n=>{cal(app,n);const x=app.$("#calDay .comp");return x&&limpio(x.textContent);});expect(b).toEqual(["Contarlo como completo",null,null,"Contarlo como completo"]);});
+      /* en dos ratos: lo que dijo que era una parte no suma series, y el otro cuenta por las suyas */
+      for(const [a,b,n] of [[{completa:false,sets:20},{sets:4},0],[{completa:false,sets:4},{sets:22},1],[{sets:12},{sets:10},1],[{sets:12},{sets:9},0]])
+        await enJueves(app,()=>({rp_plan:PG,rp_history:[entreno(T,1,2,12,b),entreno(T,1,2,12,a)]}),()=>{expect([a,b,app.w.weekStats().hechas,app.w.gymSessionsByWeek()]).toEqual([a,b,n,n?{"2026-10-05":1}:{}]);});
+      app.reiniciarMemoria();});
+
+    test("lo guardado antes se lee con la misma vara y sin escribir nada: 22 series ya eran un entreno, y la racha solo puede subir",async app=>{
+      const h=n=>()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PG,rp_weekgoal:{"2026-09-28":3},rp_history:[entreno(E,3,8,8),entreno(P,6,9,9),entreno(T,8,7,12,{sets:n}),entreno(E,10,8,8)]});
+      await enJueves(app,h(21),()=>{expect(app.w.weekStats().racha).toBe(0);});
+      await enJueves(app,h(22),()=>{const antes=app.foto();expect(app.w.weekStats().racha).toBe(1);inicio(app);cal(app,8);app.w.irA("progress");expect(app.leer("rp_history")).toEqual(antes.rp_history?JSON.parse(antes.rp_history):h(22)().rp_history);});
+      app.reiniciarMemoria();});
+
+    test("corregir las series con el entrenador vuelve a hacer la cuenta, y lo que él guarda cuenta igual que lo terminado aquí",async app=>{
+      await app.w.entCarga();pon(app,doce());const W=app.w;W.openRoutine(T);const l=filas(app,T),ay=W.dOffset(1),ej=(id,n)=>({ejercicio_id:id,series:Array.from({length:n},()=>({peso_kg:20,reps:10,podia_mas:null}))}),
+        TT=app.ev("ENT_TIPOS"),reg={tipo:"registrar_sesion",dia:ay,rutina:T,ejercicios:l.slice(0,7).map(id=>ej(id,W.dose(T,id).sets)),hora:null,minutos:55,otra_vez:false,completa:null},cs=[reg],vs=[{}];
+      /* antes de aplicar ya dice que suma */
+      const sem=W.entSemana(cs,vs);expect([vs[0].el,sem.no]).toEqual([true,[]]);expect(TT.registrar_sesion.h(reg)).toBe(true);expect([app.leer("rp_history")[0].serBase,app.leer("rp_history")[0].serBaseDone,W.histRows()[0].cuenta]).toEqual([37,24,1]);
+      const fix=n=>TT.corregir_series.h({tipo:"corregir_series",dia:ay,rutina:T,ejercicio_id:l[1],series:ej(l[1],n).series,hora:null});
+      expect(fix(2)).toBe(true);expect([app.leer("rp_history")[0].serBase,app.leer("rp_history")[0].serBaseDone,W.histRows()[0].cuenta]).toEqual([37,21,0]);
+      expect(fix(3)).toBe(true);expect(W.histRows()[0].cuenta).toBe(1);app.reiniciarMemoria();});
+
+    test("nada que ya contaba deja de contar, y donde no hay nada a medias todo es idéntico: 400 historiales al azar contra la regla de antes",app=>{
+      /* mulberry32 y la regla de la v58, tal cual era */
+      let z=121;const r=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;},ent=n=>Math.floor(r()*n),W=app.w,
+        medias=x=>typeof x.completa==="boolean"?!x.completa:x.exBaseDone<Math.ceil(x.exBase*6/10),
+        antes=h=>{const m={},g={};h.forEach(x=>{if(!medias(x)){const k=W.wkKey(new Date(x.iso));m[k]=(m[k]||0)+1;}else (g[x.key+"|"+x.date]=g[x.key+"|"+x.date]||[]).push(x);});
+          Object.values(g).forEach(l=>{const ids=new Set([].concat(...l.map(x=>x.ids)));if(l.length===1&&l[0].completa===false)return;const b=W.cuentaBase(l[0].key,[...ids],W.ds(new Date(l[0].iso)));
+            if(b.exBaseDone>=Math.ceil(b.exBase*6/10)){const k=W.wkKey(new Date(l[0].iso));m[k]=(m[k]||0)+1;}});return m;};
+      pon(app,gim());const L=Object.fromEntries(ENT.map(k=>[k,filas(app,k)]));let iguales=0,suben=0;
+      for(let v=0;v<400;v++){const h=[],enteros=v%4===0;for(let n=0;n<30;n++){if(r()<.45)continue;for(let c=r()<.15?2:1;c--;){const k=ENT[ent(6)],b=L[k].length,q=enteros?b:1+ent(b),ids=L[k].slice().sort(()=>r()-.5).slice(0,q);
+          h.push(entreno(k,n,q,b,Object.assign({ids:ids,sets:q*(1+ent(5))},r()<.1?{completa:r()<.5}:{},r()<.3?{serBase:b*3,serBaseDone:q*3}:{})));}}
+        if(enteros)h.forEach(x=>{delete x.completa;});
+        app.w.jset("rp_history",h);const a=antes(h),d=W.gymSessionsByWeek(),s=W.weekStats();
+        Object.keys(a).forEach(k=>{if(d[k]<a[k])throw new Error("historial "+v+": "+k+" pasa de "+a[k]+" a "+d[k]);});
+        if(enteros){expect(d).toEqual(a);iguales++;}if(JSON.stringify(a)!==JSON.stringify(d))suben++;expect(s.racha>=0).toBe(true);
+        expect(W.histRows().reduce((n,x)=>n+x.cuenta,0)).toBe(Object.values(d).reduce((n,x)=>n+x,0));}
+      expect(iguales).toBe(100);expect(suben).toBeGreaterThan(20);app.reiniciarMemoria();});
   });
 })();

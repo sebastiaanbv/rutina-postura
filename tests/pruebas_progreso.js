@@ -849,7 +849,7 @@
         app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 1 de 3 entrenos · 1 a medias · 12 de 150 minutos");
         const s=()=>app.$$("#progBody .heroP .hsub").map(texto);
-        const REGLA="Para la meta cuenta un entreno desde el 60 % de sus ejercicios.";
+        const REGLA="Para la meta cuenta un entreno desde el 60 % de sus ejercicios o de sus series.";
         expect(s().slice(0,2)).toEqual([REGLA+" Los minutos suman siempre.","1 entreno no tiene la duración anotada."]);
         const rota=sesion(FA,"2026-10-12","08:00");delete rota.dur;
         limpio(app,salud([sesion("salud_fuerza_b","2026-10-14","08:00",{dur:"x"}),sesion("cuello_rostro","2026-10-13","08:00",{dur:-5}),rota]));
@@ -882,7 +882,7 @@
         /* en dias distintos no se juntan: ahi si se dice */
         limpio(app,salud([mitad("2026-10-12","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(0,m))]));app.w.renderProgress();
         expect(hero(app)).toBe("Esta semana: 0 de 3 entrenos · 2 a medias · 24 de 150 minutos");
-        expect(s()).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios. Los minutos suman siempre.");},MIE);
+        expect(s()).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios o de sus series. Los minutos suman siempre.");},MIE);
       app.reiniciarMemoria();});
     test("Medidas: menos con su signo, y sin cambio dice «igual»",app=>{
       limpio(app,{rp_medidas:[{date:"2026-09-14",cintura:92,cadera:100,brazo:30},{date:"2026-10-12",cintura:91.5,cadera:100,brazo:31}]});app.progreso("cuerpo");
@@ -893,7 +893,7 @@
         const corta=dia=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:9}),ct=()=>texto(app.$("#progBody .heat").closest(".pgfila"));
         limpio(app,salud([corta("2026-10-13"),sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
         expect(app.w.adherence().done).toBe(1);
-        expect(ct()).toContain("Y 1 que quedó a medias: está en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios.");
+        expect(ct()).toContain("Y 1 que quedó a medias: está en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios o de sus series.");
         limpio(app,salud([sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
         expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");
         const b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2);
