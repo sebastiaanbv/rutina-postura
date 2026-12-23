@@ -477,6 +477,9 @@ en la misma hoja.
   Empuje, Tirón y Pierna, que es el de fábrica. Cuatro, torso y pierna dos veces. Cinco, torso, pierna, empuje, tirón y
   pierna. Seis, el de tres dos veces. En casa, cuerpo entero hasta tres y luego torso y pierna: con lo que hay en casa, un
   día de tirón son dos ejercicios. Si un día se queda sin con qué, van tres de cuerpo entero y se dice.
+- **Lo que queda libre es descanso** (HU-131). Los días sin nada puesto quedaban así al armar, e Inicio los llenaba con una rutina
+  de antes: quien le hacía caso entrenaba también los días libres. Ahora van a descanso, como en «Poner tu semana»; los de
+  postura siguen. Las semanas armadas antes se leen igual (`semArmada`): con todas sus rutinas armadas por la app, un día sin nada descansa.
 - **Los días marcados mandan** (HU-120). Desde «¿Qué días entrenas?», quien marcaba lunes y martes recibía miércoles y sábado sin que se
   dijera. Ahora se cambia el orden de las rutinas y, si no basta, el reparto (viernes, sábado y domingo: torso y pierna), y la tarjeta dice
   por qué. En salud, con solo dos días seguidos, uno pasa a ser de equilibrio: son los días que tiene, y la fuerza pide uno en
@@ -575,6 +578,8 @@ El peso del control es **solo el número**, con coma decimal, y es el mismo al e
 **La misma serie de la última vez, a un toque** (HU-24). Desde la segunda serie, la línea de ayuda dice lo de esta serie (antes de la primera está en «Más», y también cuando en su sitio se ofrece más peso, HU-112) en la última sesión con series **de esta rutina** y toda ella es el botón: «Serie 3 la última vez: 37,5 kg × 8 · usar» copia el peso y las reps a los controles, sin registrar (sin carga, solo las reps). Si en esta rutina no hay registros (o son de v35, sin rutina), vale el último de cualquiera y se dice de cuál: «(en Tirón)». En las series de más que la última vez no sale. «La última vez», con todas las series y la curva, va **después** de las series de hoy, con la serie en curso en negrita y de esa misma sesión. La primera vez no la hay. La propuesta de los controles no cambia: sigue siendo la de `suggestLoad`.
 
 **Las series se escriben igual en todas partes** (HU-66): «22,5 kg × 8», o «12 reps» sin carga ni peso (`fmtSet`; con mancuernas y a un lado, §11), en las series del guiado, «La última vez», la hoja «Finalizar rutina», los récords de la pantalla de fin y el detalle del día en el calendario. Lo que se guarda o se calcula con punto (el porqué de la propuesta, el tipo de récord de `rp_session.pr`) se queda así y solo se pinta con coma (`conComa`). Los campos numéricos siguen con punto: es lo que lee un `input type=number`.
+
+**Corregida la última serie, la siguiente parte de lo corregido** (HU-131). Con 90 kg escritos en vez de 60, la serie quedaba bien y el campo seguía en 90: la siguiente se registraba otra vez con la errata. Al pintar el paso, `renderStep` compara la última serie con como estaba (`puesta`) y cambia solo lo que siga igual que la errata; lo que ya se movió a mano se respeta. Vale también si la corrige el entrenador.
 
 **La flecha corrige, no añade** (HU-66). Con la serie recién registrada (en la confirmación o en el descanso), la flecha vuelve a **esa** serie con sus valores (peso, reps y reserva) y un aviso, «Corrigiendo la serie 2: «Registrar serie» la sustituye», en la barra y junto al botón (HU-25); registrar la sustituye en su sitio y el ejercicio sigue con las mismas series. Ya corrigiendo, o en un paso sin peso ni reps (un sostén, un paso de «hecho»), la flecha va al paso anterior, como siempre. La X dice «Salir», con la palabra a la vista, y al salir con algo guardado sale «Guardado. Sigue cuando quieras» (2,6 s); mirar y salir no deja sesión ni dice nada. La primera sesión guiada (sin ninguna sesión guardada) lleva una línea bajo la barra, «Tu entreno se guarda solo · la flecha vuelve un paso», que se va con el primer registro y no vuelve (`rp_prefs.pistaGuiado`); no hay tutorial de tarjetas. En un sostén de un lado el derecho arranca solo al acabar el izquierdo. La reserva se pregunta sin jerga, «¿Cuántas más podías hacer? 0 = ninguna más», con los cuatro botones a la derecha, debajo si no caben al lado. La nota fija se escribe en una hoja con su campo («Guardar nota», «Borrar la nota», «Cancelar»), no en un `prompt()`.
 
@@ -2729,8 +2734,9 @@ el resumen del mes y el «Índice de fuerza», y la constancia quedaba al fondo;
 - «100 = tus primeras sesiones» y no «tu primera semana»: la base es la mediana de las tres primeras
   sesiones de cada ejercicio. «Fuerza estable. Mira abajo qué músculo lleva más semanas sin récord»
   remitía a algo que no existe; ahora dice qué hacer.
-- `rutinaParaLlenar` elige la rutina del botón: la que está a medias, la de hoy o la siguiente de
-  fuerza. Nunca una de postura, que no llenaría esos bloques.
+- `rutinaParaLlenar` elige la rutina del botón: la que está a medias, la de hoy o, si hoy no toca, la
+  siguiente de fuerza. Nunca una de postura, que no llenaría esos bloques. Hecha la de hoy no hay botón (HU-131):
+  Inicio dice «Listo por hoy», y Progreso invitaba a otra el mismo día.
 - El pesaje fuera de 30-250 kg no se guarda, dice qué se espera y deja la cifra para corregirla
   (antes, hasta 400 pasaba y lo demás se callaba). Corregir el de hoy también redondea a una decima.
   Un pesaje viejo fuera de esos límites se sigue leyendo y se puede quitar.

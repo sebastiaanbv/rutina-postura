@@ -5004,6 +5004,7 @@ function logSet(){if(!serieAbierta||performance.now()-serieT<SERIE_MS)return;
   const w=s.load===true?curW:0,a=conAyuda(s.id)?curW:null;
   if(c){const rec={w:w,reps:curReps,t:sessionLog[s.id][c.i].t};if(a!=null)rec.a=a;if(rir!=null)rec.rir=rir;ponSerie(s.id,c.i,rec,true);}
   else apuntaSerie(s.id,w,curReps,rir,stepi,a);
+  puesta=ultimaPuesta(s.id);
   entraSerie(s,c?c.i:(sessionLog[s.id]||[]).length-1);
   /* Son veinte o treinta pulsaciones por sesion y hasta ahora la unica senal de
      que habia pasado algo era una vibracion corta, que con el movil apoyado
@@ -6108,6 +6109,8 @@ function serieExtra(){gAdjSets(1);curW=null;curReps=null;renderStep();}
 function huecosHTML(s,n){const t=steps.filter(x=>x.id===s.id).length;let h="";for(let i=n;i<t;i++)h+=`<div class="porhacer" aria-hidden="true"><span class="n">${i+1}</span><span class="v">${valorSerie({w:s.load===true?curW||20:curW,reps:curReps,a:conAyuda(s.id)?curW:null},s.id)}</span><span class="del"></span></div>`;return h;}
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
 let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
+let puesta=null;   /* su ultima serie, como estaba al pintarlo o al registrarla */
+function ultimaPuesta(id){const a=sessionLog[id]||[],x=a[a.length-1];return x?{id:id,i:a.length-1,w:conAyuda(id)?ayudaDe(x):Number(x.w)||0,r:x.reps}:null;}
 let prop=null;   /* lo que la app propuso en el: lo que nadie toco se puede rehacer */
 function renderStep(keep){cuidaFoco();clearTimer();sigDesc=null;serieAbierta=true;serieRecien=false;const s=steps[stepi];let inner,pie;
   /* cada ejercicio empieza con su propuesta, tambien si se llega a su tercera
@@ -6118,6 +6121,11 @@ function renderStep(keep){cuidaFoco();clearTimer();sigDesc=null;serieAbierta=tru
   {const a=sessionLog[s.id]||[];
     /* lo que ya se cambio hoy por otro (HU-19) se abre siempre para corregir */
     if(s.hecho&&llega==null&&!(corrige&&corrige.stepi===stepi))llega=serieDe(stepi);
+    /* HU-131: corregida la ultima serie, lo que siga puesto con la errata se corrige tambien: si no, se
+       registraba otra vez. Aqui, y no al guardarla, porque tambien la corrige el entrenador */
+    const u=ultimaPuesta(s.id);if(puesta&&u&&!corrige&&llega==null&&puesta.id===u.id&&puesta.i===u.i){
+      if(curW!=null&&curW===puesta.w&&u.w!==puesta.w)curW=u.w;if(curReps!=null&&curReps===puesta.r&&u.r!==puesta.r)curReps=u.r;}
+    puesta=u;
     if(corrige&&(corrige.stepi!==stepi||a[corrige.i]!==corrige.rec))corrige=null;
     if(llega!=null&&a[llega]){const x=a[llega];corrige={stepi:stepi,i:llega,rec:x};
       if(s.load===true)curW=x.w;else if(conAyuda(s.id))curW=ayudaDe(x);curReps=x.reps;curRir=x.rir!=null?x.rir:null;}
@@ -6577,7 +6585,10 @@ function suggestion(){const m=GRUPO_MATERIAL[loadPrefs().material],suave=rutinaS
    hoy, la del plan o, sin plan, la que se propone */
 function rutinaTarjeta(){const pv=rutinaHoy()||planDe(today());
   /* en una semana de descanso (HU-115), un dia sin nada puesto tambien descansa */
-  return pv==="rest"||!pv&&semDescanso(today())?null:ROUTINES[pv]?pv:suggestion();}
+  return pv==="rest"||!pv&&(semDescanso(today())||semArmada())?null:ROUTINES[pv]?pv:suggestion();}
+/* HU-131: la semana la armo la app (rp_rutinas.r[k].arma), contando con esos dias libres. Hasta la v60 los
+   dejaba sin nada puesto, e Inicio los llenaba con una rutina de antes */
+function semArmada(){const R=rutinasGuardadas(),l=loadPlan().filter(esFuerza);return l.length>1&&l.every(k=>(R[k]||{}).arma);}
 /* el dia que pinto la tarjeta: la app se queda abierta de un dia para otro, y
    la de ayer (y lo elegido solo para ayer) ya no vale. Se mira al volver a la
    app y, con Inicio a la vista, al pasar la medianoche (1 s de margen) */
@@ -10147,10 +10158,11 @@ const MIN_SEMANA=150;
 
 /* la rutina de fuerza a la que llevan los vacios, con el texto de su boton:
    la que esta a medias, la de hoy (la misma que propone Inicio) o, si hoy es
-   descanso, toca postura o ya se hizo, la siguiente del plan o del material */
+   descanso o toca postura, la siguiente del plan o del material. Hecha la de hoy, ninguna */
 function rutinaParaLlenar(){const sv=loadSess(),hechas=(histIndex()[today()]||[]).map(x=>x.key),
     vale=k=>!!ROUTINES[k]&&GYMKEYS.indexOf(k)>=0&&hechas.indexOf(k)<0;
   if(sv&&sv.date===today()&&vale(sv.key))return {k:sv.key,txt:"Continuar la de hoy"};
+  if(hechas.some(esFuerza))return null;   /* HU-131: Inicio dice «Listo por hoy»; otra el mismo dia no se propone */
   const hoy=rutinaTarjeta();
   if(vale(hoy))return {k:hoy,txt:"Empezar la de hoy"};
   const m=GRUPO_MATERIAL[loadPrefs().material]||(goalPref()==="salud"?"Casa":"Gimnasio"),g=grupoFuerza(m),
@@ -10159,7 +10171,7 @@ function rutinaParaLlenar(){const sv=loadSess(),hechas=(histIndex()[today()]||[]
   return {k:k,txt:"Empezar "+planShort(k)};}
 /* HU-103: uno por pintado, en el primer vacio. Todos llevaban al mismo sitio. En una semana de
    descanso, ninguno (HU-119), salvo que hoy haya algo empezado o elegido */
-function botonLlenar(c,cls){if(c.llenar)return "";c.llenar=true;const r=rutinaParaLlenar();if(!c.sem.goal&&!empiezas()&&!/ la de hoy$/.test(r.txt))return "";
+function botonLlenar(c,cls){if(c.llenar)return "";c.llenar=true;const r=rutinaParaLlenar();if(!r||!c.sem.goal&&!empiezas()&&!/ la de hoy$/.test(r.txt))return "";
   return '<button class="'+(cls||"minibtn")+'" onclick="openRoutine(\''+r.k+'\')">'+ic("play","xs solid")+' '+esc(r.txt)+'</button>';}
 /* a «Tu semana» de Inicio, y encima «¿Que dias entrenas?» (HU-108); al cerrarla, el foco queda en hoy */
 function ponerSemana(){irA("home","weekCard",".day.on");pideSemana();

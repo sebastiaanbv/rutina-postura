@@ -232,8 +232,9 @@
       await en(app,14,()=>{
         pon(app,D(LMV(NC)));expect(app.w.rutinasDelTelefono()).toEqual(CASA);
         pon(app,D(LMV(NG)));expect(app.w.rutinasDelTelefono()).toEqual(GYM);
-        /* hoy hecho o de descanso: la siguiente de la semana, no una fija */
-        pon(app,D(LMV(NG),[ses(GT,14),ses(GE,12)]));expect(app.w.rutinaParaLlenar()).toEqual({k:GP,txt:"Empezar Pierna"});
+        /* hoy hecho, ninguna (HU-131); de descanso, la siguiente de la semana, no una fija */
+        pon(app,D(LMV(NG),[ses(GT,14),ses(GE,12)]));expect(app.w.rutinaParaLlenar()).toBe(null);
+        pon(app,D([NG,null,"rest",null,NG,null,null],[ses(GE,12),ses(GT,13)]));expect(app.w.rutinaParaLlenar()).toEqual({k:GP,txt:"Empezar Pierna"});
         pon(app,D([NC,null,"rest",null,NC,null,null],[ses(FA,12)]));expect(app.w.rutinaParaLlenar()).toEqual({k:FB,txt:"Empezar Fuerza B"});
         /* tres dias entre tres rutinas: una vez por semana cada una; seis, dos */
         const id=app.w.routineBuckets(GP).ent.map(x=>x.id).find(id=>app.w.seriesQueSeVan(GP,[id])),

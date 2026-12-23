@@ -15,9 +15,22 @@
   const arma=app=>{toca(app,"Armar");if(!carta(app))throw new Error("no salio la tarjeta: "+llano(hoja(app).textContent));};
   const elegido=app=>app.$$("#planBody [aria-pressed=true]").filter(b=>!b.closest("[hidden]")).map(b=>llano(b.textContent));
   const nuevas=app=>{const r=(app.leer("rp_rutinas")||{r:{}}).r;return Object.keys(r).filter(k=>/^r_/.test(k)&&!r[k].del);};
+  const libresDe=app=>DIAS.filter(i=>!app.w.esFuerza((app.leer("rp_plan")||[])[i])),DIAS=[0,1,2,3,4,5,6];
   const carga=async app=>{if(app.ev("typeof arArma")!=="function")await app.w.entCarga();};
 
   escenario("Armar sin clave · la hoja (HU-117)",masa,()=>{
+    test("los días que la semana armada deja libres son de descanso: Inicio no propone otra rutina, tampoco con una armada antes; la de postura sigue (HU-131)",async app=>{await carga(app);
+      for(const [d,g] of [[masa(),"gym_empuje"],[salud(),"salud_fuerza_a"]]){
+        app.sembrar(Object.assign({},d,{rp_plan:[null,null,null,null,null,"cuello_rostro",null]}));
+        app.ev("(()=>{entS=null;mergeCustom();const c=arArma({que:'semana',dias:3,min:60,mas:null},0,[]).card.c[0];if(entTipo(c).h(c)!==true)throw new Error('no se aplica');})()");
+        const p=app.leer("rp_plan");expect([libresDe(app).length>3,p.filter(v=>v==null).length]).toEqual([true,0]);
+        for(const i of DIAS)await app.enZona("America/Bogota",()=>{const v=p[i];expect([i,app.w.rutinaTarjeta()]).toEqual([i,v==="rest"?null:v]);},"2026-10-"+String(12+i).padStart(2,"0")+"T17:00:00Z");
+        /* la que se armo con una version de antes dejo esos dias sin nada puesto */
+        app.w.jset("rp_plan",p.map(v=>v==="rest"?null:v));
+        for(const i of libresDe(app))await app.enZona("America/Bogota",()=>{if(!app.leer("rp_plan")[i])expect([i,app.w.rutinaTarjeta()]).toEqual([i,null]);},"2026-10-"+String(12+i).padStart(2,"0")+"T17:00:00Z");
+        /* sin semana armada, un dia sin nada puesto sigue proponiendo */
+        app.w.jset("rp_plan",Array(7).fill(null));expect(app.w.rutinaTarjeta()).toBe(g);}
+      app.reiniciarMemoria();});
     test("sin clave ni red: pregunta lo justo con algo ya elegido, no escribe nada hasta aplicar, y al deshacer todo queda como estaba",async app=>{
       await app.arrancar(masa({rp_plan:["gym_empuje","rest","gym_tiron","postura_movilidad","gym_pierna","rest","rest"]}));
       const antes=rp(),red=[],f0=app.w.fetch;app.w.fetch=(...a)=>{red.push(String(a[0]));return Promise.reject(new Error("sin red"));};

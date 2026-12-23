@@ -3159,6 +3159,17 @@
       expect(prs(app)).toEqual([[37.5,8,0,"Peso máximo"]]);
       expect(lineas(app)).toEqual([["0",true,"Peso máximo"]]);
       app.reiniciarMemoria();});
+    test("corregida la última serie, la siguiente parte de lo corregido; lo que ya se había cambiado a mano se respeta (HU-131)",async app=>{
+      const pon=(i,w,r)=>{app.w.editSet(PECHO,"s",-1,i,-1,i);app.$("#se_w").value=String(w);app.$("#se_r").value=String(r);app.$("#sl_"+PECHO+"_"+i+" .setok").click();},va=()=>[app.ev("curW"),app.ev("curReps")];
+      limpio(app,base());await anotar(app,[[90,1]]);expect(va()).toEqual([90,1]);
+      pon(0,30,10);expect(va()).toEqual([30,10]);expect(app.$("#lw").textContent).toBe("30");
+      /* solo lo que seguia igual que la errata: el peso puesto para la siguiente no se pisa */
+      app.ev("curW=32.5;pintaW()");pon(0,27.5,9);expect(va()).toEqual([32.5,9]);
+      /* corregir una de antes no dice nada de la que viene */
+      limpio(app,base());await anotar(app,[[30,8],[35,8]]);pon(0,25,12);expect(va()).toEqual([35,8]);
+      /* y si la corrige el entrenador con la guia abierta, igual */
+      limpio(app,base());await anotar(app,[[90,8]]);app.ev("sessionLog["+JSON.stringify(PECHO)+"][0].w=30;touchSess();renderStep(true)");expect(va()).toEqual([30,8]);
+      app.reiniciarMemoria();});
     test("un record de nivel 1 no lanza aviso flotante; el de nivel 2 sí",async app=>{limpio(app,base());
       app.w.openRoutine("gym_empuje");app.w.startRoutine(PECHO);
       /* 25 x 11: mas reps que nunca con 25 kg, pero el e1RM no mejora */

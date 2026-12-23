@@ -2510,8 +2510,8 @@ function arArma0(o,v,ya,sin,baja){if(!entS)entS=entCargaCharla();mergeCustom();
     R=S.map(s=>({nombre:s.n,minutos:s.M<o.min*.88?null:o.min,lista:lista(s),primero:uno(s)})),p=loadPlan(),
     c=una?Object.assign({tipo:"crear_rutina",grupo:Q.g,aparatos:null,nuevos:[],dias:null,hoy:false,a_proposito:true},R[0])
       :{tipo:"crear_semana",rutinas:R,grupo:Q.g,aparatos:null,nuevos:[],a_proposito:true,
-        /* los dias que quedan: el de fuerza de antes, a descanso; la postura y lo demas, como estan */
-        reparto:DIAS7.map(i=>{const s=S.find(s=>s.toca.some(j=>r.D[j]===i));return s?{dia:DOWLONG[i],toca:s.n}:esFuerza(p[i])?{dia:DOWLONG[i],toca:"descanso"}:null;}).filter(Boolean)};
+        /* los dias que quedan: el de fuerza de antes y el que no tenia nada, a descanso (HU-131); la postura, como esta */
+        reparto:DIAS7.map(i=>{const s=S.find(s=>s.toca.some(j=>r.D[j]===i));return s?{dia:DOWLONG[i],toca:s.n}:!p[i]||esFuerza(p[i])?{dia:DOWLONG[i],toca:"descanso"}:null;}).filter(Boolean)};
   const x=entMira({mensaje:"",cambios:[c]},{ar:{sin:sin}});if(x.e)return {e:AR_NADA};   /* lo de x.e es para el modelo */
   x.card.v[0].n=[menos].concat(x.card.v[0].n.filter(t=>!/la semana no trabaja/.test(t)),arNotas(o,x.card.c[0],S,Q,sin,baja)).filter(Boolean);x.card.ar=true;x.card.h=h;
   x.card.r=S.map(s=>s.n+": "+s.l.map(y=>y.id+(y.w?"":" "+y.s+" series")).join(", ")).join(". ");return x;}
