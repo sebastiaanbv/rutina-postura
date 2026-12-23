@@ -151,8 +151,8 @@
       app.reiniciarMemoria();});
     test("por salud, el calentamiento se toca solo para no perder un músculo y no baja de 5 minutos; en Casa, nunca",app=>{
       const cal=k=>app.w.routineBuckets(k).cal,min=k=>app.w.minutosDe(cal(k).map(x=>({id:x.id,o:x.origin,d:app.w.doseHoy(k,x.id)})),k);
-      /* Empuje y Tiron caben con el calentamiento entero; en Pierna sale un solo movimiento, y a cambio estan los cuatro musculos */
-      [[E,45,0],[E,30,0],[T,30,0],[P,45,0],[P,30,1]].forEach(x=>{const k=x[0];siembra(app,()=>conMeta("salud"));const n=cal(k).length;expect(app.w.ponRecorte(k,x[1])).toBe(true);
+      /* Empuje y Tiron caben con el calentamiento entero; en Pierna salen dos movimientos, y a cambio estan los cuatro musculos */
+      [[E,45,0],[E,30,0],[T,30,0],[P,45,0],[P,30,2]].forEach(x=>{const k=x[0];siembra(app,()=>conMeta("salud"));const n=cal(k).length;expect(app.w.ponRecorte(k,x[1])).toBe(true);
         expect([k,x[1],n-cal(k).length,app.w.sinSuEjercicio(k,rec(app)),min(k)>=5]).toEqual([k,x[1],x[2],[],true]);});
       ["masa","salud"].forEach(g=>["salud_fuerza_a",B,Q].forEach(k=>{siembra(app,()=>conMeta(g));const c=cal(k).map(x=>x.id),m=min(k);expect(app.w.ponRecorte(k,20)).toBe(true);expect([k,cal(k).map(x=>x.id),min(k)]).toEqual([k,c,m]);}));
       /* una propia que solo calienta con la caminadora y un movimiento: a quien entrena por salud le quedan 5, no 4 */
