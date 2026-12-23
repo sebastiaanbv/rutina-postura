@@ -1359,6 +1359,11 @@ perfilador y la CPU frenada 4 veces, lo peor era siempre lo mismo: **leer dentro
 - **Lo que no se tocó porque ya estaba bien:** registrar una serie, el calendario, Ajustes, la memoria en una sesión de dos
   horas y la descarga (al volver a abrir, dos archivos).
 
+### Publicar v60
+
+`VERSION` pasa a «v60 · a la vista», el código a `app-v60.js` y **`CACHE` sube a `mi-rutina-v48`**. Campo nuevo, opcional:
+`rp_prefs.mediasNo` (HU-129), que va en la copia. Una copia de ahora abierta en la v59 entra entera.
+
 ### Publicar v59
 
 `VERSION` pasa a «v59 · sin trabas», el código a `app-v59.js` y **`CACHE` sube a `mi-rutina-v47`**. Una clave nueva, `ia_notas`

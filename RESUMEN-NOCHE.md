@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v60 · A la vista | publicada | La app en un computador · en casa, «Cambiar ejercicio» · Progreso, «Qué hacer ahora» · el final de un entreno · armar una semana de 45 o 60 min |
 | v59 · Sin trabas | publicada | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
 | v58 · A tu medida | publicada | «Nueva rutina» → «Que la app la arme» · la propuesta de una serie que hiciste al límite · la app con la letra al doble |
 | v57 · Con cabeza | publicada | Calendario → un día que viene → «Descansar toda la semana» · «¿Menos tiempo?» · la propuesta de peso · Progreso → «Estancado» |
@@ -29,6 +30,21 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v60 en palabras simples
+
+**Qué cambia**
+
+- **La pantalla ancha se aprovecha.** En un computador, Inicio muestra los músculos y los ejercicios de hoy, el Calendario dice el nombre de cada día y la guía enseña el dibujo grande con los músculos y los pasos al lado. En el teléfono, el muñeco crece y, en oscuro, el músculo que más trabaja es el azul más vivo.
+- **En casa, la misma ayuda que en el gimnasio.** «Cambiar ejercicio» también sale en casa: ofrece primero lo más llevadero y dice «Más exigente» cuando lo es. Al anotar una molestia propone otro que no cargue igual esa articulación; si no hay, no inventa.
+- **Inicio con menos ruido.** Las rutinas que no usas se recogen en «Otras rutinas», a un toque. Las que hiciste, pusiste en tu semana o creaste siguen delante.
+- **Dice lo importante.** Si una rutina casi siempre queda a medias, Progreso lo pone primero y ofrece dejarla en 60 min. Al terminar, te dice con qué vuelves la próxima vez.
+- **Armar usa los minutos que le das,** mientras a algún músculo le falten series. En salud, lo que sobra va a marcha, equilibrio y movilidad.
+- **La acción, siempre a la vista.** «Aplicar» y «Guardar» quedan fijos abajo en las hojas largas. El descanso se alarga con «+30 s», «¿Menos tiempo?» ofrece también 60 min, y a un día pasado que ya tenía series se le pueden añadir las que faltaron.
+
+**Tus datos** entran igual.
+
+**Sin comprobar:** un teléfono de verdad, un iPad y el entrenador con una clave de verdad.
 
 ## v59 en palabras simples
 
