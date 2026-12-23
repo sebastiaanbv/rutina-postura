@@ -554,13 +554,16 @@ const ENT_VIEJA=(()=>{const N="(?:[2-9]|[1-6]\\d|dos|tres|cuatro|cinco|seis|siet
     C="(?:en(?: el)?(?: ano)? ((?:19|20)\\d\\d)|hace (?:ya |como |unos |casi |mas de )*(?:"+N+" )?anos|hace una decada|de (?:"+CH+"|joven|adolescente)|cuando (?:yo )?era (?:muy )?(?:"+CH+"|joven|adolescente))",
     P="(?:(?:de|del|en|el|la|los|las|mi|un|una) )*(?:(?:meniscos?|ligamentos?(?: cruzados?)?(?: anterior)?|manguito(?: rotador)?|tendon)(?: (?:de|del|en) (?:la |el |mi )?)?)?(?:hombro|codo|brazo|antebrazo|muneca|mano|dedo|rodilla|rotula|tobillo|pie|talon|aquiles|pantorrilla|cadera|pierna|muslo)?(?: (?:derech|izquierd)[oa])?",
     H="(?:me operaron|fui operad[oa]|(?:me hicieron|me hice|tuve) una (?:cirugia|fractura|operacion)|me fracture|me rompi)",
-    COLA="(?: (?:y )?(?:(?:quedo|quede) (?:(?:muy |super )?bien|perfect[oa]|como nuev[oa])|ya (?:esta|estoy) (?:bien|recuperad[oa]|curad[oa])|ya no me (?:duele|molesta)|ten(?:lo|la) en cuenta|por si acaso|por si sirve))*";
-    return [new RegExp("^"+C+" "+H+" ("+P+")"+COLA+"$"),new RegExp("^"+H+" ("+P+") "+C+COLA+"$"),new RegExp("^"+H+" "+C+" ("+P+")"+COLA+"$")];})(),
+    COLA="(?: (?:y )?(?:(?:quedo|quede) (?:(?:muy |super )?bien|perfect[oa]|como nuev[oa])|(?:ya )?(?:esta|estoy) (?:(?:muy |super )?bien|recuperad[oa]|curad[oa])|ya no me (?:duele|molesta)|ten(?:lo|la) en cuenta|por si acaso|por si sirve))*";
+    const Y="^(?:(?:hola|buenas|oye|mira|bueno|gracias|y) )*";
+    return [new RegExp(Y+C+" "+H+" ("+P+")"+COLA+"$"),new RegExp(Y+H+" ("+P+") "+C+COLA+"$"),new RegExp(Y+H+" "+C+" ("+P+")"+COLA+"$")];})(),
+  /* «¿puedo hacer sentadillas?» no dice como esta; «¿puedo entrenar embarazada?», si. Tambien cerrada: solo ejercicios, musculos y material */
+  ENT_PUEDO=/^(?:y )?(?:que ejercicios )?(?:puedo|podria|debo|me conviene)(?: (?:hacer|entrenar|usar|trabajar|levantar))?(?: (?:la|el|las|los|y|o|de|con|un|una|correr|caminar|nadar|sentadillas?|zancadas?|prensa|press|remo|jalon|curl|dominadas?|flexiones|planchas?|abdominales|piernas?|pesas?|peso(?: muerto)?|hip thrust|mancuernas?|barra|bandas?|polea|maquinas?|bicicleta|bici|caminadora|cardio|gluteos?|pecho|espalda|hombros?|brazos?|biceps|triceps|ejercicios?|hack|bulgaras?|profundas?|fuerza))*$/,
   ENT_SUELTO=/^(?:hola|buen[oa]s(?: (?:dias|tardes|noches))?|gracias|tenl[oa] en cuenta|tengo \d\d anos|(?:quiero|quisiera|necesito|armame|hazme|dame|creame)(?: (?:una?|rutina|semana|entreno|plan|de|en|el|la|para|con|y|a|\d+|dos|tres|cuatro|cinco|seis|dias?|minutos?|casa|gimnasio|gym|ganar|musculo|fuerza|salud|suave|empezar|entrenar|bajar|peso))+)$/;
 function entHaceAnos(s){let hay=false;return s.split(/[.;!?¡¿\n()]+/).map(x=>x.replace(/[,:]/g," ").replace(/\s+/g," ").trim()).filter(Boolean).every(f=>{
     for(const r of ENT_VIEJA){const m=r.exec(f);if(!m)continue;const a=m.slice(1).find(y=>/^\d{4}$/.test(y||"")),p=m.slice(1).find(y=>y&&!/^\d{4}$/.test(y))||"";
       if((a&&+a>=new Date().getFullYear()-1)||!ENT_ZONAS.some(z=>z[0].test(p)))return false;hay=true;return true;}
-    return ENT_SUELTO.test(f)||ENT_NOTIENE.test(f);})&&hay;}
+    return ENT_SUELTO.test(f)||ENT_PUEDO.test(f)&&!ENT_CONSULTA.test(f)&&!ENT_MAL.test(f)||ENT_NOTIENE.test(f);})&&hay;}
 function entDuele(t){const s=iaLlano(t),z={},v=entHaceAnos(s);if(!v&&ENT_CONSULTA.test(entTiene(s)))return [];if(!v&&!detectarDolor(t)&&!ENT_MAL.test(s))return null;ENT_ZONAS.forEach(([r,l])=>{if(r.test(s))l.forEach(m=>{z[m]=1;});});return Object.keys(z);}
 /* señales de alarma (criterio, 12). Las de urgencia las contesta la app, sin esperar
    al modelo ni a la red. Con las de consultar sigue la charla, pero como con dolor: sin
@@ -1507,7 +1510,7 @@ function entCuentas(x){const cs=x.c,l=cs.filter(c=>ENT_SUMA.test(c.tipo)),t=cs.f
   try{return crEnsaya(()=>{const ks=l.map(c=>c.rutina).filter(entHayR).filter(sinRepetir),M=ks.map(crMin),s0=crSemana0(),p0=loadPlan(),P=crPlan(),d0=semDescanso(today()),g0=entFueraGym().map(y=>y[0]);
     /* excluir a mano pone al dia la sesion abierta: aqui basta con apuntarlo */
     t.forEach(c=>c.tipo==="no_hacer"?jset("rp_excluidos",Object.assign({},excluidosGuardados(),{[c.ejercicio_id]:{date:today(),motivo:c.motivo}})):entTipo(c).h(c));
-    const f=l.length?crFlojo(p0,loadPlan()):"",h=!l.length||cs.some(c=>/^(plan|crear)_(semana|rutina)$/.test(c.tipo))?"":crHacer(s0,P),b=crBaja(s0,x.mas),g=entFueraGym().filter(y=>g0.indexOf(y[0])<0).map(y=>y[1]);
+    const f=l.length?crFlojo(p0,loadPlan()):"",h=!l.length||cs.some(c=>/^(plan|crear)_(semana|rutina)$/.test(c.tipo))?"":crHacer(s0,P),b=crBaja(s0,x.mas,cs.some(c=>c.ar&&c.tipo==="rehacer_rutina")),g=entFueraGym().filter(y=>g0.indexOf(y[0])<0).map(y=>y[1]);
     /* HU-115: el plan nuevo no toca una semana que ya era de descanso (ponPlan) */
     const sigue=d0&&semDescanso(today())&&JSON.stringify(p0)!==JSON.stringify(loadPlan());
     return {cu:(sigue?["Esta semana sigue de descanso."]:[]).concat(ks.map((k,i)=>[k,M[i],crMin(k)]).filter(y=>y[1]!==y[2]).map(y=>entRut(y[0])+" pasa de "+y[1]+" min a "+y[2]+" min."))
@@ -2007,7 +2010,7 @@ const crBajan=s0=>{const G=muscGoal();return Object.keys(G).map(m=>[m,s0[m],plan
 /* lo que se dice de ellos y de los que ella pidio subir (mas) y no suben: {m: cuales bajan, t: las frases, l: las filas,
    si son muchos para una frase, todo: entero y con que hacer, para el modelo, y mucho: si vale otra llamada (un
    cuarto menos en alguno, o lo que pidio)} */
-function crBaja(s0,mas){const G=muscGoal(),de=([m,a,b,g])=>crMus(m)+(a===b?" en "+fmtC(a):" de "+fmtC(a)+" a "+fmtC(b))+(g?" (meta "+g+")":""),suma=(l,i)=>l.reduce((n,x)=>n+x[i],0),
+function crBaja(s0,mas,corta){const G=muscGoal(),de=([m,a,b,g])=>crMus(m)+(a===b?" en "+fmtC(a):" de "+fmtC(a)+" a "+fmtC(b))+(g?" (meta "+g+")":""),suma=(l,i)=>l.reduce((n,x)=>n+x[i],0),
     toca=Object.keys(G).some(m=>plannedSets(m)!==s0[m]),q=(toca?mas||[]:[]).map(z=>z.split(" ").map(m=>[m,s0[m],plannedSets(m),G[m]])).filter(l=>suma(l,2)<suma(l,1)+1),suyos=[].concat(...q).filter((x,i,l)=>l.findIndex(y=>y[0]===x[0])===i),
     l=crBajan(s0).filter(x=>!suyos.some(y=>y[0]===x[0])),pocos=l.length<=CR_BAJAN,v=pocos?l:l.slice().sort((x,y)=>x[2]/x[1]-y[2]/y[1]).slice(0,CR_BAJAN-1),
     sube=[].concat(...(toca?mas||[]:[]).map(z=>z.split(" ").map(m=>[m,s0[m],plannedSets(m)])).filter(l=>suma(l,2)>=suma(l,1)+1)).filter((x,i,l)=>x[2]>x[1]&&l.findIndex(y=>y[0]===x[0])===i),
@@ -2015,6 +2018,11 @@ function crBaja(s0,mas){const G=muscGoal(),de=([m,a,b,g])=>crMus(m)+(a===b?" en 
     si=sube.length?plural(sube.length,"Sube","Suben")+": "+crLista(sube.map(de))+", en series por semana.":"",
     p=suyos.length?"Pediste más y no "+plural(suyos.length,"sube","suben")+": "+crLista(suyos.map(de))+", en series por semana.":"",
     f=w=>plural(l.length,"Baja sus series de la semana y no llega","Bajan sus series de la semana y no llegan")+" a su meta: "+crLista(w.map(de).concat(w.length<l.length?l.length-w.length+" más":[]))+".";
+  /* HU-120: acortada para siempre, todo lo que baja y no llega, aunque sea media serie; y aparte lo que si llegaba */
+  if(corta){const T=Object.keys(G).map(m=>[m,s0[m],plannedSets(m),G[m]]).filter(([m,a,b,g])=>b<a&&b<g),D=T.filter(x=>x[1]>=x[3]),N=T.filter(x=>x[1]<x[3]);
+    return {t:[D.length?plural(D.length,"Deja","Dejan")+" de llegar a su meta, porque sin eso no cabe: "+crLista(D.map(de))+", en series por semana.":"",
+      N.length?plural(N.length,"Baja sus series de la semana y no llega","Bajan sus series de la semana y no llegan")+" a su meta: "+crLista(N.map(de))+".":"",
+      T.length?"":"Solo sale lo que le sobra a tu semana: a ningún músculo le falta por esto."].filter(Boolean),m:T.map(x=>x[0]),l:null,mucho:false,todo:""};}
   return {mucho:!!p||l.some(x=>x[2]<=x[1]*.75),m:l.concat(suyos.filter(x=>x[2]<x[1])).map(x=>x[0]),t:[si,p,l.length?f(v):""].filter(Boolean),l:pocos?null:l.map(([m,a,b])=>[zonaLabel(m),fmtC(a),fmtC(b)]),
     todo:p||l.length?[p,l.length?f(l):"","La tarjeta se lo dice. Arréglalo si cabe; si no, mándalo igual y dilo en el mensaje: no digas que se mantiene."].filter(Boolean).join(" "):""};}
 /* lo que dice Progreso de cada musculo. Y los que suben sin hacer lo que su plan ya pone, o "": se avisa y decide la
@@ -2468,8 +2476,44 @@ function arPon(k,v,b){arD[k]=v;b.parentNode.querySelectorAll(".mchip").forEach(x
   if(arD.que==="corta"){arX=arAcorta(arD.k,arD.min);arPinta();return;}
   if(k==="que"){$("ar_dias").hidden=v!=="semana";$("ar_de").hidden=v==="semana";}}
 /* ---- una rutina larga, mas corta para siempre (HU-120) ----
-   La misma tarjeta de rehacer_rutina, con lo que deja el recorte de «¿Menos tiempo?» sobre la rutina de siempre */
-function arAcorta(k,n){if(!entS)entS=entCargaCharla();const rc=calculaRecorte(k,n,true),x=rc?entMira({mensaje:"",cambios:[{tipo:"rehacer_rutina",rutina:k,minutos:n,aparatos:null,nuevos:[],primero:null,a_proposito:true,
+   La misma tarjeta de rehacer_rutina, con lo que deja arRecorta */
+/* que sale, para siempre, para que k quepa en n minutos: {quitar, series, cardioMin}, o null. No es el recorte de un dia con prisa:
+   ese salva los gestos de hoy, y aqui lo que se quita falta todas las semanas. Quitaba las laterales, que no llegaban a su meta, y
+   dejaba cuatro curls con el biceps en 17 de 12. De todo lo que cabe, lo que menos le cuesta a la semana: lo que pasa de la meta es
+   gratis; bajar de una que se cumplia, lo ultimo; y entre las que no llegan, cada serie duele mas cuanto mas lejos esta (la misma
+   cuenta con la que se arma). A igualdad, menos series fuera, y antes las de lo suelto y las del final. Los dos primeros no salen, y un
+   basico no pierde nada mientras le quede algo que perder a un suelto de su musculo. El calentamiento, solo si con lo que sobra no basta */
+function arRecorta(k,n){let hondo=0;const r=ROUTINES[k],b=routineBuckets(k,SIEMPRE,undefined,null),G=muscGoal(),no=warmIds(),suave=r.group!=="Gimnasio"||goalPref()==="salud",
+    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map(x=>{const d=dose(k,x.id,true),o=huecoDe(x);return {id:x.id,o:o,d:d,s:d.sets||1,cal:esCalor(k,x),m:musculoDe(x.id),g:esGrande(x.id),
+      f:no[x.id]||EX[x.id].load==null?{}:MUSC[x.id]||{},fijo:r.group==="Casa"&&[x.id,o].some(y=>NO_SE_QUITAN.indexOf(y)>=0)};}),
+    C=l.filter(x=>x.cal),T=l.filter(x=>!x.cal),M=Object.keys(G).filter(m=>G[m]&&AR_PESO[m]),
+    dura=q=>minutosDe(q.map(x=>({id:x.id,o:x.o,d:Object.assign({},x.d,x.n?{sets:x.n}:{},x.h?{holdSec:x.h}:{})})),k),con=(x,s)=>Object.assign({},x,{n:s}),
+    /* cuantas veces por semana toca; fuera del plan, como si se sumara a el */
+    va=loadPlan().reduce((a,v)=>{const g=esNext(v),q=g?rotaKeys(g):[v];return a+(q.indexOf(k)>=0?1/q.length:0);},0),A=M.map(m=>plannedSets(m)+(va?0:T.reduce((a,x)=>a+(x.f[m]||0)*x.s,0))),
+    val=(z,g)=>Math.min(z,g)-Math.min(z,g)*Math.min(z,g)/(2*g),
+    cae=(f,i)=>A[i]>=G[M[i]]&&A[i]-f[i]*(va||1)<G[M[i]]-1e-6,
+    pesa=f=>M.reduce((a,m,i)=>{const g=G[m],z=A[i],w=z-f[i]*(va||1);return a+AR_PESO[m]*(3*(val(z,g)-val(w,g))+(cae(f,i)?10+100*(g/2-val(w,g)):0)+hondo*(Math.max(0,g/2-w)-Math.max(0,g/2-z)));},0);
+  /* op: con cuantas series se puede quedar; t: lo que dura con cada una; e: lo que pesa perder una, para desempatar */
+  T.forEach((x,i)=>{x.op=[];for(let s=x.s;s>=Math.min(x.s,x.g?3:2);s--)x.op.push(s);x.min=x.op[x.op.length-1];if(i>1&&!x.fijo)x.op.push(0);
+    x.t=x.op.map(s=>s?dura(Array(60).fill(con(x,s)))/60:0);x.e=(M.some(m=>x.f[m])?x.g?.04:.01:.08)*(1.5-.5*i/T.length);});
+  /* de todas las formas de que quepa, la que menos cuesta. Va de la que no toca nada a la que mas, y deja lo que ya cuesta mas que otra */
+  const base=dura(C.concat(T))-T.reduce((a,x)=>a+x.t[0],0),resto=T.map((x,i)=>T.slice(i).reduce((a,y)=>a+Math.min(...y.t),0)).concat(0),
+    vale=N=>T.every((x,i)=>!x.g||N[i]===x.s||T.every((y,j)=>y.g||y.m!==x.m||(N[i]?N[j]<=y.min:!N[j]||y.fijo))),
+    busca=(cal,gana)=>{let mejor=null,vueltas=0;const sigue=(i,N,f,t,e)=>{const c=pesa(f)+e;if(++vueltas>6e4||mejor&&c>=mejor.c||base-gana+t+resto[i]>n+1.5)return;
+        if(i<T.length)T[i].op.forEach((s,j)=>sigue(i+1,N.concat(s),M.map((m,z)=>f[z]+(T[i].f[m]||0)*(T[i].s-s)),t+T[i].t[j],e+T[i].e*(T[i].s-s)));
+        else if(vale(N)&&dura(cal.concat(T.map((x,j)=>con(x,N[j])).filter((x,j)=>N[j])))<=n)mejor={c:c,N:N,cal:cal,f:f};};
+      sigue(0,[],M.map(()=>0),0,0);return mejor;};
+  /* del calentamiento, y solo si evita perder algo que haga falta: la caminadora a 3 min y lo que no prepara los dos primeros, de uno en
+     uno y sin bajar de 5 min. En casa, ningun movimiento: alli son parte del trabajo */
+  let cal,m,fuera;const art=z=>/^delt/.test(z)?"hombro":z,pesan=[].concat(...T.slice(0,2).map(x=>zonasEj(x.id))).map(art),
+    prueba=(q,u)=>{if(m&&m.c<.2||dura(q)<5)return;cal=q;fuera+=u;const y=busca(q,dura(C)-dura(q)+1);if(y&&(!m||(y.c+=fuera)<m.c))m=y;};
+  /* si ni asi cabe sin bajar de una meta que se cumplia, otra vez sin que lo que ya iba corto se quede en menos de la mitad de la suya */
+  const todo=()=>{cal=C;fuera=0;m=busca(C,0);prueba(C.map(x=>EX[x.id].type==="cardio"&&x.d.holdSec>180?Object.assign({},x,{h:180}):x),.03);
+  if(!suave)C.filter(x=>EX[x.id].type!=="cardio"&&!zonasEj(x.id).some(z=>pesan.indexOf(art(z))>=0)).reverse().forEach(x=>prueba(cal.filter(y=>y.id!==x.id),.1));};
+  todo();if(m&&M.some((x,i)=>cae(m.f,i))){hondo=9;todo();}
+  if(!m)return null;
+  const h=m.cal.find(x=>x.h);return {quitar:C.filter(x=>!m.cal.some(y=>y.id===x.id)).concat(T.filter((x,i)=>!m.N[i])).map(x=>x.o),series:Object.fromEntries(T.map((x,i)=>[x.id,m.N[i]]).filter((y,i)=>y[1]&&y[1]<T[i].s)),cardioMin:h?3:undefined};}
+function arAcorta(k,n){if(!entS)entS=entCargaCharla();const rc=arRecorta(k,n),x=rc?entMira({mensaje:"",cambios:[{tipo:"rehacer_rutina",rutina:k,minutos:n,aparatos:null,nuevos:[],primero:null,a_proposito:true,
       lista:puestosFijos(k).filter(x=>rc.quitar.indexOf(x.o)<0).map(x=>({ejercicio:x.id,series:rc.series[x.id]||null,reps:null,segundos:rc.cardioMin&&EX[x.id].type==="cardio"?Math.min(dose(k,x.id,true).holdSec,rc.cardioMin*60):null,descanso_s:null,alternativas:null}))}]},{ar:{}}):{};
   if(x.card)x.card.ar=x.card.corta=true;return x.card||null;}
 function arCorta(k){arD={que:"corta",k:k,min:CORTAS[0]};arX=arAcorta(k,arD.min);arPinta();enfocaTitulo($("planov"));}
