@@ -198,9 +198,10 @@
       "pecho inclinado":["incline-bench-press","incline-dumbbell-press"],"máquina de pecho":"machine-chest-press","mariposa":"pec_deck","polea al pecho":"jalon_pecho","REMO EN POLEA":"remo_polea","remo sentado":["remo_maquina","remo_polea"],
       "dominadas asistidas":"assisted-pull-up","vuelos laterales":"elevaciones_laterales","press militar":["overhead-press","press_hombro_db"],"hombro con mancuernas":"press_hombro_db","tríceps en polea":"extension_triceps_polea",
       "triceps con lazo":"rope-tricep-pushdown","copa de triceps":"extension_triceps_db","rompecraneo":"press_frances","biceps martillo":"curl_martillo_cruzado","banco scott":"curl_predicador","lagartijas":"flexiones","plancha":"plank",
-      "peso muerto con mancuernas":["dumbbell-sumo-deadlift","peso_muerto_rumano_db"],"papada":"mandibula_platisma"};
+      "peso muerto con mancuernas":["dumbbell-sumo-deadlift","peso_muerto_rumano_db"],"papada":"mandibula_platisma",
+      "empujar la pared":"flexiones_pared","caminar en el puesto":"marcha_sitio","pararse en puntas":"elevacion_talones_pie","abrir los brazos con banda":"banda_pull_apart","meter la barbilla":"chin_tuck","jalar la banda":"banded-lat-pulldown"};
     test("sesenta búsquedas de verdad: cada una da primero el que se buscaba",async app=>{
-      limpio(app,masa());await abre(app,"cuello_rostro");const mal=[];expect(Object.keys(REAL).length).toBeGreaterThan(55);
+      limpio(app,masa());await abre(app,"cuello_rostro");const mal=[];expect(Object.keys(REAL).length).toBeGreaterThan(60);
       for(const t in REAL){busca(app,t);const l=salen(app),x=[].concat(REAL[t]);if(l.slice(0,x.length).sort().join()!==x.slice().sort().join()||/¿Es este|Nada con/.test(app.texto("#addList")))mal.push([t,l.slice(0,3)]);}
       expect(mal).toEqual([]);});
     test("lo que más casa va delante, sea de la app o de la biblioteca, y a igual parecido lo de la app",async app=>{

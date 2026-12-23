@@ -620,7 +620,7 @@ const BIB_IGUAL=(function(){
     .map(x=>[new RegExp("\\b(?:"+x[0]+")\\b","g"),x[1]]),
     pal={};
   ["mancuerna pesa dumbbell","barra barbell","maquina machine aparato","polea cable","banda liga caucho elastico band banded","flexion lagartija pushup","dominada pullup chinup","zancada estocada desplante lunge",
-   "sentadilla squat cuclilla","jalon pulldown","remo row","isquio femoral isquiotibial hamstring","gemelo pantorrilla calf","gluteo cola nalga glute","abdominal abdomen abs crunch core","biceps bicep","triceps tricep",
+   "sentadilla squat cuclilla","jalon pulldown jalar halar","remo row","isquio femoral isquiotibial hamstring","gemelo pantorrilla calf","gluteo cola nalga glute","abdominal abdomen abs crunch core","biceps bicep","triceps tricep",
    "pecho pectoral chest","espalda dorsal lat back","hombro deltoide shoulder delt","trapecio trap","cuadriceps quad cuadricep","caminadora trotadora treadmill","elevacion raise vuelo elevar levantar subir","movilidad mover","respiracion respirar","marcha marchar","apertura fly","estiramiento stretch estirar",
    "lastre lastrado weighted peso","disco plate","asistido assisted ayuda","inclinado incline","declinado decline","sentado seated","acostado lying tumbado","inverso reverse invertido","copa overhead","patada kickback kick","plancha plank","puente bridge","lateral side lado","frontal front","lazo cuerda rope soga"]
     .forEach(l=>{const w=l.split(" ");w.forEach(x=>{pal[bibRaiz(x)]=bibRaiz(w[0]);});});
@@ -690,7 +690,8 @@ function buscaBib(texto,f){f=f||{};
    Los de la app se encontraban solo escribiendo su nombre tal cual. Como los llama la
    gente a los que no tienen dibujo aqui, o a los que sus otros nombres no alcanzan */
 const BIB_APP={sentadilla_silla:"sentarse y pararse|sentarse y pararse de la silla|sentadilla con silla|sentadilla en silla",equilibrio_unipodal:"pararse en un pie|sostenerse en un pie",
-  marcha_sitio:"marchar en el puesto",mandibula_platisma:"papada",movilidad_cervical:"mover el cuello",circulos_brazos:"mover los hombros"};
+  marcha_sitio:"marchar en el puesto|caminar en el puesto",flexiones_pared:"empujar la pared",elevacion_talones_pie:"pararse en puntas",banda_pull_apart:"abrir los brazos con banda",
+  chin_tuck:"meter la barbilla",mandibula_platisma:"papada",movilidad_cervical:"mover el cuello",circulos_brazos:"mover los hombros"};
 /* la ficha de uno de la app o tuyo: con los otros nombres del suyo en la biblioteca */
 const bibEj={};
 function bibFichaEj(id,i){const e=EX[id],z=ZONAS[id]||{},c=[e.name,e.fig,z.p,z.s,z.eq].join("|"),v=bibEj[id];if(v&&v.c===c){v.x.i=i;return v.x;}
