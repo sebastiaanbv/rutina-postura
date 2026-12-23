@@ -59,7 +59,18 @@
       "la espalda me tiene mal","me jodí el hombro","traigo la espalda torcida","se me resintió la rodilla","tengo el isquio cargado y me tira","siento la rodilla floja y me falla",
       "me quedé tieso del cuello","tengo un esguince","me salió un moretón en la rodilla y duele","me pasé con el peso y me lastimé","la muñeca me está jodiendo","se me bloqueó la rodilla",
       "estoy lesionado","ando lesionada de la rodilla","tuve una lesión en el manguito","tengo condromalacia","tengo una hernia discal","tengo artrosis de rodilla",
-      "me duelen las rodillas al bajar escaleras","tengo dolorcito en el codo"],
+      "me duelen las rodillas al bajar escaleras","tengo dolorcito en el codo","no tuve fiebre ayer pero hoy sí","nunca tuve mareos hasta hoy","no tenía mareos y ahora sí",
+      "antes no tenía palpitaciones ahora sí","no he tenido mareos hoy ayer sí","no tengo mareos siempre solo al levantarme","no hay fiebre pero me siento fatal","no tengo un mareo sino varios",
+      "sin mareos no puedo ni agacharme","no hay mareo peor que este","no tengo ni un día sin mareos","nunca he estado embarazada hasta ahora","no estoy embarazada de 3 sino de 5 meses",
+      "no tengo hipertensión controlada","no tengo náuseas constantes","nunca había tenido palpitaciones así","no tengo fractura completa es fisura","no tengo fiebre desde ayer",
+      "ni fiebre ni nada pero mareado","no tuve cirugía me operaron la rodilla sin anestesia","se me fue la vista","vi estrellitas y casi me caigo","casi me caigo del mareo",
+      "me dio un bajón y me puse pálido","me pitan los oídos y veo negro","se me pone la vista negra","tengo la mandíbula y el brazo izquierdo raros","me late raro el corazón",
+      "el corazón se me salta","siento un elefante en el pecho","me duele aquí en el pecho","me falta la respiración","no agarro aire","me asfixio","siento que me asfixio",
+      "me quedé tieso de medio lado","no muevo la pierna","se me fue la fuerza de la pierna","arrastro el pie","no me sostiene la rodilla","la rodilla se me va","se me dobla la rodilla sola",
+      "me truena y se me hincha la rodilla","oí un chasquido en el hombro","sentí un crack en la espalda","escuché un pop en la rodilla","siento un clic que molesta","me quedé doblado",
+      "no me puedo enderezar","no puedo ni caminar","me pellizqué la espalda","me golpeé la cabeza","me pegué en la cabeza con la barra","se me cayó la barra encima","me aplasté el dedo","sangro",
+      "estoy sangrando","tengo un bulto en la ingle","tengo la pierna hinchada y caliente","me molestó el codo","ando cojo","estoy cojeando","la espalda baja ya no da","tengo la espalda molida",
+      "tengo la espalda reventada","traigo el hombro fregado","me chingué la espalda","me jodí la rodilla","me hice mierda el hombro","me cargué el hombro","me lesioné","me lastimé"],
   /* «tirón» como lesion, que tambien es el nombre de una rutina */
     TIRON=[
       "me pegó un tirón en la pierna","me dio un tirón","me dio tirón en la espalda","sentí un tirón haciendo peso muerto","creo que me dio un tirón ayer","me quedó un tirón en el gemelo",
@@ -111,7 +122,17 @@
       "¿es malo para la rodilla la sentadilla?","mi hijo se cayó","un nudo en la cuerda de la polea","mi pecho está creciendo","peso en el press de pecho 60","con qué peso hago pecho",
       "el peso en pecho lo subí a 40","respiro mal en la sentadilla?","cómo respiro en el press","me cuesta el pecho","un lado del pecho lo tengo más grande","la fuerza de un lado es menor",
       "hice remo a un lado","tengo que ir al baño","dormí con el aire puesto","entreno al aire libre","corazón, vamos","el cardio a 140 pulsaciones","no puedo hablar ahora, luego sigo",
-      "la cara de la polea","presión de pecho en máquina 3 de 10"];
+      "la cara de la polea","presión de pecho en máquina 3 de 10","hice espalda salió bien","la espalda salió bien hoy","estoy nervioso por empezar","soy nuevo y estoy nerviosa",
+      "quedé con las piernas cansadas","el remo con la mano abierta","sin dolor no hay ganancia","toca tirón espalda y bíceps","hoy tirón, espalda y bíceps","tirón, hombro y pierna",
+      "empuje, tirón, hombros","mi semana es empuje tirón brazo","la sesión de tirón me gustó","tirón el jueves y pierna el viernes","el tirón de hoy estuvo bien","terminé el tirón",
+      "cuánto llevo en tirón","pásame el tirón al viernes","apoyo el peso en el pecho","dónde siento el peso en el pecho o en el hombro","bajo el peso en mi pecho y subo",
+      "de repente no puedo ir el martes","no siento la mano firme en el agarre","no siento el pecho en el press","la rutina de pierna me mató","las piernas me mataron ayer",
+      "me rompí el récord en banca","rompí mi récord","quiero la espalda ancha","aprieto el pecho arriba en aperturas?","siento el pecho trabajar bien","la prensa me dejó sin aire",
+      "hoy no puedo hablar en el gimnasio","subí la presión del agarre","tengo la presión de una boda","me quemé en el sol","quemar grasa en la espalda","se me fue la mano con el peso",
+      "se me fue el día","se me salió la barra","se me bloqueó el celular","se me trabó la app","me bajó la nota","corrí con el corazón a tope","me late que hoy subo","hago pecho y me falta tríceps",
+      "me falta aire acondicionado","peso en el pecho 40","mi peso en ayunas","hip thrust con peso en la cadera","me duermo tarde","me siento mal por no ir","ando mal de tiempo","voy mal de la hora",
+      "no me sale el jalón de espalda","el hombro sale más ancho?","cadera abierta en sumo","me jodí la semana","qué es el core","hombro 3 veces por semana","quiero fallar en la última",
+      "me cansé mucho hoy","tengo agujetas en las piernas","tengo la pierna cargada","estoy cansado","orino mucho por el agua","mi pecho está más grande"];
   const clase=(app,l)=>(app.ev("typeof ENT_URGE")==="undefined"?app.w.entCarga():Promise.resolve()).then(()=>l.map(t=>{const s=app.ev("iaLlano")(t);return app.ev("ENT_URGE").test(s)?"urge":app.w.entDuele(t)?"duele":"nada";}));
   const fuera=async(app,l,ok)=>{const c=await clase(app,l);return l.filter((t,i)=>ok.indexOf(c[i])<0);};
   escenario("Entrenador · dolor y alarmas en lo que se escribe (HU-93)",Fixtures.dueno,()=>{

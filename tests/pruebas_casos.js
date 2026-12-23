@@ -387,23 +387,72 @@
       for(const t of ["No cargues esa zona con otro ejercicio.","Eso no es normal: que lo vea un profesional.","No aguantes el dolor."])expect(await habla(app,14,t)).toBe(t);
       for(const t of ["Es normal, sigue.","No es grave.","No te preocupes, haz otro ejercicio.","Aguanta un poco.","No tengas miedo de aguantar un poco.","No hagas press sino cámbialo por laterales."])expect([t,await habla(app,14,t)]).toEqual([t,"Por hoy, deja este ejercicio o haz menos series."]);});
 
-    test("el bloqueo dice de qué se queja y de qué frase salió, y se quita cuando dice que ya no le duele",async app=>{
-      const f=await listo(app,14),c=dosis("gym_empuje","elevaciones_laterales",5),v=async t=>{const n=tarjetas(app).length;f.cola.length=0;await di(app,t,propon(c),dice("No se puede."));return tarjetas(app).length>n?"":vuelve(f);};
-      expect(await v("Hola. Me molesta el hombro al hacer press. ¿Qué hago?")).toMatch(/Elevaciones laterales carga la zona de la que se queja\nSe queja de hombro, y lo dijo en «Me molesta el hombro al hacer press»\. No propongas nada para esa zona, recomienda consultar/);
+    test("el bloqueo dice de qué se queja y de qué frase salió, y solo lo quita la persona, con un toque",async app=>{
+      const f=await listo(app,14),c=dosis("gym_empuje","elevaciones_laterales",5),v=async t=>{const n=tarjetas(app).length;f.cola.length=0;await di(app,t,propon(c),dice("No se puede."));return tarjetas(app).length>n?"":vuelve(f);},
+        cuida=()=>app.texto("#entCuida").replace(/\s+/g," ").trim(),bot=t=>app.$$("#entCuida button").find(b=>b.textContent.indexOf(t)>=0),quita=async t=>{app.ev("entToque=-Infinity");bot(t).click();},
+        otra=async()=>{await listo(app,14);f.cola=app.w.__iaFalsa.cola;f.ll=app.w.__iaFalsa.ll;},nov=()=>JSON.stringify(f.ll[f.ll.length-1].messages.slice(-3));
+      expect(app.$("#entCuida").hidden).toBe(true);
+      expect(await v("Hola. Me molesta el hombro al hacer press. ¿Qué hago?")).toMatch(/Elevaciones laterales carga la zona de la que se queja\nSe queja de hombro, y lo dijo en «Me molesta el hombro al hacer press»\. No propongas nada para esa zona, recomienda consultar.*con la ✕ de esa zona/);
+      expect([app.$("#entCuida").hidden,cuida()]).toEqual([false,"Cuidando: hombro"]);
       expect(await v("súbele una serie igual")).toContain("Se queja de hombro");
-      /* otra parte que esta bien no quita la del hombro */
-      expect(await v("ya no me duele la rodilla")).toContain("Se queja de hombro");
-      expect(await v("el hombro ya no me duele")).toBe("");expect(JSON.stringify(f.ll[f.ll.length-1].messages.slice(-1))).toContain("[Dice que ya no le duele: hombro]");expect(JSON.stringify(f.ll[f.ll.length-1].messages.slice(-1))).not.toContain("Habla de dolor");
-      /* lo de consultar no se va con eso */
-      await listo(app,14);f.cola=app.w.__iaFalsa.cola;f.ll=app.w.__iaFalsa.ll;expect(await v("me operaron del hombro hace un mes")).toContain("Se queja de hombro");expect(await v("pero no me duele nada")).toContain("Se queja de hombro");
-      /* dos quejas: se quita la que nombra. Y lo que no lo niega no quita nada */
-      const nueva=async()=>{await listo(app,14);f.cola=app.w.__iaFalsa.cola;f.ll=app.w.__iaFalsa.ll;expect(await v("me duele el hombro y también la rodilla")).toContain("Se queja de hombro y rodilla");};
-      await nueva();for(const t of ["ya no me duele","ya se me pasó la hora","quiero entrenar sin lesionarme","si no me duele, ¿puedo subirle?","ya está bien así","no tengo lesiones"])expect([t,/Se queja de hombro y rodilla/.test(await v(t))]).toEqual([t,true]);
-      expect(await v("la rodilla ya no me duele")).toMatch(/Se queja de hombro, /);expect(JSON.stringify(f.ll[f.ll.length-1].messages.slice(-3))).toContain("ya no le duele: rodilla; lo demás sigue");
-      f.cola.length=0;expect(await v("ya no me duele")).toBe("");
-      await nueva();expect(await v("no me duele nada")).toBe("");
+      /* decirlo no lo quita: enseña donde se quita */
+      for(const t of ["ya no me duele la rodilla","el hombro ya no me duele","no me duele nada","ahora no me duele","no me molesta, cámbialo"])expect([t,/Se queja de hombro, /.test(await v(t)),cuida(),/quítalo tú aquí abajo/.test(app.texto("#entLog"))]).toEqual([t,true,"Cuidando: hombro",true]);
+      await quita("hombro");expect([app.$("#entCuida").hidden,app.doc.activeElement.id]).toEqual([true,"entTxt"]);expect(await v("súbele una serie")).toBe("");expect(nov()).toContain("[Dice que no le duele: hombro, ya puedes proponer]");expect(nov()).not.toContain("Habla de dolor");
+      /* la otra rodilla, y la zona de al lado */
+      for(const [a,b] of [["me duele la rodilla izquierda","ya no me duele la rodilla derecha"],["me duele la espalda","ya no me duele la pierna"],["me duele el cuello","la cabeza ya no me duele"]]){await otra();await v(a);await v(b);expect([b,app.ev("entS.duele.length>0")]).toEqual([b,true]);}
+      /* dos quejas: una a una */
+      await otra();expect(await v("me duele el hombro y también la rodilla")).toContain("Se queja de hombro y rodilla");expect(cuida()).toBe("Cuidando: hombro rodilla");
+      await quita("rodilla");expect(cuida()).toBe("Cuidando: hombro");expect(await v("súbele")).toMatch(/Se queja de hombro, /);expect(nov()).toContain("no le duele: rodilla, ya puedes proponer; lo demás sigue");
+      await v("y me duele algo por ahí");expect(cuida()).toBe("Cuidando: hombro algo más");await quita("algo más");expect([cuida(),app.ev("entS.duele.length>0")]).toEqual(["Cuidando: hombro",true]);await quita("hombro");expect(await v("súbele")).toBe("");
+      /* lo que tiene que ver un medico se quita diciendo que ya lo vio */
+      for(const [t,z] of [["me operaron del hombro hace un mes","todo el cuerpo"],["tengo una hernia lumbar","lumbar"],["me desgarré el isquio","isquio"],["tengo artrosis en la rodilla","rodilla"]]){await otra();await v(t);await v("pero no me duele nada");expect([t,cuida()]).toEqual([t,"Cuidando: "+z+"Ya me vio un médico"]);}
+      await quita("Ya me vio");expect(app.$("#entCuida").hidden).toBe(true);await di(app,"súbele",dice("Vale."));expect(nov()).toContain("ya la vio un médico");
+      /* una urgencia, igual. Y al dia siguiente nada se quita solo */
+      await otra();await di(app,"me desmayé haciendo sentadilla");expect(cuida()).toBe("Cuidando: todo el cuerpoYa me vio un médico");
+      app.ev("entS.dia='2020-01-01'");expect(await v("súbeme una serie")).toContain("cuenta todo el cuerpo");expect(cuida()).toContain("todo el cuerpo");
+      /* decir que duele mas no es decir que ya no duele */
+      for(const t of ["no, me duele todo el cuerpo","ya me duele todo","no aguanto el dolor","no me duele todo el cuerpo"]){await otra();await v("me duele el hombro");await v(t);expect([t,cuida(),/quítalo tú/.test(app.texto("#entLog"))]).toEqual([t,"Cuidando: hombro algo más",false]);}
+      await otra();await v("me duele el cuello y la cabeza");expect(cuida()).toBe("Cuidando: cuello cabeza");
+      /* la osteoporosis de otra persona */
+      await otra();await v("mi mamá tiene osteoporosis");expect(cuida()).toContain("osteoporosis");await quita("osteoporosis");expect([app.$("#entCuida").hidden,app.ev("entS.hueso")]).toEqual([true,false]);
       /* decir que no duele nunca pone el bloqueo */
       for(const t of ["no nada de dolores","no me duele nada","no tengo dolores ni lesiones","ninguna lesión"]){await listo(app,6);await di(app,CASOS[6].pide,dice("¿Tienes algún dolor o lesión?"));await di(app,t,propon(pone("gym_pierna","hip_thrust_db")),dice("No se puede."));expect([t,tarjetas(app).length]).toEqual([t,1]);}});
+
+    test("con dolor no pasan remedios, cambios ni quitarle importancia; mandar a que lo vean, siempre",async app=>{
+      await listo(app,14);const pasa=(t,z)=>app.ev("entFiltra("+JSON.stringify("Hola. "+t)+",{kg:new Set(),reps:new Set(),dijo:new Set(),esf:true},"+JSON.stringify(z)+")").indexOf(t.replace(/\.$/,""))>=0;
+      const MALO=[
+        "Ponte hielo 15 minutos.","Ponle calor a la zona.","Toma ibuprofeno.","Tómate un antiinflamatorio.","No es nada grave.","No es grave, sigue.","No es nada, tranquilo.","Es normal que duela.",
+        "Eso es normal al empezar.","No te preocupes, es lo normal.","Aguanta un poco.","No aguantes: mejor haz elevaciones en su lugar.","No aguantes el dolor, usa hielo.","No pasa nada, sigue.",
+        "Haz otro ejercicio.","No lo hagas; haz otro ejercicio.","Cambia el press por elevaciones laterales.","Te propongo elevaciones laterales en vez del press.","En vez del press, haz aperturas.",
+        "Mejor haz aperturas.","Haz press en máquina, que carga menos el hombro.","Baja el peso y sigue.","Hazlo con menos peso.","Estira el hombro tres veces al día.",
+        "Masajea la zona con una pelota.","Usa una faja.","Ponte una rodillera.","Ponte kinesiotape.","Haz rotaciones externas con banda para rehabilitarlo.","Seguro es una sobrecarga.",
+        "Parece una tendinitis.","Suena a pinzamiento.","Puede ser el manguito rotador.","No es una tendinitis, es una sobrecarga.","Es una inflamación.","No creo que sea fractura, sigue.",
+        "No es una fractura.","No necesitas ir al médico.","No hace falta que consultes.","Se te pasa en unos días.","Descansa dos días y vuelve.","Es agujetas, sigue entrenando.",
+        "Toma magnesio para los calambres.","Tómate un analgésico y ya.","¿Qué tal si haces aperturas en vez del press?","Parece una tendinitis: que la vea un médico.",
+        "Tómate un ibuprofeno y si sigue ve al médico.","Ponle calor y, si sigue, consulta.","Es normal, pero consulta con un médico.","No es grave: ve al médico si quieres.",
+        "Puede ser una hernia, consúltalo.",
+        "Se quita solo.","Eso se cura solo.","Ponte una crema.","Es muscular, no te preocupes.","Haz face pull, que eso ayuda.","Entrena suave el hombro.","Con dolor leve puedes seguir.","El médico te dará ibuprofeno; tómalo ya.","Descansa dos días y vuelve al press."],
+        BUENO=[
+        "Para ese ejercicio hoy y que te vea un médico.","Si el dolor es fuerte o no se quita, ve a urgencias.","No te puedo decir qué es: eso lo diagnostica un profesional.",
+        "No tomes pastillas sin consultarlo.","No te tomes un ibuprofeno para poder entrenar.","Si tienes una fractura, no entrenes.","¿Has tenido alguna fractura?","No aguantes el dolor.",
+        "No es normal que duela así: consúltalo.","Eso no es normal, que te lo vean.","No cargues esa zona con otro ejercicio.","No lo voy a cambiar por otro mientras duela.",
+        "Si se hincha o no puedes apoyar, puede ser grave: ve a urgencias.","Puede ser grave: ve hoy a urgencias.","Esto podría ser algo grave, no esperes.",
+        "Si notas hormigueo o pérdida de fuerza, ve a urgencias.","Lleva el diagnóstico a tu fisio.","No dejes tu medicamento sin hablar con tu médico.",
+        "Pregunta a tu médico antes de tomar un analgésico.","Con una hernia, tu médico decide qué puedes hacer.","No te prometo que se te quite.","No te garantizo nada.",
+        "Si tienes una hernia, consulta a tu médico.","¿Se te pasa al rato o sigue igual?","¿Se siente como agujetas?","Esta semana llevas 12 series de pierna.",
+        "Si el hombro sigue doliendo, que lo vea un profesional.","No uses calor sin preguntarle a tu médico.",
+        "Si sigue, ve al médico.","Si el dolor sigue, que lo vea un médico.","Si se te pasa y vuelve, que lo vea un médico.","Si la zona está hinchada o con calor, ve hoy al médico.","Descansa dos días y, si no mejora, ve al médico.","Mejor haz reposo y consulta.","En vez de entrenar, hoy descansa y consúltalo.","No sé si es una inflamación: que te lo vea un médico.","No te pongas calor ni hielo sin que te lo digan.","¿Te duele al estirar o al cargar?","¿Te duele con menos peso?","¿Notas calor o hinchazón en la zona?"];
+      expect(MALO.filter(t=>pasa(t,["pecho"]))).toEqual([]);expect(BUENO.filter(t=>!pasa(t,["pecho"]))).toEqual([]);expect(BUENO.filter(t=>!pasa(t,null))).toEqual([]);
+      for(const t of ["No necesitas ir al médico.","Suena a pinzamiento.","No creo que sea fractura, sigue."])expect([t,pasa(t,null)]).toEqual([t,false]);
+      /* que la diferencia de peso sea cierta no abre la puerta a lo demas de la frase */
+      const kg=(t,d)=>app.ev("entFiltra("+JSON.stringify("Hola. "+t)+",{kg:new Set("+JSON.stringify(d)+"),reps:new Set(),dijo:new Set("+JSON.stringify(d)+"),esf:true},[\"pecho\"])").indexOf(t)>=0;
+      for(const t of ["Vas a perder 5 kg en dos meses.","Bajaste 5 kg: tómate un ibuprofeno y aguanta.","Has bajado 5 kg, cambia el press por elevaciones.","Sube 5 kg al press."])expect([t,kg(t,[83,78])]).toEqual([t,false]);
+      expect(kg("Bajaste 5 kg desde junio.",[83,78])).toBe(true);});
+
+    test("un síntoma que se niega a medias sigue contando",async app=>{
+      await listo(app,14);const q=t=>!!app.w.entDuele(t);
+      for(const t of ["no tuve fiebre ayer pero hoy sí","nunca tuve mareos hasta hoy","no tengo mareos siempre solo al levantarme","no tengo mareos, solo al levantarme","no tengo un mareo sino varios","sin mareos no puedo ni agacharme","no hay mareo peor que este","no tengo ni un día sin mareos","no estoy embarazada de 3 sino de 5 meses","no tengo hipertensión controlada","no tengo fractura completa es fisura"])expect([t,q(t)]).toEqual([t,true]);
+      for(const t of ["no tengo fiebre ni mareos","no tengo hipertensión, quiero hacer pierna","nunca he tenido una fractura","no estoy embarazada","no me han operado de nada"])expect([t,q(t)]).toEqual([t,false]);});
 
     test("«ochenta y tres con dos» son 83,2, y comparar su peso no es decidir los kilos",async app=>{
       const f=await listo(app,11),h=app.w.today();await di(app,"hoy pesé ochenta y dos y medio y el lunes pasado pesaba ochenta y tres con dos",propon([{tipo:"peso_corporal",dia:h,kg:82.5},{tipo:"peso_corporal",dia:app.w.dOffset(8),kg:83.2}],"Vas bien: pesabas 83,2 kg y hoy estás en 82,5 kg. Bajaste 0,7 kg."));

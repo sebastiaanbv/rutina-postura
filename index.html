@@ -1835,6 +1835,9 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entLog .caveatbox{margin:0}
   .entyo{align-self:flex-end;max-width:86%;background:var(--primary-tint);color:var(--primary-ink);border-radius:var(--r-lg);padding:10px 14px;white-space:pre-wrap}
   .entpiensa{color:var(--mut)}
+  #entCuida{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);padding:var(--s2) var(--gut);font-size:var(--t-base);color:var(--tx2)} #entCuida[hidden]{display:none}
+  @media (max-height:500px){#entCuida{flex:none;flex-wrap:nowrap;overflow-x:auto;padding-bottom:0} #entCuida>*{flex:none} #entLog{padding-block:var(--s2)}}
+  #entCuida .minibtn{margin:0;min-height:44px;display:inline-flex;align-items:center;gap:4px}
   .entpiensa::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:var(--s2)}
   .entno{margin:auto 0;display:flex;flex-direction:column;gap:var(--s3)}
   .entno .fh,.entcard .fh,.entpanel .fh{margin:0}
@@ -3436,8 +3439,11 @@ function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}ca
 /* foto cruda de unas claves y vuelta atras, para escrituras que van juntas:
    o entran todas o el almacenamiento queda como estaba */
 function fotoClaves(ks){const o={};ks.forEach(k=>{try{o[k]=localStorage.getItem(k);}catch(e){o[k]=null;}});return o;}
-function volverA(foto){Object.keys(foto).forEach(k=>{try{if(localStorage.getItem(k)===foto[k])return;
-  if(foto[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,foto[k]);}catch(e){}});}
+/* en dos pasadas: con el telefono casi lleno, lo que tiene que crecer no cabe hasta que lo
+   demas encoge, y en una sola se perdia. Devuelve las claves que no volvieron */
+function volverA(foto){const mal=()=>Object.keys(foto).filter(k=>{try{return localStorage.getItem(k)!==foto[k];}catch(e){return false;}});
+  for(let i=0;i<2;i++)mal().forEach(k=>{try{if(foto[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,foto[k]);}catch(e){}});
+  return mal();}
 /* jset ya devolvia false con el telefono lleno, pero nadie lo miraba: la
    serie se veia anotada y al cerrar la app desaparecia */
 function avisoLleno(){toast("No cupo en el teléfono: lo de esta sesión sigue en pantalla, pero no quedó guardado. Libera espacio antes de cerrar la app.",7000);}
@@ -6000,7 +6006,8 @@ function loadSess(){try{const s=jget("rp_session",null);
   return s;}catch(e){return null;}}
 /* si no cabe, la serie sigue en memoria (sessionLog) y en pantalla: se avisa
    para que no cierre la app creyendo que quedo guardada */
-function saveSess(s){if(!s)return null;if(!jset("rp_session",s))avisoLleno();return s;}
+let sesSuelta=null;   /* la rutina cuyas series no cupieron y siguen solo en memoria */
+function saveSess(s){if(!s)return null;sesSuelta=null;if(!jset("rp_session",s)){sesSuelta=s.key;avisoLleno();}return s;}
 function clearSess(){try{localStorage.removeItem("rp_session");}catch(e){}}
 function sessActive(k){const s=loadSess();return !!(s&&s.key===k&&s.date===today());}
 /* hay series de k en memoria; con el telefono lleno pueden no estar en disco */
@@ -6053,7 +6060,7 @@ function ensureSess(key,src){const s=loadSess();
 function touchSess(st,t){if(!curRoutine||!ROUTINES[curRoutine])return null;
   const s=enMemoria(curRoutine)?ensureSess(curRoutine,st==null?"check":"guided")
          :(sessActive(curRoutine)?loadSess():null);
-  if(!s)return null;
+  if(!s){if(enMemoria(curRoutine))sesSuelta=curRoutine;return null;}
   if(sessionLogKey===curRoutine){s.log=logSinVacios();
     /* sin saltados ni repaso la sesion queda igual que en v35 */
     if(sessSaltados.length)s.saltados=sessSaltados;else delete s.saltados;
@@ -8833,12 +8840,15 @@ function iaSinNegar(s){let q=s.replace(/[.,;:!?¡¿…()\n]+/g," , ").replace(/\
 /* lo que se dice de una lesion sin nombrar el dolor: «me torci el tobillo», «se me trabo la
    espalda», «la rodilla no me aguanta». Las palabras que solas dicen otra cosa (malo, jodido,
    abierta) piden una zona del cuerpo al lado */
-const IA_DANO=new RegExp("\\blastim|\\bh(?:ice|izo|ago) dano\\b|\\btorc(?:i|io|id[oa])\\b|\\bdesgarr|contractur|\\bse me trabo (?!la (?:polea|maquina|barra|app))|\\btrabad[oa] del?\\b|calambre|tendinit|tendinos|bursit|\\bhernias?\\b|\\barden?\\b|\\bardor|ciatic|lumbago|punzad|\\bme incomod|corrientaz|pinzad|resint|condromal|artros|artrit|\\bme tira\\b|\\bse me bloque|\\bnervio|\\bnudo en (?:el|la) "+IA_ZONAS+"|\\bme cai\\b|\\bqued\\w+ con (?:el|la) "+IA_ZONAS+"\\b|\\bme (?:romp|dobl|jal|pellizqu|resent|golpe|quem|esguinc)(?:i|e) (?:el|la|mi|un|algo)\\b"
+const IA_DANO=new RegExp("\\blastim|\\bh(?:ice|izo|ago) dano\\b|\\btorc(?:i|io|id[oa])\\b|\\bdesgarr|contractur|\\bse me trabo (?!la (?:polea|maquina|barra|app))|\\btrabad[oa] del?\\b|calambre|tendinit|tendinos|bursit|\\bhernias?\\b|\\barden?\\b|\\bardor|ciatic|lumbago|punzad|\\bme incomod|corrientaz|pinzad|resint|condromal|artros|artrit|\\bme tira\\b|\\bse me bloque\\w* (?!(?:el|la|mi) (?:cel|tel|app|pant|comp|cuent|tarj))|\\bnervio\\b|\\bnudo en (?:el|la) "+IA_ZONAS+"|\\bme cai\\b|\\bqued\\w+ con (?:el|la) "+IA_ZONAS+"\\b|\\bme (?:romp|dobl|jal|pellizqu|resent|golpe|quem|esguinc)(?:i|e) (?:el|la|mi|un|algo)\\b(?! (?:record|marca|pr\\b|pant|cami|zapat|tenis))"
+  +"|\\bno me puedo enderezar|\\bse me dobla (?:el|la) "+IA_ZONAS+"|\\bse me fue la fuerza|\\bme quede (?:doblad|ties)|\\bno puedo ni (?:caminar|agachar|mover|parar)|\\bno me sostiene|\\b"+IA_ZONAS+" se me (?:va|dobla|fue|sale|salio)\\b|\\b(?:un|el) (?:crack|crac|pop|tronido|chasquido)\\b|\\bando coj|\\bcoje(?:o|ando)\\b|\\bsangr(?:o|ando)\\b|\\bno muevo (?:el|la) "+IA_ZONAS+"|\\barrastro (?:el|la) p|\\bun bulto\\b|\\bme pegue (?:en|con)\\b|\\bse me cayo (?:el|la|un|una) \\w+ encima|\\bme (?:aplast|chingu|cargu)e (?:el|la|mi) "+IA_ZONAS+"|\\bmierda (?:el|la) "+IA_ZONAS+"|\\b(?:espalda|lumbar|cuello|hombro|rodilla|cadera|codo|muneca|tobillo)s? (?:baja )?(?:molid|fregad|reventad|ya no da)"
   +"|\\b(?:mat(?:a|o|ando)|jod\\w+|revienta|fastidi\\w+|friega|frieg\\w+|incomoda|resentid[oa]|ties[oa]|mal[oa]|fatal|hech[oa]s? polvo|dando lata|dando guerra|bloquead[oa]) (?:en |de |del )?(?:(?:el|la|los|las|mi) )?"+IA_ZONAS+"\\b"
-  +"|\\b"+IA_ZONAS+" (?:(?:me|se me|esta|la tengo|lo tengo|no me|que tengo|muy|ya|izquierd[oa]|derech[oa]) ){0,3}(?:mat(?:a|o|ando)|jod\\w+|revienta|fastidi\\w+|friega|incomoda|resentid[oa]|ties[oa]|fatal|hech[oa]s? polvo|dando lata|dando guerra|bloquead[oa]|trabad[oa]|mal[oa]|abiert[oa]|aguantan?|me tienen? mal|salen?|salio|truenan?)\\b"
+  +"|\\b"+IA_ZONAS+" (?:(?:me|se me|esta|la tengo|lo tengo|no me|que tengo|muy|ya|izquierd[oa]|derech[oa]) ){0,3}(?:mat(?:a|o|ando)|jod\\w+|revienta|fastidi\\w+|friega|incomoda|resentid[oa]|ties[oa]|fatal|hech[oa]s? polvo|dando lata|dando guerra|bloquead[oa]|trabad[oa]|mal[oa]|abiert[oa]|aguantan?|me tienen? mal|salen?|salio|truenan?)\\b(?! (?:muy |super )?(?:bien|buen|genial|perfect|brutal|mas ancho))"
   +"|\\b"+IA_ZONAS+"\\b[^.]{0,20}me fallan?\\b|\\bse me (?:sale|salio|va|fue) (?!la mano|el pie)(?:el|la) "+IA_ZONAS+"\\b|\\bno puedo (?:mover|levantar|doblar|estirar|girar|apoyar)(?: bien)? (?:el|la|los|las|mi) "+IA_ZONAS+"\\b");
+/* «hoy tirón, espalda y bíceps» es la rutina de ese dia */
+const IA_TIRON_Y=new RegExp("\\btiron, ?"+IA_ZONAS+"(?:,| y) \\w+","g");
 function detectarDolor(t){const s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  const q=iaSinNegar(s);return IA_DOLOR.some(r=>q.indexOf(r)>=0)||IA_DANO.test(q)||IA_TIRON.test(s.replace(IA_TIRON_ES,"$1$2$3$4$5"));}
+  const q=iaSinNegar(s.replace(/\bsin dolor no hay (?:ganancia|gloria|gan)\w*|\bno pain no gain/g," ")).replace(/\b(?:rutina|dia|sesion|clase|entreno|entrenamiento) de \w+/g,"rutina").replace(/\b(?:manos?|caderas?|pies?|piernas?) abiert\w+/g," ");return IA_DOLOR.some(r=>q.indexOf(r)>=0)||IA_DANO.test(q)||IA_TIRON.test(s.replace(IA_TIRON_ES,"$1$2$3$4$5").replace(IA_TIRON_Y," "));}
 /* ---- HU-06i: registrar series dictandolas ----
    Para cuando no se puede registrar a mano. Se dicta (Web Speech API) o se
    escribe (el microfono del teclado sirve igual) y se envia SOLO: el texto,

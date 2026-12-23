@@ -162,9 +162,11 @@
     const caja=app.$(hoja),log=app.$("#entLog");caja.style.cssText="height:auto;max-height:none";log.style.overflow="visible";
     await mira("Entrenador, vacío",hoja);
     const largo=app.w.effList(o.rutina).filter(app.w.iaRegistrable).sort((a,b)=>EX[b].name.length-EX[a].name.length).slice(0,2),ses=x=>({ejercicio_id:x,series:[12,12,10].map(r=>({peso_kg:app.w.iaMedida(x)==="peso"?142.5:null,reps:r,podia_mas:2}))});
+    /* un dia sin sesion de esa rutina: «hace 40 dias» la tiene o no segun el dia en que se corre */
+    let n=40;while((app.w.histIndex()[app.w.dOffset(n)]||[]).some(h=>h.key===o.rutina))n++;const libre=app.w.dOffset(n);
     const c=[{tipo:"plan_semana",dias:[{dia:"miércoles",toca:"postura_movilidad"},{dia:"jueves",toca:"gym_empuje"}]},{tipo:"ajuste",cual:"pantalla_encendida",valor:app.w.keepAwakeOn()?"no":"si"}];
-    if(largo.length)c.unshift({tipo:"registrar_sesion",dia:app.w.dOffset(40),rutina:o.rutina,ejercicios:largo.map(ses),hora:null,minutos:75,otra_vez:false});
-    const card=app.ev("entPropone")({mensaje:"Te dejo lista la sesión de ese día y el cambio de semana, para que los descansos queden repartidos.",cambios:c},{kg:new Set(),reps:new Set()}).card;expect(card.c.length).toBe(c.length);
+    if(largo.length)c.unshift({tipo:"registrar_sesion",dia:libre,rutina:o.rutina,ejercicios:largo.map(ses),hora:null,minutos:75,otra_vez:false});
+    const pr=app.ev("entPropone")({mensaje:"Te dejo lista la sesión de ese día y el cambio de semana, para que los descansos queden repartidos.",cambios:c},{kg:new Set(),reps:new Set()});if(pr.e)throw new Error(pr.e);const card=pr.card;expect(card.c.length).toBe(c.length);
     app.w.__card=card;app.ev("entS.vista=[{q:'yo',t:'el otro día hice esto con 142,5 y quiero cambiar mi semana'},{q:'dolor'},{q:'ent',t:'Mira lo que hay:\\n- Hiciste 3 de 12 con 142,5 kg.\\n- Te falta espalda esta semana.'},{q:'urge'},__card];entPinta(true)");
     await mira("Entrenador, con una propuesta",hoja);
     app.ev("entToque=-Infinity");await app.w.entSi(card.id);expect(app.ev("entS.vista.slice(-1)[0].e")).toBe("hecho");await mira("Entrenador, aplicada",hoja);

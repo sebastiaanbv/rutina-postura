@@ -851,6 +851,12 @@ versión 3 y se pide otra vez, porque el entrenador envía más que las funcione
 - **«Tirón» es una lesión y también una rutina.** El aviso de dolor lo contaba siempre como lesión, y no se podía pedir
   nada para ese día. `detectarDolor` quita lo que de seguro es la rutina («el día de tirón») y lo que queda es dolor si se
   lee como tal («un tirón», «tirón en la espalda»). Lo dudoso, dolor.
+- **El cuidado se quita con un toque, no con una frase.** Mientras cuida algo, encima del campo dice «Cuidando: hombro ✕»
+  (`entCuidaHTML`, `entLibera`). Leer «ya no me duele» falló de todas las formas: hablaba de la otra rodilla, de la zona de
+  al lado o de solo un rato, y levantaba lo que no era. Ahora esa frase enseña dónde se quita. Una hernia, una cirugía o un
+  mareo se quitan con «Ya me vio un médico». Y como una falsa alarma cuesta un toque, ante la duda se cuida.
+- **Mandar al médico pasa siempre**; decir que no hace falta, nunca (`ENT_MANDA`, `ENT_NOMANDA`). Con dolor tampoco salen
+  remedios, con qué cambiarlo ni «se te pasa».
 - **Dos pestañas:** cada cambio de rutinas lee antes lo guardado (`conLista`), porque la memoria puede ser de antes y
   escribirla borraba lo de la otra.
 - **«Deshacer» repone solo lo que ese cambio tocó,** y un ejercicio creado que ya tiene series se borra en suave: su

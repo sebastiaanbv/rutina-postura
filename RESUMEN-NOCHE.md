@@ -30,7 +30,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Pídele ejercicios, rutinas o la semana entera:** «agrega face pull al día de tirón», «ármame una de torso de una hora», «organízame la semana en dos días». La app mide cada propuesta (tiempo, aparatos, lo que no haces, series por músculo) antes de enseñártela.
 - **Cambia lo demás:** calendario, peso y medidas, metas, material, avisos, plan de la semana y apariencia.
 - **Nada cambia sin que lo veas.** Sale una tarjeta con el antes y el después; se aplica con un toque y se deshace con otro. No puede tocar tu clave, tu gasto ni tu permiso, ni borrar tus datos de golpe.
-- **Con dolor no receta.** Deja de proponer lo que cargue esa zona y recomienda consultar. Ante una señal de alarma contesta la app al instante y manda a urgencias.
+- **Con dolor no receta.** Deja de proponer lo que cargue esa zona y recomienda consultar. Arriba de donde escribes dice qué está cuidando: cuando se te pase, o si no era eso, lo quitas con la ✕. Ante una señal de alarma contesta la app al instante y manda a urgencias.
 - «Dictar series» y «Adaptar la sesión de hoy» pasan al final de cada rutina: gastan menos que una charla.
 
 **Lo que cuesta** (calculado, no medido, con Opus 5.6): el primer mensaje de una charla, unos 0,13 dólares; los siguientes, unos 0,04. Ajustes enseña lo gastado y deja poner un tope al mes.
