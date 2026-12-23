@@ -433,10 +433,19 @@ sitio, que se explica bajo su fila.
 Las rutinas de la app duran entre 70 y 76 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
 **«Dejarla en 60 min»** cuando una de fuerza pasa de 60, con 45 en la misma hoja. Va ahí, al pie, junto a «Orden recomendado», porque es un
 cambio para siempre; lo de solo hoy sigue en la rutina.
-- **La misma regla que «¿Menos tiempo?»** (`calculaRecorte`, con `siempre`): sobre la rutina de siempre, sin mirar lo de hoy. La
-  única diferencia es que lo que sobra también se le devuelve al bloque secundario: un día sin gemelo no es nada, y para siempre sí.
-- **La misma tarjeta que las propuestas** (`rehacer_rutina`): cuánto duraba y cuánto queda, qué sale, cómo queda y a qué metas de la semana no
-  llega. Sin clave ni red. Aplicar y deshacer, los de siempre, también desde Entrenador, «Cambios».
+- **Piensa en la semana, no en el día** (`arRecorta`; antes usaba la regla de «¿Menos tiempo?»). El recorte de hoy salva los gestos de hoy y está
+  bien que quite el bloque del final: mañana vuelve. Para siempre, eso quitaba las laterales y la contractora, que no llegaban a su meta, y
+  dejaba cuatro curls con el bíceps en 17 series de 12. Ahora mira todas las formas de que quepa (series de menos, ejercicios fuera) y elige la que
+  menos le cuesta a la semana: lo que pasa de la meta sale gratis; entre lo que no llega, cada serie duele más cuanto más lejos está; y bajar de una
+  meta que se cumplía es lo último. Si ni así cabe (pasa al dejarla en 45), que nada se quede en menos de la mitad de su meta si se puede.
+- **Lo que no se negocia**: los dos primeros no salen; un básico baja a 3 series, y uno suelto a 2; un básico no pierde nada mientras a un suelto de
+  su músculo le quede que perder; el calentamiento solo se toca si evita perder algo que hace falta, sin bajar de 5 minutos ni quitar lo que prepara
+  los dos primeros; y en casa ningún movimiento de calentar sale.
+- **Acortar varias**: cada una se calcula sobre la semana que dejaron las otras, así que el orden importa un poco. Las tres de fábrica en 60 no pierden
+  ninguna meta cumplida; en 45 sí: son 135 minutos en vez de 219, y no caben.
+- **La misma tarjeta que las propuestas** (`rehacer_rutina`): cuánto duraba y cuánto queda, qué sale, cómo queda y lo que pierde cada
+  músculo que no llega a su meta, aunque sea media serie; aparte, los que sí llegaban y dejan de llegar. Si solo sale lo que sobra, también
+  lo dice. Sin clave ni red. Aplicar y deshacer, los de siempre, también desde Entrenador, «Cambios».
 - **Las de fábrica no cambian solas**: quien ya las usa las sigue viendo iguales. A medias no se acorta: se perdería lo hecho.
 
 ### Que la app la arme (HU-117)

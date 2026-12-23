@@ -194,14 +194,14 @@
 
   /* ---- una rutina larga, mas corta para siempre (HU-120) ---- */
   escenario("Dejarla en 60 min · acortar una rutina para siempre (HU-120)",masa,()=>{
-    const P=["gym_empuje","rest","gym_tiron","rest","gym_pierna","rest","rest"],edita=async(app,k,d)=>{
+    const SOBRA="Solo sale lo que le sobra a tu semana: a ningún músculo le falta por esto.",P=["gym_empuje","rest","gym_tiron","rest","gym_pierna","rest","rest"],edita=async(app,k,d)=>{
         /* la hoja, cerrada: con ella abierta de antes no se veia que se pintaba antes de abrirla */
         if(app.$("#planov").classList.contains("show")){app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");}app.sembrar(d||masa({rp_plan:P}));app.reiniciarMemoria();app.w.mergeCustom();app.w.weekStats();app.w.openRoutine(k);suelta(app);app.w.openEditor(k);suelta(app);},
       min=(app,k)=>app.ev("minutosCon('"+k+"',null,true)"),corta=async(app,t)=>{toca(app,t||"Dejarla en 60 min","#editor");await app.hasta(()=>carta(app)||app.$("#planBody .caveatbox,#planBody .finempty"),5000,"la tarjeta");suelta(app);};
     test("en «Editar rutina» de una larga: la tarjeta dice cuánto dura, qué sale y a qué metas no llega; aplica y deshace, sin red y sin tocar las demás",async app=>{
       const red=[],f0=app.w.fetch;try{for(const k of P.filter(x=>x!=="rest")){await edita(app,k);const antes=rp(),n=app.ev("ROUTINES")[k].name,M=min(app,k),ids=app.ev("puestosFijos('"+k+"').map(x=>x.id)");expect(M>60).toBe(true);
         app.w.fetch=(...a)=>{red.push(String(a[0]));return Promise.reject(new Error("sin red"));};
-        await corta(app);const t=dice(app);expect(t).toContain("Más corta: "+n);expect(t).toContain("Dura"+M+" min");expect(t).toMatch(/Sale: /);expect(t).toMatch(/no llegan? a su meta/);expect(t).toContain("Para siempre. Lo que ya registraste se queda.");expect(t).toContain("Cómo queda");expect(rp()).toEqual(antes);
+        await corta(app);const t=dice(app);expect(t).toContain("Más corta: "+n);expect(t).toContain("Dura"+M+" min");expect(t).toMatch(/Sale: /);expect([k,/no llegan? a su meta/.test(t),t.indexOf(SOBRA)>=0]).toEqual([k,k!=="gym_tiron",k==="gym_tiron"]);expect(t).toContain("Para siempre. Lo que ya registraste se queda.");expect(t).toContain("Cómo queda");expect(rp()).toEqual(antes);
         expect(app.$("#planBody").textContent).toContain("«¿Menos tiempo?»");
         expect(boton(app,"Otra propuesta")).toBe(undefined);toca(app,"Dejarla así");await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");expect(rp()).toEqual(antes);await corta(app);toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");expect(red).toEqual([]);
         const T=app.ev("puestosFijos('"+k+"').filter(x=>!x.w).map(x=>x.id)"),m=min(app,k);expect([k,m<=60&&m>=50,T.length>=6&&T.length<=9]).toEqual([k,true,true]);
@@ -212,16 +212,38 @@
         P.filter(x=>x!=="rest"&&x!==k).forEach(x=>expect((app.leer("rp_rutinas")||{r:{}}).r[x]).toBe(undefined));
         toca(app,"Deshacer");expect(dice(app)).toContain("Deshecho");const q=rp();delete q.ia_cambios;expect(q).toEqual(antes);expect([min(app,k),app.$$("#editor .ex").length]).toEqual([M,ids.length]);app.w.fetch=f0;}
       }finally{app.w.fetch=f0;}});
-    test("con 45 en la misma hoja, y nunca deja en cero un músculo grande que la rutina ya trabajaba si cabe; lo que recorta es la regla de «¿Menos tiempo?»",async app=>{
-      for(const k of ["gym_empuje","gym_tiron","gym_pierna"]){await edita(app,k);const su=app.ev("(async()=>{await entCarga();return crSuma('"+k+"');})()"),A=await su,hoy=app.ev("calculaRecorte('"+k+"',45).quitar");await corta(app);toca(app,"45");const t=dice(app);toca(app,"Aplicar");expect(min(app,k)<=45).toBe(true);
-        const q=app.ev("puestosFijos('"+k+"').map(x=>x.o)"),fuera=app.ev("FABRICA['"+k+"'].list").filter(o=>q.indexOf(o)<0),B=app.ev("crSuma('"+k+"')");expect([k,fuera.filter(o=>hoy.indexOf(o)<0)]).toEqual([k,[]]);
-        const G={gym_empuje:["pecho","triceps","delt_lateral"],gym_tiron:["espalda","biceps"],gym_pierna:["cuadriceps","isquios","gluteo"]}[k];G.forEach(m=>expect([k,m,B[m]>=Math.min(4,A[m]*.5)]).toEqual([k,m,true]));expect(t).toContain("Sale: ");}});
+    test("con 45 en la misma hoja, y nunca deja en cero un músculo grande que la rutina ya trabajaba si cabe",async app=>{
+      for(const k of ["gym_empuje","gym_tiron","gym_pierna"]){await edita(app,k);const A=await app.ev("(async()=>{await entCarga();return crSuma('"+k+"');})()");await corta(app);toca(app,"45");const t=dice(app);toca(app,"Aplicar");expect(min(app,k)<=45).toBe(true);
+        const B=app.ev("crSuma('"+k+"')");
+        const G={gym_empuje:["pecho","triceps"],gym_tiron:["espalda","biceps"],gym_pierna:["cuadriceps","isquios","gluteo"]}[k];G.forEach(m=>expect([k,m,B[m]>=Math.min(4,A[m]*.5)]).toEqual([k,m,true]));expect(t).toContain("Sale: ");
+        /* lo que manda es la semana: a 45, ninguno de los que la semana trabaja se queda en menos de la mitad de su meta */
+        const S=app.ev("Object.keys(muscGoal()).filter(m=>AR_PESO[m]>.2).map(m=>[m,plannedSets(m)>=muscGoal()[m]/2])");expect([k].concat(S)).toEqual([k].concat(S.map(x=>[x[0],true])));}});
+    /* quitaba las laterales y la contractora, que no llegaban a su meta, y dejaba cuatro curls con el biceps en 17 de 12 */
+    const SEM="Object.fromEntries(Object.keys(muscGoal()).map(m=>[m,[plannedSets(m),muscGoal()[m]]]))",
+      /* [ejercicio, series, musculo, basico] de los que no calientan */
+      LOS=k=>"puestosFijos('"+k+"').filter(x=>!x.w).map(x=>[x.id,dose('"+k+"',x.id,true).sets,musculoDe(x.id),esGrande(x.id)])";
+    test("sale lo que a la semana le sobra y no lo que le falta: ninguna meta cumplida se pierde, ni acortando las tres, y la tarjeta dice lo que pierde cada músculo",async app=>{
+      for(const d of ["dueno","dosAnos"])for(const todas of [false,true]){const ks=["gym_empuje","gym_tiron","gym_pierna"];
+        for(const k of ks){if(!todas||k===ks[0])await edita(app,k,F[d]());else{app.w.closePlan();await app.hasta(()=>!app.$("#planov").classList.contains("show"),3000,"la hoja cerrada");app.w.openEditor(k);suelta(app);}
+          const A=app.ev(SEM),L=app.ev(LOS(k)),es=[d,todas,k];await corta(app);const t=dice(app);toca(app,"Aplicar");expect(dice(app)).toContain("Hecho");
+          const B=app.ev(SEM),Q=Object.fromEntries(app.ev(LOS(k)).map(x=>[x[0],x[1]]));expect([es,min(app,k)<=60]).toEqual([es,true]);
+          Object.keys(A).forEach(m=>{const [a,g]=A[m],b=B[m][0];expect([es,m,a>=g&&b<g]).toEqual([es,m,false]);
+            if(b<a&&b<g){const q=app.ev("crMus('"+m+"')+' de '+fmtC("+a+")+' a '+fmtC("+b+")+' (meta "+g+")'");expect([es,t.indexOf(q)>=0?q:t]).toEqual([es,q]);}});
+          /* un basico no pierde nada mientras a un suelto de su musculo le quede que perder */
+          L.filter(x=>x[3]&&(Q[x[0]]||0)<x[1]).forEach(x=>L.filter(y=>!y[3]&&y[2]===x[2]).forEach(y=>expect([es,x[0],y[0],(Q[y[0]]||0)<=(Q[x[0]]?2:0)]).toEqual([es,x[0],y[0],true])));
+          if(!todas&&k==="gym_tiron"){expect([es,Q.elevaciones_laterales,!!Q.pec_deck]).toEqual([es,3,true]);expect(B.biceps[0]<=13&&B.biceps[0]>=12).toBe(true);expect(B.delt_lateral[0]).toBe(A.delt_lateral[0]);}
+          if(!todas&&k==="gym_pierna")expect([es,Q.elevaciones_laterales,B.delt_lateral[0]]).toEqual([es,2,A.delt_lateral[0]]);}}});
+    test("si no cabe sin bajar de una meta que se cumplía, la tarjeta lo dice; y si solo sale lo que sobra, también",async app=>{
+      const k="gym_pierna";await edita(app,k,F.dueno());const A=app.ev(SEM);await corta(app);toca(app,"45");const t=dice(app);toca(app,"Aplicar");const B=app.ev(SEM),de=Object.keys(A).filter(m=>A[m][0]>=A[m][1]&&B[m][0]<B[m][1]);
+      expect(de.length>0).toBe(true);expect(t).toMatch(/Dejan? de llegar a su meta, porque sin eso no cabe: /);de.forEach(m=>expect(t.split("sin eso no cabe: ")[1].split(").")[0]).toContain(app.ev("crMus('"+m+"')")));
+      const q="gym_tiron";await edita(app,q,F.dosAnos());const a=app.ev(SEM);await corta(app);const z=dice(app);toca(app,"Aplicar");const b=app.ev(SEM);
+      expect([min(app,q)<=60,Object.keys(a).filter(x=>b[x][0]<a[x][0]&&b[x][0]<b[x][1])]).toEqual([true,[]]);expect(z).toContain(SOBRA);expect(z).not.toMatch(/no llegan? a su meta/);app.reiniciarMemoria();});
     test("solo se ofrece si pasa de 60 min y es de fuerza; a medias hoy no se acorta, y lo dice; una tuya también, y lo de solo hoy no cuenta",async app=>{
       await edita(app,"postura_movilidad");expect(boton(app,"Dejarla en","#editor")).toBe(undefined);
       const k="gym_empuje",id=app.ev("puestosFijos('gym_empuje').filter(x=>!x.w)[0].id"),s={v:1,key:k,date:F.fecha(0),startedAt:Date.now()-6e5,lastAt:Date.now(),stepi:6,src:"guided",log:{[id]:[{w:30,reps:8,t:Date.now()}]}};
       await edita(app,k,masa({rp_plan:P,rp_session:s}));const antes=rp();await corta(app);expect(app.$("#planBody").textContent).toContain("a medias");expect(carta(app)).toBe(null);expect(rp()).toEqual(antes);
       /* recortada solo por hoy a 30: la de siempre sigue larga y se ofrece igual, sobre la entera */
-      await edita(app,k);const M=min(app,k),entera=app.ev("JSON.stringify(calculaRecorte('gym_empuje',60,true))");expect(app.w.ponRecorte(k,30)).toBe(true);app.w.pintaEditor();expect(min(app,k)).toBe(M);expect(app.ev("JSON.stringify(calculaRecorte('gym_empuje',60,true))")).toBe(entera);expect(!!boton(app,"Dejarla en 60 min","#editor")).toBe(true);
+      await edita(app,k);const M=min(app,k),entera=app.ev("JSON.stringify(arRecorta('gym_empuje',60))");expect(app.w.ponRecorte(k,30)).toBe(true);app.w.pintaEditor();expect(min(app,k)).toBe(M);expect(app.ev("JSON.stringify(arRecorta('gym_empuje',60))")).toBe(entera);expect(!!boton(app,"Dejarla en 60 min","#editor")).toBe(true);
       const l=["hack_squat","prensa_inclinada","press_banca_db","fondos_paralelas","jalon_pecho","remo_maquina","press_hombro_db","elevaciones_laterales","curl_barra","curl_predicador","extension_triceps_polea","curl_femoral_sentado","elevacion_pantorrilla"];
       app.sembrar(masa());app.reiniciarMemoria();app.w.mergeCustom();const m=app.w.guardaRutina({name:"Todo",group:"Gimnasio",list:l,ordena:true});await edita(app,m,masa({rp_rutinas:app.leer("rp_rutinas")}));expect(min(app,m)>75).toBe(true);await corta(app);expect(dice(app)).toContain("Más corta: Todo");toca(app,"Aplicar");
       expect(min(app,m)<=60).toBe(true);expect(app.ev("puestosFijos('"+m+"')").length>=6).toBe(true);app.reiniciarMemoria();});

@@ -3452,11 +3452,11 @@ function esCalor(k,x){const r=ROUTINES[k];return !x.added&&((r.warm||[]).indexOf
    otra cosa. En casa el calentamiento no pierde ningun movimiento, que alli son
    parte del trabajo; por salud, en el gimnasio, solo entre 5 y 6, por no perder un
    musculo. En los dos la caminadora baja solo si quedan 5 min. Las series de
-   aproximacion no se quitan: son lo que de verdad prepara el primero.
-   siempre: sobre la rutina de siempre, sin mirar lo de hoy (HU-120) */
-function calculaRecorte(k,n,siempre){const r=ROUTINES[k],b=routineBuckets(k,siempre?SIEMPRE:undefined,undefined,null),log=siempre?{}:sessLog(k),ck=siempre?{}:checksFor(k),suave=r.group!=="Gimnasio"||goalPref()==="salud",
+   aproximacion no se quitan: son lo que de verdad prepara el primero. Este es el de
+   hoy; el de para siempre mira la semana entera (arRecorta, en entrenador.js) */
+function calculaRecorte(k,n){const r=ROUTINES[k],b=routineBuckets(k,undefined,undefined,null),log=sessLog(k),ck=checksFor(k),suave=r.group!=="Gimnasio"||goalPref()==="salud",
     orden=r.list.concat(extrasOn(k)),pos=x=>x.added?orden.lastIndexOf(x.o):orden.indexOf(x.o),ord=(a,c)=>pos(a)-pos(c),
-    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map((x,i)=>{const o=huecoDe(x),d=siempre?dose(k,x.id,true):doseHoy(k,x.id,null,null);return {i:i,id:x.id,o:o,added:x.added,d:d,s:d.sets,h:d.holdSec,
+    l=b.cal.concat(b.ent,b.se,b.fin).filter(x=>!x.hecho).map((x,i)=>{const o=huecoDe(x),d=doseHoy(k,x.id,null,null);return {i:i,id:x.id,o:o,added:x.added,d:d,s:d.sets,h:d.holdSec,
       n:(log[x.id]||[]).length,visto:!!ck[x.id],cal:esCalor(k,x),sec:!x.added&&(r.secondary||[]).indexOf(x.origin)>=0};}).sort(ord),
     rc={min:n,quitar:[],series:{}},fuera=[],dura=q=>minutosDe(q.sort((a,c)=>a.i-c.i),k),cabe=()=>dura(l.slice())<=n,cal=no=>dura(l.filter(x=>x.cal&&x!==no)),pr=()=>l.filter(x=>!x.cal&&!x.sec),
     libre=x=>!x.n&&!x.visto&&!(r.group==="Casa"&&[x.id,x.o].some(y=>NO_SE_QUITAN.indexOf(y)>=0))&&!l.some(y=>y!==x&&y.o===x.o),
@@ -3481,7 +3481,7 @@ function calculaRecorte(k,n,siempre){const r=ROUTINES[k],b=routineBuckets(k,siem
   if(r.group==="Gimnasio")tibio();
   ultimos((x,i,a)=>a.every(y=>rebote(y)<=rebote(x)));
   if(!cabe())return null;
-  const van=fuera.filter(x=>!x.cal&&(siempre||!x.sec)).reverse();
+  const van=fuera.filter(x=>!x.cal&&!x.sec).reverse();
   van.forEach(x=>{if(!repite(x))vuelve(x);});sube();
   van.forEach(x=>{if(l.indexOf(x)<0)vuelve(x);});sube();
   rc.quitar=fuera.filter(x=>l.indexOf(x)<0).map(x=>x.o);return rc;}
@@ -3741,8 +3741,8 @@ function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.fi
     <div class="edpie">${l.length&&propuestaOrden(k)?`<button type="button" class="minibtn" onclick="verOrden('${k}')">${ic("list","xs")} Orden recomendado</button>`:""}
     ${esDeFuerza(r.group)&&minutosCon(k,null,true)>CORTAS[0]?`<button type="button" class="minibtn" onclick="openCorta('${k}')">${ic("clock","xs")} Dejarla en ${CORTAS[0]} min</button>`:""}
     ${r.propia&&l.length?`<button type="button" class="minibtn danger" onclick="edBorra()">Borrar esta rutina</button>`:cambioDeOrigen(k)?`<button type="button" class="minibtn" onclick="edOriginal()">${ic("refresh","xs")} Volver a la original</button>`:""}</div></div>`;}
-/* HU-120: las de la app duran unos 75 min y habia que recortarlas cada dia. Aqui, una vez y para siempre, con la regla de «¿Menos
-   tiempo?» (calculaRecorte) y la tarjeta de las propuestas, que dice lo que sale y a que metas no llega (arCorta) */
+/* HU-120: las de la app duran unos 75 min y habia que recortarlas cada dia. Aqui, una vez y para siempre: sale antes lo que le
+   sobra a la semana (arRecorta), y la tarjeta de las propuestas dice lo que sale y a que metas no llega (arCorta) */
 const CORTAS=[60,45];
 function openCorta(k){pushHist({ov:"plan"});$("planTitle").textContent="Más corta";const s=loadSess(),med=s&&s.key===k&&sessStats(k,s.date).exDone;
   $("planBody").innerHTML=med?`<div class="finempty">Tienes ${esc(ROUTINES[k].name)} a medias: termínala o descártala antes de acortarla.</div>
