@@ -905,7 +905,7 @@ function abreHoja(id){clearTimeout(toastT);toastCierra();$("toast").classList.re
   const e=window.event,b=e&&e.type==="click"&&e.target.closest&&e.target.closest("button,a,summary,[tabindex]");
   /* lo que se abre desde «Más» la sustituye (pushHist): al cerrarlo se vuelve a su boton */
   hojasAb=hojasAb.filter(x=>x.id!==id).concat({id:id,de:b&&b.closest("#masov")?$("masBtn"):b||document.activeElement});
-  c.add("sale");h.offsetWidth;c.replace("sale","show");fondoHojas();enfocaTitulo(h);hojaT=performance.now();}
+  c.add("sale");h.offsetWidth;h.querySelectorAll(".ovcard,.planbody").forEach(x=>{x.scrollTop=0;});c.replace("sale","show");fondoHojas();enfocaTitulo(h);hojaT=performance.now();}
 /* ---- HU-59: el foco ----
    hojasAb: las hojas abiertas, en orden, y el control que abrio cada una. Solo
    se alcanza la de encima; lo demas queda inerte, que es lo que promete su
