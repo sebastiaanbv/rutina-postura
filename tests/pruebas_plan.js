@@ -969,6 +969,21 @@
         /* quien los tiene todos por delante no lo lee */
         base();app.w.ponerSemana();soloEstos(app,0,2,4,6);expect(app.texto("#semQue")).not.toContain("no se debe");expect(antesD).toContain(GE);});
       app.reiniciarMemoria();});
+    /* HU-121: los dos eran null en rp_semana, y al pasar el dia el riel enseñaba la rutina que se habia quitado */
+    test("un día que el entrenador deja en «nada» solo esa vez sigue vacío cuando pasa; no es el que se puso cuando ya había pasado",async app=>{
+      const lun=dia(12),VIE=dia(16),dice=i=>app.$$(".week .day")[i].getAttribute("aria-label"),linea=t=>app.w.entVerSemana().split("\n").find(l=>l.indexOf(t+" ")===0);let S,H;
+      await en(app,15,async()=>{pon(app,D(P,junta(antes(lun,1),[12,14].map((n,i)=>ses(GYM[i],n)))));await app.w.entCarga();const c={tipo:"dias_sueltos",dias:[{dia:VIE,toca:"nada"}]};
+        expect(app.ev("ENT_TIPOS").dias_sueltos.v(c).l).toEqual([["Mañana",app.ev("ROUTINES")[GP].name,"Sin asignar"]]);expect(app.ev("ENT_TIPOS").dias_sueltos.h(c)).toBe(true);
+        abre(app);expect([dice(4),linea("viernes"),w(app).slice(0,2)]).toEqual(["Viernes: sin asignar. Cambiar","viernes "+VIE+": nada, solo esta vez; por venir",[2,2]]);
+        expect(app.ev("ENT_TIPOS").dias_sueltos.v(c).e).toBe("ya está así");S=app.leer("rp_semana");H=app.leer("rp_history");});
+      await en(app,17,async()=>{pon(app,D(P,H,{rp_semana:S}));await app.w.entCarga();abre(app);
+        expect([dice(4),linea("viernes"),w(app).slice(0,2)]).toEqual(["Viernes: sin asignar. Cambiar","viernes "+VIE+": nada, solo esta vez; nada",[2,2]]);
+        /* a la vez, el que se pone hoy para el martes, que ya paso, se ve y no se debe */
+        app.w.openPlan(1);app.w.setPlan(GT);abre(app);expect([dice(1),dice(4),w(app).slice(0,2)]).toEqual(["Martes: "+app.w.planShort(GT)+". Cambiar","Viernes: sin asignar. Cambiar",[2,2]]);
+        expect(linea("martes")).toBe("martes "+dia(13)+": "+GT+", nuevo, esta semana no se debe; nada");
+        /* una copia de la v58 trae null en los dos: entra entera y se lee como entonces */
+        pon(app,D(P,H,{rp_semana:{[VIE]:null}}));expect(app.leer("rp_semana")).toEqual({[VIE]:null});abre(app);expect([dice(4),w(app).slice(0,2)]).toEqual(["Viernes: "+app.w.planShort(GP)+". Cambiar",[2,2]]);});
+      app.reiniciarMemoria();});
     test("marcarlo después de fallar no la salva: un día que ya pasó no se toca ni a mano ni con el entrenador",async app=>{
       await app.w.entCarga();const suelta=l=>app.ev("ENT_TIPOS").dias_sueltos.v({tipo:"dias_sueltos",dias:l.map(n=>({dia:dia(n),toca:"descanso"}))});
       await en(app,16,async()=>{pon(app,D(P,antes(dia(12),2)));expect(suelta([14,16]).e).toContain("ya pasó");expect(app.ev("sePasa")(dia(14))).toBe(false);

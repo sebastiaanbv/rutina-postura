@@ -4850,10 +4850,11 @@ const hayNext=()=>loadPlan().concat(Object.values(loadSemana())).some(esNext);
 function guardaSemana(s){const l=lunDe(dOffset(27));Object.keys(s).forEach(f=>{if(f<l)delete s[f];});
   if(Object.keys(s).length)return jset("rp_semana",s);
   localStorage.removeItem("rp_semana");return true;}
-/* d: {fecha: lo que toca; undefined, lo de siempre}. Lo elegido solo para hoy deja de mandar
+/* d: {fecha: lo que toca; undefined, lo de siempre}. Un dia sin nada se guarda "" y no null, que es la marca de ponPlan: al pasar,
+   el riel enseñaba la rutina que se le habia quitado (HU-121). Lo elegido solo para hoy deja de mandar
    si se cambia el dia de hoy */
 function ponSemana(d){const s=loadSemana(),p=loadPlan();
-  Object.keys(d).forEach(f=>{if(d[f]===undefined||(d[f]||null)===(p[dowDe(f)]||null))delete s[f];else s[f]=d[f];});
+  Object.keys(d).forEach(f=>{if(d[f]===undefined||(d[f]||null)===(p[dowDe(f)]||null))delete s[f];else s[f]=d[f]||"";});
   if(!guardaSemana(s))return false;
   if(today() in d)localStorage.removeItem("rp_hoy");
   return true;}
@@ -4866,8 +4867,8 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
 /* v58: los dias de esta semana que ya pasaron y con el plan p serian de fuerza sin haberlo sido: no se deben.
    Con lunes, miercoles y viernes hechos, sumar el jueves un domingo dejaba «3 de 4» y la racha en cero. Si a la
    vez se quita otro que ya paso, uno ocupa su sitio: pasar el que se fallo a otro dia no lo borra. La semana
-   que era toda de descanso lo sigue siendo (ponPlan), y la del primer plan la lleva metaViva. Se guardan como null y no
-   como "rest": en el riel se lee lo que se puso (planVe); «Descanso» parecia que no se habia guardado. Con el plan vaciado
+   que era toda de descanso lo sigue siendo (ponPlan), y la del primer plan la lleva metaViva. Se guardan como null, que solo
+   lo pone ponPlan, y no como "rest": en el riel se lee lo que se puso (planVe); «Descanso» parecia que no se habia guardado. Con el plan vaciado
    esta semana ya no se sabe cual era: se deben todos (HU-110) */
 function vaciado(l){const h=prefGet("planHasta","");return FECHA.test(h)&&lunDe(h)===l;}
 function yaNoSeDeben(p){const a=loadPlan(),s=loadSemana(),n=today(),l=lunDe(n),va=(q,f)=>esFuerza(planCrudo(f,s,q)),de=planDesde(),
