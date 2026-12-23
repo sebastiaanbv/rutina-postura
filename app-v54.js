@@ -2850,7 +2850,7 @@ let cambioSiempre=false;
 /* de la biblioteca, los que hacen lo mismo que id y se pueden hacer ahi: el programa trae
    uno o dos por puesto, y con la maquina ocupada no da para elegir. Delante, los del mismo
    musculo principal en otra estacion (en el gimnasio, los que lo llevan antes que los del
-   suelo), y al final los dificiles; de cada aparato, dos como mucho. Un salto no releva a una prensa, ni una barra a un calentamiento; y en movilidad
+   suelo), y al final los dificiles y, detras de todos, el que acabaria el agarre; de cada aparato, dos como mucho. Un salto no releva a una prensa, ni una barra a un calentamiento; y en movilidad
    o abdomen el patron no basta para decir que hacen lo mismo. En Casa, solo lo facil y sin
    nada raro. Vacio hasta que llegue biblioteca.js */
 const APARATO=/^(maquina|polea|barra|mancuerna)$/,RELEVA=/^(empuje|traccion|aisla|rodilla|cadera|zancada|aductores|gemelo|cardio)/,EXPLOSIVO=/burpee|salto|impulso|balanceo/;
@@ -2859,7 +2859,7 @@ function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLl
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?5:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(b.dif||1)/4;
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}

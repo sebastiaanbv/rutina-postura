@@ -559,6 +559,13 @@
       expect([[P,"extension_cuadriceps"],[P,"maquina_gluteo"],[A,"sentadilla_silla"]].map(([k,o])=>app.w.candidatosCambio(k,o).filter(x=>x===BU||x===ZA||x==="zancada_estatica"))).toEqual([[],[],[]]);
       /* en «Alternativas», en el mismo orden */
       app.w.openRoutine(P);app.w.openEditor(P,PI);app.w.openAlt(PI);expect(app.$$("#altList .planopt").map(claveDe).slice(0,4)).toEqual([SM,BU,ZA,CO]);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    test("la copa con talones elevados se sujeta con las manos, como la otra: va detrás de todo lo que no limita el agarre, y ya creada también",async app=>{
+      siembra(app,{});await app.w.bibCarga();const CT="heel-elevated-goblet-squat";
+      for(const o of [PI,HK]){const l=app.w.parecidosBib(P,o);expect([o,l.map(b=>b.s).indexOf(CT),l.length]).toEqual([o,l.length-1,6]);expect(l.filter(b=>app.ev("limitaAgarre")(b,o)).map(b=>b.s)).toEqual([CT]);}
+      let h=await hoja(app,P,PI);const i=x=>h.t.indexOf(x);expect(h.t.slice(-2)).toEqual([CT,CO]);expect(["belt-squat","landmine-squat","single-leg-box-squat","squat"].filter(x=>i(x)<0||i(x)>i(CT))).toEqual([]);
+      toca(app,app.$('#swapBody [data-bib="'+CT+'"]'));await sinHojas(app);await app.espera(60);const [id]=Object.keys(app.leer("rp_custom"));app.w.jset("rp_session",null);app.w.mergeCustom();
+      const c=app.w.candidatosCambio(P,PI);expect([SM,BU,ZA].filter(x=>c.indexOf(x)<0||c.indexOf(x)>c.indexOf(id))).toEqual([]);h=await hoja(app,P,PI);expect(h.v.slice(0,4)).toEqual([PI,SM,BU,ZA]);expect(i(id)>i("belt-squat")).toBe(true);
+      await cierraC(app);app.reiniciarMemoria();});
     test("con molestia en lo que cargan no salen ni la búlgara ni la zancada; con una molestia de brazo, sí",async app=>{
       for(const [duele,salen] of [[HK,false],[PI,false],["extension_cuadriceps",false],[BU,false],["maquina_gluteo",false],["curl_barra",true]])for(const o of [PI,HK]){
         siembra(app,{rp_pain:{[duele]:[AYER]}});const c=app.w.candidatosCambio(P,o);expect([duele,o,c.includes(BU),c.includes(ZA),c.includes(SM)]).toEqual([duele,o,salen,salen,true]);}

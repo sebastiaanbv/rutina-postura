@@ -940,7 +940,8 @@ mancuernas, la barra fija, las paralelas, el rack, la Smith y las demás de la t
 siempre y no salían por dos motivos: cuentan por lado, y su gesto tiene otro nombre en la tabla de patrones.
 
 - **El orden**: la Smith (otra estación, el mismo gesto), la búlgara, la zancada con mancuernas y la sentadilla con cinturón
-  de la biblioteca; la copa, detrás. A una pierna el agarre no manda: con la mitad del peso la pierna ya trabaja lo suyo. En el
+  de la biblioteca; la copa, detrás, también la de talones elevados, que salía por delante de la sentadilla con barra y de las
+  de a una pierna. A una pierna el agarre no manda: con la mitad del peso la pierna ya trabaja lo suyo. En el
   hack squat, que trae la Smith de fábrica, la zancada queda en «Otros parecidos».
 - **Lo que ya es de la rutina va antes que lo ajeno.** Un opcional que vale por el puesto sale con los suyos y lo dice
   («Opcional de esta rutina»): la búlgara aquí, el curl concentrado en los curls y el press francés en los tríceps. Mientras
