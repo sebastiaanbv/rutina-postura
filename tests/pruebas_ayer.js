@@ -161,6 +161,32 @@
         const x=app.w.histIndex()[D];expect([x.length,x[0].key,app.w.quedaMedia(x[0]),txt(app.$("#calDay")).indexOf("Tocaba")]).toEqual([1,k,false,-1]);
         expect(txt(app.$("#toast"))).toContain("Series guardadas");oye(app);app.$("#toast .tact").click();await app.espera(30);expect(foto()).toBe(a);expect(!!boton(app,"#calDay","Lo hice")).toBe(true);}
       app.reiniciarMemoria();});
+    /* HU-137: con lo de la ultima vez, un dia de descarga salia con las series y los kilos de siempre */
+    test("si ese día era de descarga, propone lo que pedía: la mitad de series y un 10 % menos, aunque hoy ya no lo sea; y al revés",async app=>{
+      const Zn="Europe/Madrid",filas=app=>Object.fromEntries(app.$$("#manoL details.mano").map(e=>[e.dataset.id,[...e.querySelectorAll(".sefrow")].map(f=>[...f.querySelectorAll("input")].map(x=>x.value))])),
+        des=(a,b)=>({rp_deload:{from:F.fecha(a),to:F.fecha(b),hist:[]}});
+      await app.w.entCarga();
+      for(const [k,de] of [[E,F.dueno],[P,F.dueno],[A,F.madre]]){
+        /* lo que la app pedia ese dia, con lo que habia hasta la vispera */
+        const antes=falta(app,k,de);Object.keys(antes.rp_logs).forEach(id=>{antes.rp_logs[id]=antes.rp_logs[id].filter(r=>r.date<D);});siembra(app,Object.assign(antes,des(N+2,N-2)));const pide={};
+        await app.enZona(Zn,()=>{app.w.effList(k).forEach(id=>{const t=app.w.todayTarget(k,id),n=app.w.doseHoy(k,id).sets;if(t&&!t.nuevo)pide[id]=[n,t.w,t.a==null?null:t.a,t.reps,!!t.descarga];});},D+"T11:00:00Z");
+        siembra(app,Object.assign(falta(app,k,de),des(N+2,N-2)));abre(app);await loHice(app);const v=filas(app),ids=Object.keys(v).filter(id=>pide[id]);
+        expect([k,ids.length>3]).toEqual([k,true]);expect(ids.some(id=>pide[id][4])).toBe(true);
+        for(const id of ids){const [ser,w,a,reps]=pide[id];expect([k,id,v[id].length]).toEqual([k,id,ser]);
+          v[id].forEach(f=>expect([k,id,f[f.length-1],f.length>1?f[0]:null]).toEqual([k,id,String(reps),f.length>1?a!=null?app.w.fmtC(a):app.w.fmtC(w):null]));}
+        expect(txt(app.$("#manoL .hint"))).toContain("Era semana de descarga");
+        /* con sus cifras: el press, en gimnasio */
+        if(k===E){const l=app.w.marcasDe(app.leer("rp_logs")[PB]).filter(r=>r.date<D).pop(),x=v[PB];expect(x).toHaveLength(Math.ceil(app.w.dose(E,PB,true).sets/2));expect(app.w.numDe(x[0][0])<l.sets[0].w).toBe(true);}
+        await cierra(app);
+        /* sin descarga ese dia, aunque hoy si lo sea: lo de siempre */
+        siembra(app,falta(app,k,de));abre(app);await loHice(app);const s0=filas(app);await cierra(app);
+        siembra(app,Object.assign(falta(app,k,de),des(1,-5)));abre(app);await loHice(app);expect([k,filas(app)]).toEqual([k,s0]);expect(txt(app.$("#manoL .hint"))).not.toContain("descarga");await cierra(app);}
+      /* la primera vez de todo: la mitad, y sin inventar kilos */
+      const d=falta(app,E);d.rp_logs={};siembra(app,Object.assign(d,des(N+2,N-2)));abre(app);await loHice(app);const v=filas(app);
+      Object.keys(v).forEach(id=>expect([id,v[id].length]).toEqual([id,Math.ceil(app.w.dose(E,id,true).sets/2)]));expect(v[PB][0][0]).toBe("");await cierra(app);
+      /* y con hoy en descarga y aquel dia no, las enteras */
+      const o=falta(app,E);o.rp_logs={};siembra(app,Object.assign(o,des(1,-5)));abre(app);await loHice(app);const q=filas(app);Object.keys(q).forEach(id=>expect([id,q[id].length]).toEqual([id,app.w.dose(E,id,true).sets]));
+      await cierra(app);app.reiniciarMemoria();});
     test("la de postura no lleva series: queda registrada de un toque, y se deshace",async app=>{
       siembra(app,falta(app,MV));abre(app);const a=foto();toca(app,boton(app,"#calDay","Lo hice"));await app.espera(40);
       expect([hoja(app),app.activa(),app.w.histIndex()[D].map(x=>x.key)]).toEqual([false,"history",[MV]]);expect(txt(app.$("#toast"))).toContain("Registrada");

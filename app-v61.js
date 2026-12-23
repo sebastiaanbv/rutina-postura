@@ -1850,7 +1850,8 @@ function descargas(){const d=jget("rp_deload",{});
   return [d].concat(Array.isArray(d.hist)?d.hist:[]).filter(x=>x&&FECHA.test(x.from)&&FECHA.test(x.to));}
 function enDescarga(f,l){return (l||descargas()).some(x=>f>=x.from&&f<=x.to);}
 /* solo la fuerza: en postura y cuello lo que importa es la frecuencia */
-function descargaHoy(k){return GYMKEYS.indexOf(k)>=0&&enDescarga(today());}
+function descargaHoy(k){return descargaEl(k,today());}
+function descargaEl(k,f){return GYMKEYS.indexOf(k)>=0&&enDescarga(f);}
 /* un registro hecho en descarga: por su fecha y por su rutina. El mismo ejercicio
    en cuello o postura va esa semana a dosis normal y cuenta como siempre. Los de
    antes de v36 no traen k: por la fecha */
@@ -7294,6 +7295,12 @@ function puedeMas(x,D,rows){return D<today()&&rows.length>0&&(loadLogs()[rows[0]
 /* la ultima vez antes de ese dia, mejor en esa rutina (como ultimaDe); si no la hay, la primera de despues */
 function vezHasta(k,id,D){const l=marcasDe(loadLogs()[id]),a=l.filter(r=>r.date<=D),b=a.length?a:l.slice(0,1);
   return b.filter(r=>r.k===k).pop()||b.pop()||null;}
+/* HU-137: lo que pedia la app el dia D, {id: sus series}, para un dia de descarga: con lo de la ultima vez salian las series y los
+   kilos de siempre. Se le prestan la fecha y lo de antes (como en entRecords), y sale lo mismo que en la pantalla de aquel dia */
+function pediaEl(k,ids,D){const T=today,G=loadLogs,L=G(),antes={},o={};Object.keys(L).forEach(id=>{antes[id]=L[id].filter(r=>r.date<D);});
+  try{today=()=>D;loadLogs=()=>antes;ids.forEach(id=>{const t=todayTarget(k,id),n=doseHoy(k,id).sets||1;if(t&&!t.nuevo)o[id]=Array.from({length:n},()=>({w:t.w,a:t.a,reps:t.reps}));});}
+  finally{today=T;loadLogs=G;}
+  return o;}
 /* nuevo (HU-133): de «Lo hice»; ese dia no hay nada de k, y no lo habra hasta guardar */
 async function manoAbre(k,mid,iso,nuevo){const D=calSel,x=nuevo?{}:(histIndex()[D]||[]).find(e=>e.key===k&&(iso?!e.manual&&e.iso===iso:e.manual&&(Number(e.mid)||0)===mid)),b=$("planBody");if(!x)return;
   pushHist({ov:"plan"});$("planTitle").textContent=ROUTINES[k].name+" · "+dmLabel(D);b.innerHTML=`<div class="hint" role="status">Abriendo…</div>`;abreHoja("planov");
@@ -7304,17 +7311,18 @@ async function manoAbre(k,mid,iso,nuevo){const D=calSel,x=nuevo?{}:(histIndex()[
      dia no se ofrece otra vez con el original */
   const ya={},suplido=iso?idsConOriginal(x):[];if(iso)dayRows(D,k,Date.parse(iso)).forEach(r=>{ya[r.id]=r.sets;});
   const g=routineBuckets(k,D),pr=g.ent.concat(g.se,g.fin).filter(f=>!f.calienta).map(f=>f.id),L=loadLogs(),ids=effList(k,D).filter(id=>pr.indexOf(id)>=0&&(ya[id]||suplido.indexOf(id)<0)),
+    des=descargaEl(k,D),pide=des?pediaEl(k,ids,D):{},
     filas=ids.concat(Object.keys(ya).filter(id=>EX[id]&&ids.indexOf(id)<0&&ya[id].length)).map(id=>{const y=ya[id];
     if(!iaRegistrable(id)){const si=!iso&&(L[id]||[]).length>0;return `<label class="ck mano" data-id="${id}" data-on="${si?1:0}"${y?' data-ya="1"':""}><input type="checkbox"${si||y?" checked":""}${y?" disabled":""} onchange="this.parentNode.dataset.on=this.checked?1:0;manoPinta()"><span>${esc(EX[id].name)}</span></label>`;}
-    const m=iaMedida(id),r=vezHasta(k,id,D),d=dose(k,id),col=m==="peso"?"kg":m==="ayuda"?"ayuda":"",
-      ss=y&&y.length?[]:r?r.sets.slice(0,20):Array.from({length:d.sets},()=>({w:null,reps:parseInt(d.reps,10)||""})),si=r&&!iso?1:0,
+    const m=iaMedida(id),r=vezHasta(k,id,D),d=dose(k,id,true),n=des?Math.ceil(d.sets/2):d.sets,col=m==="peso"?"kg":m==="ayuda"?"ayuda":"",
+      ss=y&&y.length?[]:pide[id]||(r?r.sets.slice(0,des?n:20):0)||Array.from({length:n},()=>({w:null,reps:parseInt(d.reps,10)||""})),si=r&&!iso?1:0,
       /* como esta mientras no se le añada nada */
       esta=!iso?"":y?y.length?"Ya tiene "+y.length+" "+plural(y.length,"serie","series")+": "+entSerT(id,y):"Hecho, sin series. Toca para ponerlas":"Sin apuntar. Toca para añadirlo";
     return `<details class="mano" data-id="${id}" data-on="${si}" data-r="${si}"${iso?` data-esta="${esc(esta)}"`:""}${y?` data-ya="${y.length}"`:""} ontoggle="manoToca(this)"><summary><span><b>${esc(EX[id].name)}</b><span class="optsub"></span></span></summary>
       <div class="cxf" role="group" aria-label="${esc(EX[id].name)}" data-w="${col?1:0}">${(y||[]).map((s,i)=>`<div class="serya" data-w="${conAyuda(id)?s.a==null?"":s.a:s.w||0}" data-reps="${s.reps||0}"><b>${i+1}</b> ${junta(fmtSet(s,id))}</div>`).join("")}${ss.map((s,i)=>filaSerie(i+1,col,m==="ayuda"?ayudaDe(s):s.w,"reps",s.reps,"manoQuita(this)")).join("")}
       <div class="bwrow"><button type="button" class="minibtn" onclick="manoMas(this)">Añadir serie</button><button type="button" class="minibtn" onclick="manoNo(this)">${iso?"Dejarlo como estaba":"No lo hice"}</button></div></div></details>`;});
   aMano={k:k,D:D,mid:mid,iso:iso||"",parte:x.completa===false,nuevo:!!nuevo};
-  b.innerHTML=`<div class="cxf" id="manoL" oninput="manoPinta()"><div class="hint">${iso?"Lo que ya tiene no cambia. Toca un ejercicio para añadirle series, o uno que se te olvidó apuntar.":filas.some(h=>h.indexOf('data-on="1"')>0)?"Con lo de la última vez ya puesto. Toca un ejercicio para corregirlo o decir que no lo hiciste.":"Toca los que hiciste y pon sus series."}</div>${filas.join("")}
+  b.innerHTML=`<div class="cxf" id="manoL" oninput="manoPinta()"><div class="hint">${iso?"Lo que ya tiene no cambia. Toca un ejercicio para añadirle series, o uno que se te olvidó apuntar.":filas.some(h=>h.indexOf('data-on="1"')>0)?(des?"Era semana de descarga: la mitad de series y un 10 % menos, ya puesto.":"Con lo de la última vez ya puesto.")+" Toca un ejercicio para corregirlo o decir que no lo hiciste.":"Toca los que hiciste y pon sus series."}</div>${filas.join("")}
     ${iaDisponible()&&!iso?`<button type="button" class="minibtn" onclick="manoCuenta('${k}')">Mejor se lo cuento al entrenador</button>`:""}
     <div class="ordpie"><div class="acterr" id="manoErr" role="alert"></div><button type="button" class="btn" id="manoGo" onclick="manoGuarda()"></button></div></div>`;
   manoPinta();}
