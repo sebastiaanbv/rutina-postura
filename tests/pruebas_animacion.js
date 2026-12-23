@@ -256,4 +256,55 @@ Estiramiento de glúteo sentado|-; Rotación de cadera de pie|-; Pararse en punt
     test("no encontrarla no es decir que no: sin figura no queda apuntado nada",async app=>{
       vacia(app);await form(app);escribe(app,"cx_name","Sentadilla péndulo");const c=await guarda(app);expect(["fig","par","sinFig"].filter(k=>k in c)).toEqual([]);vacia(app);});
   });
+
+  /* con el entrenador, y el mismo cliente falso que pruebas_crear.js */
+  const suelta=app=>app.ev("sordoT=-Infinity;hojaT=-Infinity;typeof entToque==='undefined'||(entToque=-Infinity)"),
+    DEF={biblioteca:null,musculo:null,ayudan:null,aparato:null,funcion:null,medida:"reps",lleva_peso:true,pasos:["Colócate firme.","Tira y baja despacio."],series:null,reps:null,segundos:null,descanso_s:null,rutina:K,como:null,con:null},
+    uno=(n,m,a,f,o)=>Object.assign({tipo:"crear_ejercicio",nombre:n},DEF,{musculo:m,aparato:a,funcion:f},o),ult=app=>app.$$("#entLog .entcard").pop(),dib=app=>txt(ult(app).querySelector(".crdib span")),
+    bot=(app,t)=>[...ult(app).querySelectorAll("button")].find(b=>txt(b)===t),bots=app=>[...ult(app).querySelectorAll(".crdib button")].map(txt),toca=(app,t)=>{suelta(app);bot(app,t).click();suelta(app);},
+    otra=async(app,t,q,s)=>{toca(app,t);await app.hasta(()=>app.$("#figq"),3000,"la lista");if(q)escribe(app,"figq",q);suelta(app);app.$('#figList [data-fig="'+s+'"]').click();await cierra(app,"planov");await app.espera(30);suelta(app);},
+    aplica=async app=>{toca(app,"Aplicar");await app.hasta(()=>!bot(app,"Aplicar")||ult(app).querySelector("[role=alert]"),3000,"aplicar");},suyo=(app,n)=>Object.values(app.leer("rp_custom")||{}).find(c=>c.name===n);
+  let serie=0;
+  async function charla(app,D){D=D||F.vacio();D.__crudo={ia_clave:"prueba-0000-no-es-una-clave-abcd"};D.ia_ajustes={consentimiento:{v:3,fecha:"2026-12-01"}};await app.arrancar(D);
+    const f={cola:[],Anthropic:{APIError:class extends Error{}}},crea=async()=>f.cola.shift();f.cliente={messages:{create:crea},beta:{messages:{create:crea}},models:{list:async()=>({data:[]})}};app.w.__iaFalsa=f;
+    suelta(app);app.$(".nav .entrb").click();await app.hasta(()=>app.$("#entTxt"),5000,"la hoja del entrenador");suelta(app);}
+  async function di(app,t,...c){app.w.__iaFalsa.cola=[{content:[{type:"tool_use",id:"tf_"+(++serie),name:"proponer",input:{mensaje:"Listo.",cambios:c}}],stop_reason:"tool_use",usage:{input_tokens:300,output_tokens:400}},{content:[{type:"text",text:"No se puede."}],stop_reason:"end_turn",usage:{input_tokens:1,output_tokens:1}}];
+    const n=app.$$("#entLog .entcard").length;suelta(app);escribe(app,"entTxt",t);app.$("#entGo").click();await app.hasta(()=>!app.ev("entS.fase"),8000,"la respuesta");suelta(app);if(app.$$("#entLog .entcard").length===n)throw new Error("no salió la tarjeta: "+app.texto("#entLog"));}
+
+  escenario("Animación · en la tarjeta del entrenador (HU-124)",F.vacio,()=>{
+    test("un ejercicio creado con la IA trae la suya o la parecida, dicho en la tarjeta, y al aplicar queda puesta",async app=>{
+      await charla(app);
+      for(const [n,m,a,f,d] of [["Press inclinado en Smith","pecho","maquina","empuje_h","Parecida a: Press inclinado con barra"],["Remo en máquina Hammer","espalda","maquina","traccion_h","Parecida a: Remo sentado en máquina"],["Prensa pies altos","gluteo","maquina","rodilla","Parecida a: Prensa inclinada"],
+        ["Press de banca con pausa","pecho","barra","empuje_h","Parecida a: Press de banca con barra"],["Jalón a una mano arrodillado","espalda","polea","traccion_v","Parecida a: Jalón al pecho"]]){
+        await di(app,"agrega "+n,uno(n,m,a,f));expect([n,dib(app),bots(app),!!ult(app).querySelector(".crfig svg,.crfig .fighueco")]).toEqual([n,d,["Cambiar","Quitar"],true]);expect(suyo(app,n)).toBe(undefined);
+        await aplica(app);const c=suyo(app,n);expect([n,"Parecida a: "+(c.par||{}).n,"fig" in c,c.steps]).toEqual([n,d,false,DEF.pasos]);expect(bots(app)).toEqual([]);expect(dib(app)).toBe(d);}
+      app.w.history.back();await cierra(app,"entov");});
+    test("sin ninguna del mismo gesto se dice, y se elige ahí mismo; volver atrás en la lista no cierra al entrenador",async app=>{
+      await charla(app);await di(app,"agrega sentadilla péndulo",uno("Sentadilla péndulo","cuadriceps","maquina","rodilla"));expect([dib(app),bots(app)]).toEqual(["Sin dibujo todavía: enseña los músculos.",["Elegir animación"]]);
+      const antes=app.foto();toca(app,"Elegir animación");await app.hasta(()=>app.$("#figq"),3000,"la lista");expect([app.texto("#planTitle"),val(app,"figq"),app.$("#entov").inert]).toEqual(["Elige la animación","Sentadilla péndulo",true]);
+      app.w.closePlan();await cierra(app,"planov");await app.espera(30);expect([ve(app,"entov"),app.$("#entov").inert,dib(app)]).toEqual([true,false,"Sin dibujo todavía: enseña los músculos."]);
+      await otra(app,"Elegir animación","hack","hack-squat");const n="Sentadilla en máquina inclinada";expect([ve(app,"entov"),dib(app),bots(app)]).toEqual([true,"Parecida a: "+n,["Cambiar","Quitar"]]);expect(txt(app.doc.activeElement)).toBe("Cambiar");
+      /* nada se escribe hasta aplicar, y los datos siguen siendo los que dijo el entrenador */
+      const sin=o=>Object.assign({},o,{ia_charla:0});expect(sin(app.foto())).toEqual(sin(antes));await aplica(app);const c=suyo(app,"Sentadilla péndulo");expect([c.par,"fig" in c,c.zona,c.steps]).toEqual([{s:"hack-squat",n:n},false,"cuadriceps",DEF.pasos]);
+      toca(app,"Deshacer");expect(suyo(app,"Sentadilla péndulo")).toBe(undefined);app.w.history.back();await cierra(app,"entov");});
+    test("«Quitar» la deja sin ninguna y se recuerda; uno de la biblioteca también se cambia, sin perder lo suyo",async app=>{
+      await charla(app);await di(app,"agrega press inclinado en smith",uno("Press inclinado en Smith","pecho","maquina","empuje_h"));toca(app,"Quitar");expect([dib(app),bots(app),txt(app.doc.activeElement)]).toEqual(["Sin animación: enseña los músculos.",["Elegir animación"],"Elegir animación"]);
+      expect(ult(app).querySelectorAll(".crfig .figmov,.crfig .fighueco")).toHaveLength(0);await aplica(app);const c=suyo(app,"Press inclinado en Smith");expect([c.sinFig,"par" in c,"fig" in c]).toEqual([true,false,false]);
+      const b=app.w.BIB.find(x=>x.s==="landmine-press"),h=app.w.BIB.find(x=>x.s==="arnold-press");await di(app,"agrega press con landmine",uno("Press con landmine",null,null,null,{biblioteca:b.s,medida:null,lleva_peso:null,pasos:null}));expect(dib(app)).toBe("Animación: "+b.n);
+      await otra(app,"Cambiar","arnold",h.s);expect(dib(app)).toBe("Parecida a: "+h.n);toca(app,"Quitar");await otra(app,"Elegir animación","landmine",b.s);expect(dib(app)).toBe("Animación: "+b.n);await otra(app,"Cambiar","arnold",h.s);
+      await aplica(app);const d=suyo(app,b.n);expect([d.par,"fig" in d,d.zona,d.pat,d.steps]).toEqual([{s:h.s,n:h.n},false,b.p[0],b.pat,b.pasos]);app.w.history.back();await cierra(app,"entov");});
+    test("a uno que ya tenía, el dibujo que propone el entrenador se dice si es de otro, y también se cambia o se quita",async app=>{
+      const D=F.vacio();D.rp_custom={u_p:U({name:"Remo raro",zona:"espalda",eq:"polea"})};D.rp_extras={[K]:["u_p"]};await charla(app,D);
+      const E=o=>Object.assign({tipo:"ejercicio_propio",ejercicio_id:"u_p",nombre:null,dibujo:null,pasos:null,borrar:false},o),mio=()=>app.leer("rp_custom").u_p,tr=(await app.w.bibCarga()).find(b=>b.s==="t-bar-row");
+      await di(app,"ponle dibujo a mi remo raro",E({dibujo:"t-bar-row"}));expect([dib(app),bots(app)]).toEqual(["Parecida a: "+tr.n,["Cambiar","Quitar"]]);await aplica(app);expect([mio().par,"fig" in mio()]).toEqual([{s:"t-bar-row",n:tr.n},false]);
+      toca(app,"Deshacer");expect("par" in mio()).toBe(false);await di(app,"se llama remo en T, y ponle el suyo",E({nombre:"Remo en T",dibujo:"t-bar-row"}));expect(dib(app)).toBe("Animación: "+tr.n);await aplica(app);expect([mio().name,mio().fig,"par" in mio()]).toEqual(["Remo en T","t-bar-row",false]);
+      await di(app,"mejor otro",E({dibujo:"seated-row"}));toca(app,"Quitar");expect(dib(app)).toBe("Sin animación: enseña los músculos.");await aplica(app);expect([mio().sinFig,"par" in mio(),"fig" in mio()]).toEqual([true,false,false]);
+      /* solo el nombre: la figura no se toca ni se ofrece ahí */
+      await di(app,"cámbiale el nombre",E({nombre:"Remo del sábado"}));expect(ult(app).querySelectorAll(".crdib")).toHaveLength(0);await aplica(app);expect([mio().name,mio().sinFig]).toEqual(["Remo del sábado",true]);app.w.history.back();await cierra(app,"entov");});
+    test("una rutina entera con ejercicios nuevos los crea con su figura; lo que diga «dib» el modelo no cuenta",async app=>{
+      await charla(app);const N=(n,m,a,f)=>{const o=uno(n,m,a,f);["tipo","series","reps","segundos","descanso_s","rutina","como","con"].forEach(k=>{delete o[k];});return o;},ej=(e,o)=>Object.assign({ejercicio:e,series:null,reps:null,segundos:null,descanso_s:null,alternativas:null},o);
+      await di(app,"ármame una de empuje",{tipo:"crear_rutina",nombre:"Empuje mío",grupo:"Gimnasio",minutos:null,aparatos:null,lista:[ej("Press inclinado en Smith"),ej("extension_triceps_polea"),ej("elevaciones_laterales")],nuevos:[N("Press inclinado en Smith","pecho","maquina","empuje_h")],dias:null,hoy:false,primero:null,a_proposito:true});
+      await aplica(app);expect(suyo(app,"Press inclinado en Smith").par).toEqual(PAR);
+      await di(app,"agrega remo hammer",uno("Remo en máquina Hammer","espalda","maquina","traccion_h",{dib:{s:"leg-press",n:"x"}}));expect(dib(app)).toBe("Parecida a: Remo sentado en máquina");app.w.history.back();await cierra(app,"entov");});
+  });
 })();

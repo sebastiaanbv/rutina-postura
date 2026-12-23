@@ -2179,13 +2179,15 @@ function openCustomForm(k,id){const c=id?(loadCustom()[id]||{}):{},t=c.type||"re
 function cxToca(e){if(!cx)return;if(e.target.id)cx.toco[e.target.id]=1;cx.va=false;cxLinea();}
 const bibDe=sl=>sl&&(window.BIB||[]).find(b=>b.s===sl)||null;
 const parDe=sl=>({s:sl,n:bibDe(sl).n.replace(/\s*\(.*?\)/g,"").trim()});
+/* el elegido a mano para uno que se llama n: {s}, el suyo, o {s,n}, el de otro */
+function dibDe(n,sl,eq){const f=typeof figuraSuya==="function"&&figuraSuya({nombre:n,eq:eq||""})||{};return !n||f.igual&&f.s===sl||mismoNombre(n,bibDe(sl).n)?{s:sl}:parDe(sl);}
 /* el dibujo que casa con el nombre, o el de otro del mismo gesto; si no es claro, ninguno: uno
    equivocado enseña mal. El que eligio la persona se queda, y si lo quito, el nombre no lo vuelve
    a poner. El elegido es suyo si es esa variante: de otro se dice a cual se parece */
 function cxBusca(){cxYa();cxSabe();if(!cx||!cx.nuevo&&!cx.eli)return;
-  const n=$("cx_name").value.trim(),q=cx.toco.cx_eq?$("cx_eq").value:"",f=(cx.eli||!cx.mano&&n.length>3)&&typeof figuraSuya==="function"&&figuraSuya({nombre:n,eq:q})||{};
-  if(cx.eli){const suyo=!n||f.igual&&f.s===cx.eli||mismoNombre(n,bibDe(cx.eli).n);cxPon(suyo?cx.eli:"",suyo?null:parDe(cx.eli));}
-  else cxPon(f.igual?f.s:"",f.s&&!f.igual?parDe(f.s):null);}
+  const n=$("cx_name").value.trim(),q=cx.toco.cx_eq?$("cx_eq").value:"";
+  if(cx.eli){const d=dibDe(n,cx.eli,q);cxPon(d.n?"":d.s,d.n?d:null);return;}
+  const f=!cx.mano&&n.length>3&&typeof figuraSuya==="function"&&figuraSuya({nombre:n,eq:q})||{};cxPon(f.igual?f.s:"",f.s&&!f.igual?parDe(f.s):null);}
 /* HU-99: si ese nombre es, dicho de otra forma, uno que ya existe, primero ese: con dos
    iguales el historial queda partido */
 function cxYa(){const el=$("cx_ya"),n=$("cx_name").value.trim();if(!el||!cx||!cx.nuevo)return;
@@ -2249,11 +2251,13 @@ function cxPintaFig(){const el=$("cx_fig"),sl=cx.fig||(cx.par||{}).s||"",b=bibDe
       <button type="button" class="minibtn" onclick="abreFigs(this)">${hay?"Cambiar":"Elegir animación"}</button>${hay?`<button type="button" class="minibtn" onclick="cx.mano=cx.no=true;cx.eli='';cxPon('');$('cx_fig').querySelector('button').focus()">Quitar</button>`
         :`<button type="button" class="minibtn" onclick="$('cx_mas').open=true;$('cx_video').focus()">Poner un video</button>`}</div></div>`;
   if(hay&&!figuraSVG(sl))figuraLista(sl).then(ok=>{if(ok&&cx&&(cx.fig||(cx.par||{}).s)===sl)cxPintaFig();});}
-/* elegirla a mano: la biblioteca entera, encima del formulario, que sigue como estaba */
-let figsTodas=false;
-function abreFigs(el){pushHist({ov:"plan"});ficha={id:"",el:el,y:window.scrollY,m:prefGet("chartMetric","w"),tras:null};figsTodas=false;
+/* elegirla a mano: la biblioteca entera, encima del formulario, o de la tarjeta del entrenador
+   (HU-124), que sigue como estaba. q: lo que ya sale buscado; figsPon: que hacer con la elegida */
+let figsTodas=false,figsPon=null;
+const cxElige=sl=>{if(!cx||!$("cx_fig"))return;cx.mano=true;cx.no=false;cx.eli=sl;cxBusca();$("cx_fig").querySelector("button").focus({preventScroll:true});};
+function abreFigs(el,q,pon){figsPon=pon||cxElige;pushHist({ov:"plan"});ficha={id:"",el:el,y:window.scrollY,m:prefGet("chartMetric","w"),tras:null};figsTodas=false;
   $("planTitle").textContent="Elige la animación";
-  $("planBody").innerHTML=`<input id="figq" class="addsearch" type="search" placeholder="Nombre o músculo" aria-label="Buscar animación" value="${esc($("cx_name").value.trim())}" oninput="figsTodas=false;pintaFigs()"><div id="figList" class="planbody" style="padding:0" aria-live="off"></div>`;
+  $("planBody").innerHTML=`<input id="figq" class="addsearch" type="search" placeholder="Nombre o músculo" aria-label="Buscar animación" value="${esc(q==null?$("cx_name").value.trim():q)}" oninput="figsTodas=false;pintaFigs()"><div id="figList" class="planbody" style="padding:0" aria-live="off"></div>`;
   pintaFigs();abreHoja("planov");sordo();$("planBody").parentElement.scrollTop=0;bibCarga().then(()=>{if($("figList"))pintaFigs();});}
 function pintaFigs(){const el=$("figList"),q=$("figq").value.trim();if(typeof buscaBib!=="function"){el.innerHTML=`<p class="optsub">Hace falta internet para ver las animaciones.</p>`;return;}
   /* sin uno que lo tenga todo, los que casan con sus primeras palabras: «Curl martillo
@@ -2265,7 +2269,7 @@ function pintaFigs(){const el=$("figList"),q=$("figq").value.trim();if(typeof bu
       <div style="flex:1;min-width:0"><div>${esc(b.n)}</div><div class="optsub">${esc(ZNAME[b.p[0]]||"")}</div></div></div>`).join("")
     +(ver<l.length?`<button type="button" class="minibtn vertodas" onclick="verFigs()">Ver las ${l.length}</button>`:"");}
 function verFigs(){const n=document.querySelectorAll("#figList .planopt").length;figsTodas=true;pintaFigs();const f=document.querySelectorAll("#figList .planopt")[n];if(f)f.focus({preventScroll:true});}
-function eligeFig(sl){fichaElige(()=>{if(!cx||!$("cx_fig"))return;cx.mano=true;cx.no=false;cx.eli=sl;cxBusca();$("cx_fig").querySelector("button").focus({preventScroll:true});});}
+function eligeFig(sl){fichaElige(()=>figsPon(sl));}
 /* el peso para empezar solo se pide si el ejercicio lleva peso */
 function cxPeso(){$("cx_kgl").style.display=$("cx_loadl").style.display!=="none"&&$("cx_load").checked?"":"none";}
 /* el peso corporal se suma al lastre: sin kg que registrar, no se pregunta */
@@ -2705,7 +2709,8 @@ function rutinaOriginal(k){if(!FABRICA[k])return noHay;return cambiaRutinas(c=>{
 const cambioDeOrigen=k=>!!FABRICA[k]&&!!(rutinasGuardadas()[k]||extrasOn(k).length||Object.keys(loadSwaps()[k]||{}).length);
 /* id en rp_custom, o {ok:false,motivo}. def {name, type, sets, reps|holdSec, rest,
    load, startKg?, bw?, zona, zonasS?, eq, pat?, fig?, steps?, video?, de?}. Con fig
-   (el dibujo de la biblioteca), lo que falte sale de ella. op.igual: sin mirar si ya
+   (el dibujo de la biblioteca), lo que falte sale de ella. dib (HU-124), si el que enseña no es
+   ese: {s,n} el de otro del mismo gesto, {s} el suyo, null ninguno. op.igual: sin mirar si ya
    hay otro que se llame asi */
 const zonaDe=z=>CXZONAS.indexOf(z)>=0?z:/^cervical/.test(z)?"cuello":/^(trapecio|elevador)/.test(z)?"trapecio_cuello":"";
 function creaEjercicio(def,op){def=esObj(def)?def:{};const b=(window.BIB||[]).find(x=>x.s===def.fig)||{},mal=(t,id)=>Object.assign({ok:false,motivo:t},id?{id:id}:{}),
@@ -2727,7 +2732,8 @@ function creaEjercicio(def,op){def=esObj(def)?def:{};const b=(window.BIB||[]).fi
       steps:listaDe(v(def.steps,b.pasos),esTexto).map(t=>t.trim().slice(0,300)).filter(Boolean).slice(0,8)},s2=otros.filter(sinRepetir).filter(z=>z!==zona&&CXZONAS.indexOf(z)>=0);
   if(hold)c.holdSec=num(v(def.holdSec,b.holdSec),30,5,pat==="cardio"?3600:600);else c.reps=num(v(def.reps,b.reps),10,1,100);
   if(s2.length)c.zonasS=s2;if(vid)c.video=vid;if(kg!=null&&c.load)c.startKg=Math.round(kg*100)/100;if(c.load&&v(def.bw,b.bw)===true)c.bw=true;
-  if(hayRutina(def.de))c.de=def.de;if(pat)c.pat=pat;if(/^[a-z0-9-]+$/.test(def.fig||""))c.fig=def.fig;
+  if(hayRutina(def.de))c.de=def.de;if(pat)c.pat=pat;
+  const di=def.dib===undefined?{s:def.fig}:def.dib;if(!di)c.sinFig=true;else if(/^[a-z0-9-]+$/.test(di.s||"")){if(di.n)c.par={s:di.s,n:di.n};else c.fig=di.s;}
   const all=loadCustom(),id=claveNueva("u_",x=>all[x]);all[id]=c;
   if(!jset("rp_custom",all))return mal(NO_CUPO_LISTA);
   mergeCustom();return id;}
@@ -8260,7 +8266,8 @@ window.addEventListener("popstate",function(e){cuidaFoco();
   /* la entrada donde se cae pudo quedar en manual (se fue al guiado desde ella) */
   if(aInicio){restaura("auto");try{history.replaceState({v:"home"},"");}catch(x){}try{renderState({v:"home"});}finally{aInicio=false;}trasVolver();return;}
   if(masPend){masPend=false;return;}
-  if($("entov").classList.contains("show")){cierraHoja("entov");if(typeof entAlCerrar==="function")entAlCerrar();trasVolver();return;}
+  /* la lista de animaciones se abre encima del entrenador (HU-124): se cierra ella */
+  if($("entov").classList.contains("show")&&hojaArriba().id!=="planov"){cierraHoja("entov");if(typeof entAlCerrar==="function")entAlCerrar();trasVolver();return;}
   if(masAbierta()){cierraHoja("masov");masFuera();return;}
   var iv=$("iaov");if(iv&&iv.classList.contains("show")){cierraHoja("iaov");iaAlCerrar();return;}
   var fv=$("finov");if(fv&&fv.classList.contains("show")){cierraHoja("finov");finRescue=null;hojaCerrada(e.state);return;}

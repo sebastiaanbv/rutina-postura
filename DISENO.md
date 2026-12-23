@@ -746,7 +746,11 @@ Si cambia uno, se repasa el otro.
     Para solo hoy vale igual (HU-119): entraba para siempre y no por un día, que es donde menos cuesta.
   - **Lo que crea** (HU-90) va en la misma tarjeta: los ejercicios de una rutina, en filas con sus series a
     la derecha y el calentamiento en una; lo demás (pasos, descansos, alternativas, cada rutina de una
-    semana), plegado. Un ejercicio enseña su dibujo o, si no tiene, el mapa. Lo dudoso que la persona quiso
+    semana), plegado. Un ejercicio enseña su dibujo, el de otro del mismo gesto («Parecida a: …») o el mapa, y ahí mismo
+    se elige otra animación o ninguna antes de aplicar, como creándolo a mano (HU-124): se abre la misma lista encima de
+    la charla, y la tarjeta se vuelve a comprobar con ella sin guardar nada (`entFig`, `c.dib`). El modelo no elige la
+    prestada ni la ve: la pone la app con la misma regla, que no gasta y no se equivoca de clave. En una rutina o una
+    semana con ejercicios nuevos, cada uno sale con la suya; se cambia después, en «Editar». Lo dudoso que la persona quiso
     así empieza por «Ojo:», y también sumar a un músculo del que no hace lo que su plan ya pone (HU-105): avisa, no
     lo impide, porque lo pide la persona. Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
     fila y la resalta con el destello de la recién marcada (`veFila`, HU-95).
