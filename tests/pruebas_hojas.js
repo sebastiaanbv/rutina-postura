@@ -88,9 +88,11 @@
         app.sembrar(F.dueno);limpia(app);app.w.exitToHome();await app.espera(60);
         abre[id](app);await app.espera(20);oye(app);app.quieto();expect(n+" "+abierta(app,id)).toBe(n+" true");
         const foto=app.foto();
-        const l=await cierres(app,async()=>{salidas[n]();await app.hasta(()=>!abierta(app,id),3000,"que se cierre con "+n);});
+        /* a medio cerrar se mira en el momento en que se cierra: mirar cada 25 ms puede llegar tarde */
+        let medio=null;const ve=()=>{if(medio===null&&!abierta(app,id))medio=fuera(app,id);};app.w.addEventListener("popstate",ve);
+        const l=await cierres(app,async()=>{salidas[n]();ve();await app.hasta(()=>!abierta(app,id),3000,"que se cierre con "+n);ve();});app.w.removeEventListener("popstate",ve);
         expect([n,l]).toEqual([n,[id]]);expect((app.w.history.state||{}).ov).toBe(undefined);
-        expect(fuera(app,id)).toBe(false);app.quieto();await app.espera(0);expect([n,fuera(app,id)]).toEqual([n,true]);expect(app.foto()).toEqual(foto);}
+        expect(medio).toBe(false);app.quieto();await app.espera(0);expect([n,fuera(app,id)]).toEqual([n,true]);expect(app.foto()).toEqual(foto);}
       limpia(app);app.ev("sordoT=-Infinity");app.sembrar(F.dueno);app.w.exitToHome();await app.espera(60);}));
     test("el velo no cierra con el segundo toque del que la abrió ni donde se escribe, y el doble toque en él no llega a lo de debajo",async app=>{
       limpia(app);const h=app.$("#swapov");
