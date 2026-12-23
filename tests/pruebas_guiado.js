@@ -262,7 +262,7 @@
       expect(filas.map(f=>f.dataset.ex)).toEqual([PB].concat(app.w.candidatosCambio(K,PB)));
       expect(filas[1].dataset.ex).toBe("flexiones");
       /* los que solo se le parecen, aparte y plegados; cada fila, con su figura y su aparato */
-      expect(filas.filter(f=>f.closest("details")).map(f=>f.dataset.ex)).toEqual(filas.slice(2).map(f=>f.dataset.ex));expect(app.$("#swapBody details").open).toBe(false);
+      expect(filas.filter(f=>f.closest("details")).map(f=>f.dataset.ex)).toEqual(filas.slice(2).map(f=>f.dataset.ex));expect(filas[2].closest("details").open).toBe(false);
       filas.forEach(f=>expect(!!f.querySelector(".diag").firstElementChild).toBe(true));
       expect(app.texto('#swapBody .planopt[data-ex="'+PD+'"] .optsub')).toContain("Máquina");
       const sub=id=>app.texto('#swapBody .planopt[data-ex="'+id+'"] .optsub');

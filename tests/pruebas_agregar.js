@@ -42,7 +42,7 @@
     const cuadros=app=>Pruebas.tiempoReal(async()=>{for(let i=0;i<4;i++)await new Promise(ok=>app.w.requestAnimationFrame(ok));});
     const destellos=(app,v)=>{const l=[];new app.w.MutationObserver(m=>m.forEach(x=>{if(x.target.classList.contains("justdone"))l.push(x.target.dataset.ex);})).observe(app.$("#"+v),{subtree:true,attributes:true,attributeFilter:["class"]});return l;};
     /* buscar «jalón al pecho» en Tirón enseñaba solo los parecidos y ofrecia crear otro igual */
-    test("lo que ya está en la rutina se dice arriba y lleva hasta él, sin invitar a crear un repetido",async app=>{
+    test.pintado("lo que ya está en la rutina se dice arriba y lleva hasta él, sin invitar a crear un repetido",async app=>{
       const T="gym_tiron",J="jalon_pecho",filas=()=>app.$$("#addList [data-ya]"),crea=()=>[app.$("#addNueva").getClientRects().length>0,!!app.$("#addFin button")];
       limpio(app,masa());const antes=app.foto();await abre(app,T);expect(filas()).toHaveLength(0);
       for(const t of ["jalón al pecho","Jalon pecho"]){busca(app,t);expect([t,filas().map(x=>x.dataset.ya),crea()]).toEqual([t,[J],[false,false]]);}
