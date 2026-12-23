@@ -25,6 +25,8 @@
                equipo:[clave de EQ] los aparatos que tienes; sin el campo, todos,
                como en los juegos de datos;
                sound:"todo"|"vibra"|"nada" (HU-31); sin el campo, suena y vibra;
+               mediasNo:{rutina:"AAAA-MM-DD"} (HU-129) las que casi siempre quedan a medias y
+               no se quisieron acortar. Los juegos de datos no lo traen;
                weekRecap:"AAAA-MM-DD" (v42) el lunes de la ultima semana cuyo
                resumen se cerro con la X. Los juegos de datos no lo traen
                chartRange:"3m"|"1a"|"todo" (HU-48) el periodo de las curvas; sin el
