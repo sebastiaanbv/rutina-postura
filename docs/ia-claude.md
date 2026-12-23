@@ -53,7 +53,8 @@ Cuatro reglas que no se negocian en ninguna fase:
 | **Preguntas de técnica** | Los dos (sobre todo la madre) | Dudas sobre un ejercicio, con sus pasos y su consejo como contexto | No | Sí, al final |
 | Mensajes de motivación sueltos | Madre | — | — | **Descartada** |
 | Que la IA decida los pesos | — | — | — | **Descartada** |
-| Que la IA cree rutinas nuevas | — | — | — | **Descartada** |
+| Que la IA cree rutinas nuevas | Los dos | Pedirla con tus palabras | Solo si aceptas | Descartada en octubre; **anulado** en diciembre por encargo expreso (HU-89, HU-90) |
+| **Entrenador** (HU-89, HU-91, HU-92) | Los dos | Una sola conversación, desde cualquier pantalla: preguntar, contar lo que hiciste y cambiar rutina, semana, calendario, progreso o ajustes | Solo si aceptas, y se deshace | Sí (sección 9.5) |
 | Analizar fotos o vídeos de la técnica | — | — | — | **Descartada** |
 
 **Por qué se descartan las cuatro últimas:**
@@ -66,7 +67,8 @@ Cuatro reglas que no se negocian en ninguna fase:
 - **Pesos:** la app ya los calcula con una regla probada (progresión doble, tope del 10 %,
   mancuernas reales de casa, congelar si hubo molestia). Un modelo de lenguaje lo haría peor y de
   forma no repetible. El asistente tiene prohibido proponer pesos.
-- **Rutinas nuevas:** el programa actual está pensado ejercicio a ejercicio y respeta las
+- **Rutinas nuevas** (*anulado en diciembre de 2026: se hace, ver 9.5. Lo que se temía aquí se acota
+  validando cada cambio en código, enseñándolo antes y pudiendo deshacerlo*): el programa actual está pensado ejercicio a ejercicio y respeta las
   restricciones del perfil. Rehacerlo con IA es un cambio demasiado grande para validarlo en
   código, y entraría en conflicto con decisiones ya cerradas (sin superseries, sin figuras propias).
 - **Fotos y vídeos:** cámara, datos muy personales, más caro, y la app ya tiene un vídeo y una
@@ -216,6 +218,12 @@ ejercicios **permitidos**, de modo que las restricciones nunca salen en claro).
 | Adaptar la sesión | Lista de ejercicios permitidos (nombre, equipo, músculo principal); la rutina de hoy con sus series; los cambios ya previstos en esa rutina; tu texto; ejercicios con molestia reciente. |
 | Preguntas de técnica | El ejercicio (nombre, pasos, consejo, músculos, equipo), tu última serie y tu pregunta. |
 
+*Desde HU-89 (permiso v3):* el **entrenador** envía más, y el permiso se vuelve a pedir. Con cada
+conversación van tus rutinas, tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu
+material; y, solo si le hace falta para contestar, tu historial, actividades, molestias, notas, peso,
+medidas y ajustes. Lo de arriba sigue igual para las demás funciones. Nunca salen la clave, las fotos, el
+gasto ni el permiso.
+
 ### 5.2 Consentimiento explícito
 
 - El asistente viene **apagado**. Para encenderlo hay que pegar una clave **y** aceptar en Ajustes
@@ -230,7 +238,8 @@ ejercicios **permitidos**, de modo que las restricciones nunca salen en claro).
 
 - Ni las peticiones ni las respuestas se escriben en la consola del navegador ni en ningún registro.
   Los errores se anotan solo por tipo ("rechazo", "sin conexión"), nunca con su contenido.
-- Las respuestas del asistente no se guardan. Solo se guarda lo que la persona **acepta** aplicar, y
+- Las respuestas del asistente no se guardan, salvo la última conversación con el entrenador (HU-89), que
+  queda en el teléfono, fuera de la copia, y se borra desde su hoja. De lo demás, solo se guarda lo que la persona **acepta** aplicar, y
   por los mismos caminos que ya usa la app (por ejemplo, el ajuste de series de cada rutina).
 - El contador de gasto guarda importes y número de llamadas, nada más.
 - En el repositorio, que es público, las pruebas usan datos inventados.
@@ -288,6 +297,8 @@ Claves de almacenamiento nuevas:
 | `ia_clave` | La clave de API de este teléfono | No, nunca |
 | `ia_ajustes` | `{modelo, tope_usd, consentimiento:{v, fecha}, activo}` | No (es por teléfono) |
 | `ia_gasto` | `{mes:"2026-10", usd, llamadas, por_funcion:{…}}` | No |
+| `ia_charla` | La última conversación con el entrenador (HU-89) | No |
+| `ia_cambios` | Los últimos cambios suyos aplicados, con lo que había antes, para deshacer | No |
 | `rp_prefs.evitar` | Ids de ejercicios que la persona no quiere que se le propongan | Sí (es parte del perfil) |
 | `rp_session.adapt` | Cambios aceptados para la sesión de hoy (HU-06e) | Sí, y se borra al cerrar la sesión |
 
@@ -698,6 +709,43 @@ funciones que cambian algo muestran cada cambio con "Aplicar" y "Ahora no".
   exclamaciones; línea fija de consulta, antes de la respuesta, si `detectarDolor(pregunta)` o el
   modelo lo marca.
 - **Escribe datos:** no.
+
+### 9.5 El entrenador (HU-89 a HU-92)
+
+Todo está en `entrenador.js`; en `index.html` solo quedan el botón, la hoja y la descarga.
+
+- **Bucle.** `entTurno` llama al modelo, ejecuta lo que pida y repite, con ocho vueltas como mucho. Ocho
+  herramientas **miran** (`ENT_VER`) y una sola **propone** (`proponer`), con una lista de cambios de
+  tipo conocido (`ENT_TIPOS`). Ninguna escribe.
+- **Cada cambio** tiene `v`, que comprueba con las reglas de la app y da el antes y el después, y `h`, que
+  lo hace por el camino que se usa a mano (`persistSession`, `finishSession`, `PON`, `cambiaEj`…). `v` se
+  llama al llegar la propuesta y otra vez al aplicar. Lo que no vale vuelve al modelo con el motivo; a la
+  tercera se queda sin herramientas y contesta.
+- **Aplicar** es todo o nada: si algo falla o no cabe, vuelve la foto de antes. **Deshacer** guarda solo
+  los trozos que cambiaron y su huella: registrar otra sesión después no estorba, y si se tocó eso mismo
+  no lo pisa y dice qué cambió.
+- **Lo que no puede:** la clave, el permiso, el tope, la copia y borrar todo no existen como herramienta ni
+  como ajuste. Los pesos los decide la app: no hay cambio para ponerlos, y una frase con kilos que no están
+  en los datos ni los dijo la persona no se enseña. Una serie con una cifra que nadie dijo sale señalada.
+- **Crear** (HU-90: `crear_ejercicio`, `crear_rutina`, `crear_semana`, `rehacer_rutina`). El modelo elige
+  ejercicios, series, repeticiones y descansos; el orden, los pesos y las alternativas que falten los pone la
+  app. `v` lo arma de verdad con las mismas funciones que la mano, pero sobre una copia en memoria
+  (`crEnsaya`), y mide ahí los minutos y las series: la tarjeta dice lo que se guardaría. No pasa lo que
+  no existe, está repetido, excluido o sin aparato, dura más de lo pedido (90 minutos si no lo dijo, 120
+  siempre) o deja más de 25 series semanales de un músculo. Lo dudoso vuelve como «ojo» y solo pasa si
+  la persona lo quiere así, dicho en la tarjeta. Un ejercicio que ya está en la app o en la biblioteca
+  no se duplica.
+- **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`
+  rechaza lo que cargue esa zona en toda la conversación.
+- **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.
+- **Conversación.** La historia solo crece. Si pasa una hora, cambia el día o el modelo, o se hace larga,
+  empieza otra con lo hablado en texto.
+- **Costo.** El texto fijo (criterio, catálogo y herramientas) son 57.000 caracteres, unos 19.000 tokens, y
+  va en caché. Con Opus 5.6: el primer mensaje, unos **$0,13** ($0,10 de guardar la caché y $0,03 de
+  respuesta); los siguientes antes de cinco minutos, unos **$0,04**. Una conversación de tres mensajes,
+  $0,22; con Sonnet 5.6, la mitad; con Haiku 5.5, menos de un céntimo. Treinta conversaciones de dos
+  mensajes al mes: unos $5,30. Son cuentas sobre tamaños medidos, no una factura: falta contrastarlas con
+  el contador en uso real.
 
 ---
 

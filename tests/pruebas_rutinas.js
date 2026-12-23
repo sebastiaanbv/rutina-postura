@@ -212,6 +212,12 @@
         const q=mapa(app,k);expect(q[c.i]).toBe(id+(c.calienta?"^":""));expect(q.filter((x,i)=>i!==c.i)).toEqual(l);
         expect(app.w.effList(k)).toEqual(puestos(app,k));
         expect(app.w.quitaDeRutina(k,id).ok).toBe(true);expect(mapa(app,k)).toEqual(l);expect(app.leer("rp_rutinas")).toBe(null);}));});
+    test("con la app abierta en dos pestañas, cambiar aquí no borra lo que se cambió en la otra",app=>{
+      siembra(app,{});expect(app.w.ponEnRutina(E,"reverse_fly").ok).toBe(true);
+      /* la otra: la misma rutina con uno mas. Aqui en memoria sigue la de antes */
+      const o=app.leer("rp_rutinas");o.r[E].list=o.r[E].list.concat("press_frances");app.w.localStorage.setItem("rp_rutinas",JSON.stringify(o));
+      expect(app.w.ponEnRutina(E,"dead_bug").ok).toBe(true);const l=app.w.effList(E,"9999-12-31");
+      expect(["reverse_fly","press_frances","dead_bug"].map(x=>l.indexOf(x)>=0)).toEqual([true,true,true]);});
     test("lo que no se puede, lo dice y no escribe nada",app=>{
       const D={rp_excluidos:ex("curl_barra"),rp_swaps:{[E]:{[PB]:"flexiones"}},rp_custom:PROPIOS};siembra(app,D);const g=guardado(app),w=app.w,EXN=app.ev("EX");
       const no=(r,re)=>{expect(r.ok).toBe(false);expect(r.motivo).toMatch(re);expect(r.motivo).not.toMatch(/undefined|null|rp_|_/);expect(guardado(app)).toEqual(g);};
@@ -314,6 +320,10 @@
 
   /* ---------- los datos ---------- */
   escenario("Rutinas · rp_rutinas se guarda, viaja y se sanea (HU-86)",F.vacio,()=>{
+    test("un ejercicio con un dibujo o una función que no existen se pinta sin ellos",app=>{
+      siembra(app,{rp_custom:{u_raro:{name:"Raro",type:"reps",sets:3,reps:10,rest:60,zona:"pecho",fig:"constructor",pat:"constructor"}},rp_extras:{[E]:["u_raro"]}});
+      const e=app.ev("EX").u_raro;expect([e.fig,e.pat]).toEqual([undefined,undefined]);
+      app.w.openRoutine(E);expect(!!app.$('#routine [data-ex="u_raro"]')).toBe(true);});
     test("una entrada con basura no rompe nada: se queda lo que vale",app=>{
       const malas=[[],"x",{r:null},{r:[]},{r:{[E]:null}},{r:{[E]:{list:"x",warm:3,alt:[]}}},{r:{[E]:{list:["nada",{}],alt:{[PB]:["nada"]}}}},{r:{"<img>":{name:"x",list:[PB]}}},{r:{r_1:{name:{},list:[PB,PB,4]}}},
         {r:{r_2:{name:"<b>Uno</b>",list:[PB],group:"Playa",propia:true}}},{r:{constructor:{list:[PB]}}}];
@@ -469,6 +479,47 @@
       /* ya creada, la proxima vez sale entre los parecidos y no otra vez de la biblioteca */
       app.w.openSwap(E,H);expect(!!app.$('#swapBody .planopt[data-ex="'+id+'"]')).toBe(true);expect(app.$$("#cambioBib .planopt").map(txt).some(t=>t.includes("Press de hombro en máquina"))).toBe(false);
       app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    /* con el banco ocupado, la hoja enseñaba solo flexiones y las maquinas quedaban plegadas debajo */
+    const APT=/^(maquina|polea|barra|mancuerna)$/,eqDe=(app,x)=>x.dataset.bib?app.w.BIB.find(b=>b.s===x.dataset.bib).eq:(app.ev("ZONAS")[x.dataset.ex]||{}).eq,
+      aLaVista=app=>app.$$("#swapBody .planopt").filter(x=>x.checkVisibility()),claveDe=x=>x.dataset.ex||x.dataset.bib;
+    test("en el gimnasio, lo que se hace con máquina, polea, barra o mancuernas sale a la vista y delante de las flexiones",async app=>{
+      siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);
+      for(const [o,sin,mia,una] of [["press_banca_db","flexiones","fondos_banco",/^Press de pecho en máquina/],["fondos_paralelas","fondos_banco","flexiones",/^Press de banca con agarre cerrado/]]){
+        app.ev("hojaT=-Infinity");app.w.openSwap(E,o);const v=aLaVista(app),l=v.map(claveDe);
+        expect([o,l[0],APT.test(eqDe(app,v[1])),app.$("#cambioBib details").open]).toEqual([o,o,true,true]);expect(txt(v[1])).toMatch(una);
+        /* las del programa siguen, detras; y en la propia biblioteca el aparato va antes que el suelo */
+        const q=v.filter(x=>x.dataset.bib).map(x=>APT.test(eqDe(app,x)));expect([o,l.indexOf(sin)>v.map(x=>!!x.dataset.bib).lastIndexOf(true)]).toEqual([o,true]);
+        expect([o,q.filter(Boolean).length>=3,q.indexOf(false)<0||q.indexOf(false)>=3]).toEqual([o,true,true]);
+        /* la que eligio la persona va por delante de todo */
+        expect(app.w.ponAlt(E,o,[mia])).toEqual({ok:true});app.w.pintaCambio(E,o);const w=aLaVista(app);expect(w.map(claveDe).slice(0,2)).toEqual([o,mia]);expect(txt(w[2])).toMatch(una);expect(app.w.ponAlt(E,o,[])).toEqual({ok:true});
+        app.w.closeSwap();await sinHojas(app);}
+      app.reiniciarMemoria();});
+    test("ningún puesto de las rutinas de gimnasio esconde lo que tiene aparato",async app=>{
+      siembra(app,{});await app.w.bibCarga();const R=app.ev("ROUTINES"),mal=[];let con=0;app.w.openRoutine(E);app.w.openSwap(E,"press_banca_db");
+      for(const k of [E,T,P])for(const o of R[k].list){app.w.pintaCambio(k,o);const todas=app.$$("#swapBody .planopt").filter(x=>x.dataset.ex!==o);
+        if(!todas.some(x=>APT.test(eqDe(app,x))))continue;con++;
+        if(!todas.filter(x=>x.checkVisibility()).slice(0,1).some(x=>APT.test(eqDe(app,x))))mal.push(k+" · "+o+": "+todas.filter(x=>x.checkVisibility()).map(claveDe).join(", "));}
+      expect(mal).toEqual([]);expect(con>=20).toBe(true);app.w.closeSwap();await sinHojas(app);app.reiniciarMemoria();});
+    test("si la biblioteca llega con la hoja ya abierta y se pone delante, el toque que iba a otra fila no la elige",async app=>{
+      siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);const B=app.w.BIB,carga=app.w.bibCarga;let llega;
+      try{app.w.BIB=undefined;app.w.bibCarga=()=>new Promise(r=>{llega=()=>{app.w.BIB=B;r();};});app.w.openSwap(E,"press_banca_db");expect(aLaVista(app).map(claveDe)).toEqual(["press_banca_db","flexiones"]);
+        app.ev("hojaT=sordoT=-Infinity");llega();await null;await null;const v=aLaVista(app);expect(!!v[1].dataset.bib).toBe(true);
+        v[1].click();v[v.length-1].click();expect([app.leer("rp_custom"),app.leer("rp_session"),app.$("#swapov").classList.contains("show")]).toEqual([null,null,true]);
+        await app.espera(app.ev("SERIE_MS")+20);v[1].click();await sinHojas(app);expect(Object.keys(app.leer("rp_custom")||{})).toHaveLength(1);}
+      finally{app.w.BIB=B;app.w.bibCarga=carga;}app.reiniciarMemoria();});
+    test("si el cambio por uno de la biblioteca no cabe, tampoco queda creado",async app=>{
+      siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);const s=app.w.parecidosBib(E,"press_hombro_db")[0].s,P=app.w.Storage.prototype,o=P.setItem,n=[];
+      app.ev("hojaT=-Infinity");app.w.openSwap(E,"press_hombro_db");app.ev("hojaT=sordoT=-Infinity");
+      P.setItem=function(k,v){if(k==="rp_swaps"||k==="rp_session"){n.push(k);throw new Error("QuotaExceededError");}return o.call(this,k,v);};
+      try{app.w.tocaCambioBib(E,"press_hombro_db",s,false);await app.espera(80);}finally{P.setItem=o;}
+      expect(n.length).toBeGreaterThan(0);expect(app.leer("rp_custom")||{}).toEqual({});expect(txt(app.$("#toast"))).toContain("No cupo");app.reiniciarMemoria();});
+    test("los relevos avanzados lo dicen, y fuera del gimnasio no piden peso por uno que no lo lleva",async app=>{
+      siembra(app,{});await app.w.bibCarga();const B=app.w.BIB,dif=B.filter(b=>!b.yaEs&&b.dif>2)[0],facil=B.filter(b=>!b.yaEs&&b.dif===1)[0];
+      expect(app.w.filaBib(dif,"")).toContain("Avanzado · ");expect(app.w.filaBib(facil,"")).not.toContain("Avanzado");
+      const mal=[];Object.keys(app.ev("ROUTINES")).filter(k=>app.ev("ROUTINES")[k].group!=="Gimnasio").forEach(k=>app.w.effList(k,"9999-12-31").filter(id=>!app.ev("EX")[id].load).forEach(id=>app.w.parecidosBib(k,id).filter(b=>b.load).forEach(b=>mal.push([k,id,b.n]))));
+      expect(mal).toEqual([]);
+      /* fondos con peso y sin el: la misma funcion, asi que se colocan juntos */
+      expect(B.filter(b=>/dip$/.test(b.s)&&b.p.indexOf("pecho")>=0).map(b=>b.pat).filter(p=>p!=="empuje_h")).toEqual([]);expect(app.w.patronDe("fondos_paralelas")).toBe("empuje_h");});
     test("en «Alternativas» se marca una de la biblioteca y queda en el puesto; si no cabe, no se crea nada",async app=>{
       const H="press_hombro_db",MAX=app.ev("ALTMAX");siembra(app,{});await app.w.bibCarga();app.w.openRoutine(E);app.w.openEditor(E,H);app.w.openAlt(H);
       const b=()=>app.$$("#altList [data-bib]"),n=b().length;expect(n>=3).toBe(true);expect(txt(app.$("#altList"))).not.toContain("No hay otro");toca(app,b()[0]);

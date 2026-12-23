@@ -132,7 +132,7 @@
      otro ejercicio. Los datos vuelven como estaban con el finally de recorrido */
   async function asistente(app,o,mira){
     localStorage.setItem("ia_clave","prueba-0000-no-es-una-clave-abcd");
-    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:2,fecha:"2026-12-01"}}));
+    localStorage.setItem("ia_ajustes",JSON.stringify({consentimiento:{v:3,fecha:"2026-12-01"}}));
     const perm=app.w.iaCandidatos(o.rutina),med=id=>app.w.iaMedida(id);
     const S=(id,x)=>Object.assign({ejercicio_id:id,peso_kg:null,reps:null,segundos:null,rir:null},x);
     const series=[perm.find(id=>med(id)==="peso"),perm.find(id=>med(id)==="reps"),perm.find(id=>med(id)==="tiempo")].filter(Boolean)
@@ -151,8 +151,29 @@
       await responde();expect(app.texto("#iaBody .caveatbox")).toContain("no procesó");await mira("Hoja de dictar, con un aviso","#iaov .ovcard");
       await responde();expect(app.$$("#iaBody .iafila").length).toBe(series.length);await mira("Hoja de dictar, revisando","#iaov .ovcard");
       app.w.iaElegirEj(0);await mira("Hoja de dictar, eligiendo el ejercicio","#iaov .ovcard");
-      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await tecnica(app,o,mira);await revision(app,mira);
+      app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");await adaptar(app,o,mira);await tecnica(app,o,mira);await revision(app,mira);await entrenador(app,o,mira);
     }finally{app.$("#iaov").classList.remove("show");app.ev("iaAlCerrar()");app.w.__iaFalsa=undefined;}}
+
+  /* HU-89: vacia, con todo lo que puede salir en una conversacion (la tarjeta, con los
+     nombres mas largos), «Cambios» y sin clave */
+  async function entrenador(app,o,mira){const hoja="#entov .ovcard",EX=app.ev("EX"),antes=Object.fromEntries(Object.keys(localStorage).map(c=>[c,localStorage.getItem(c)]));
+    app.ev("sordoT=-Infinity");await app.w.entHabla();
+    /* la conversacion se desplaza dentro de la hoja: se mira entera, sin lo que tapa el titulo */
+    const caja=app.$(hoja),log=app.$("#entLog");caja.style.cssText="height:auto;max-height:none";log.style.overflow="visible";
+    await mira("Entrenador, vacío",hoja);
+    const largo=app.w.effList(o.rutina).filter(app.w.iaRegistrable).sort((a,b)=>EX[b].name.length-EX[a].name.length).slice(0,2),ses=x=>({ejercicio_id:x,series:[12,12,10].map(r=>({peso_kg:app.w.iaMedida(x)==="peso"?142.5:null,reps:r,podia_mas:2}))});
+    /* un dia sin sesion de esa rutina: «hace 40 dias» la tiene o no segun el dia en que se corre */
+    let n=40;while((app.w.histIndex()[app.w.dOffset(n)]||[]).some(h=>h.key===o.rutina))n++;const libre=app.w.dOffset(n);
+    const c=[{tipo:"plan_semana",dias:[{dia:"miércoles",toca:"postura_movilidad"},{dia:"jueves",toca:"gym_empuje"}]},{tipo:"ajuste",cual:"pantalla_encendida",valor:app.w.keepAwakeOn()?"no":"si"}];
+    if(largo.length)c.unshift({tipo:"registrar_sesion",dia:libre,rutina:o.rutina,ejercicios:largo.map(ses),hora:null,minutos:75,otra_vez:false});
+    const pr=app.ev("entPropone")({mensaje:"Te dejo lista la sesión de ese día y el cambio de semana, para que los descansos queden repartidos.",cambios:c},{kg:new Set(),reps:new Set()});if(pr.e)throw new Error(pr.e);const card=pr.card;expect(card.c.length).toBe(c.length);
+    app.w.__card=card;app.ev("entS.vista=[{q:'yo',t:'el otro día hice esto con 142,5 y quiero cambiar mi semana'},{q:'dolor'},{q:'ent',t:'Mira lo que hay:\\n- Hiciste 3 de 12 con 142,5 kg.\\n- Te falta espalda esta semana.'},{q:'urge'},__card];entPinta(true)");
+    await mira("Entrenador, con una propuesta",hoja);
+    app.ev("entToque=-Infinity");await app.w.entSi(card.id);expect(app.ev("entS.vista.slice(-1)[0].e")).toBe("hecho");await mira("Entrenador, aplicada",hoja);
+    app.ev("entS.vista.push({q:'err',t:IA_MSG.retencion,tipo:'retencion'});entPinta(true)");await mira("Entrenador, con un aviso",hoja);
+    app.w.entPanel(true);await mira("Entrenador, cambios",hoja);app.w.entPanel(false);
+    localStorage.removeItem("ia_clave");app.w.entPinta();await mira("Entrenador, sin clave",hoja);
+    app.$("#entov").classList.remove("show");caja.style.cssText=log.style.overflow="";app.w.__card=undefined;app.w.entBorra(true);localStorage.clear();app.sembrar({__crudo:antes});app.reiniciarMemoria();}
 
   /* HU-06e: la hoja vacia, con un aviso y con las tres clases de propuesta (la
      de nombre mas largo de cada una), con la consulta, y la rutina ya adaptada */
@@ -525,6 +546,22 @@
           t.filter(x=>x!==min&&pisa(x.c,min.c)).forEach(x=>mal.push(pct+" %: "+min.x+" con "+x.x));d.remove();}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
+    /* en el indice de fuerza, el ultimo punto, que era el mas alto, caia encima de «114,7 pts» */
+    test("en la curva, el punto final y el del récord no pisan las cifras; si no estorban, la cifra sigue en su esquina",async app=>{
+      const mal=[],curvas={"acaba en lo más alto":[100,104,109,114.7],"acaba en lo más bajo":[30,28,26,22.5],"dos iguales arriba":[20,30,28,30],"casi arriba":[20,30,29.6,29.8],"el récord, penúltimo":[20,24,30,26],"dos puntos":[80,92.5]};
+      try{for(const pct of [100,130,200]){await telefono(app,375,pct);
+          for(const [que,l] of Object.entries(curvas))for(const datos of [l,l.map((v,i)=>({date:F.fecha(40-i*9),v:v}))]){
+            const d=app.doc.createElement("div");d.innerHTML=app.w.chart(datos,"pts",{fmt:app.w.fmtC});app.$("#home").appendChild(d);const W=300;
+            const t=Array.from(d.querySelectorAll("svg text")).filter(x=>/pts$/.test(x.textContent)),c=Array.from(d.querySelectorAll("circle")).filter(x=>+x.getAttribute("r")>=4);
+            expect(t).toHaveLength(2);
+            t.forEach(x=>{const b=x.getBBox();if(b.x<0||b.x+b.width>W)mal.push(pct+" %, "+que+": «"+x.textContent+"» se sale");
+              c.forEach(o=>{const r=+o.getAttribute("r")+(o.getAttribute("stroke-width")||0)/2,cx=+o.getAttribute("cx"),cy=+o.getAttribute("cy");
+                if(cx+r>b.x&&cx-r<b.x+b.width&&cy+r>b.y&&cy-r<b.y+b.height)mal.push(pct+" %, "+que+": el punto pisa «"+x.textContent+"»");});});
+            d.remove();}}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);
+      const x=(l,i)=>+[...app.w.chart(l,"kg").matchAll(/<text x="([\d.]+)"[^>]*text-anchor="end"/g)][i][1];
+      expect([x([30,20,25],0),x([30,20,25],1),x([20,30,25],0)]).toEqual([294,294,294]);expect(x([20,25,30],0)<290).toBe(true);});
     /* El stepper del guiado, la pieza que se toca en cada serie. En cada
        fila de steppers: los botones miden 48 px y van en la misma linea, y la
        cifra o esta encima de los dos o entre ellos con 4 px de aire a cada
@@ -860,6 +897,24 @@
            DejaVu Sans, que pide tres */
         expect(usaElAncho(app,t)).toEqual([]);}
       finally{deVuelta(app);}});
+    /* la tinta de cada letra (no su caja, que lleva aire) dentro del hueco que deja el trazo:
+       el circulo mide 90 de radio y 13 de trazo, sobre 200 */
+    test("en el descanso y en un sostén, la cifra y su unidad caben dentro del anillo, dure lo que dure, a 320 y 390 px y con la letra hasta el 200 %",async app=>{
+      const mal=[],cv=app.doc.createElement("canvas").getContext("2d");
+      const mide=que=>{const g=app.$("#guided .ring"),R=g.getBoundingClientRect(),X=R.left+R.width/2,Y=R.top+R.height/2,libre=(90-6.5)*R.width/200;let lejos=0,alto=0;
+        g.querySelectorAll(".val b,.val span").forEach(e=>{const c=app.w.getComputedStyle(e),n=e.firstChild;cv.font=c.fontWeight+" "+c.fontSize+" "+c.fontFamily;if(e.tagName==="B")alto=parseFloat(c.fontSize);
+          for(let i=0;i<n.data.length;i++){const r=app.doc.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect(),m=cv.measureText(n.data[i]),base=b.top+m.fontBoundingBoxAscent;
+            for(const x of [b.left-m.actualBoundingBoxLeft,b.left+m.actualBoundingBoxRight])for(const y of [base-m.actualBoundingBoxAscent,base+m.actualBoundingBoxDescent])lejos=Math.max(lejos,Math.hypot(x-X,y-Y));}});
+        if(lejos>libre)mal.push(que+": llega a "+lejos.toFixed(1)+" de "+libre.toFixed(1));if(R.left<0||R.right>app.w.innerWidth)mal.push(que+": el anillo se sale de la pantalla");return alto;};
+      try{for(const [ancho,altura] of [[320,568],[390,844]]){const base={};for(const pct of [100,130,160,200]){app.frame.style.height=altura+"px";await telefono(app,ancho,pct);
+            app.w.clearTimer();app.reiniciarMemoria();app.sembrar(F.dueno);app.w.openRoutine("gym_pierna");app.w.startRoutine("prensa_inclinada");
+            /* con la letra de serie, el anillo de siempre; en segundos, pedir mas letra nunca da una cifra menor */
+            const cifra=(q,seg,alto)=>{const c=q+" "+seg;if(pct===100){base[c]=alto;expect([c,alto,app.$("#guided .ring").offsetWidth]).toEqual([c,50,200]);}else if(seg<100&&alto<base[c])mal.push(c+" al "+pct+" %: la cifra encoge");};
+            for(const seg of [8,60,110,180,600]){app.w.renderRest(seg);app.w.clearTimer();expect(app.texto("#rv")).toBe(app.w.fmtDur(seg));cifra("descanso",seg,mide(ancho+" px al "+pct+" %, descanso de "+seg+" s"));}
+            app.reiniciarMemoria();app.w.openRoutine("salud_equilibrio");app.w.startRoutine("caminata_granjero");
+            for(const seg of [30,300]){app.ev("steps[stepi].seconds="+seg);app.w.renderStep();cifra("sostén",seg,mide(ancho+" px al "+pct+" %, sostén de "+seg+" s"));}}}}
+      finally{app.frame.style.height="800px";deVuelta(app);app.sembrar(F.dueno);app.reiniciarMemoria();tab(app,"home");}
+      expect(mal).toEqual([]);});
     humoLetra({semilla:F.dueno,rutina:"gym_pierna",cargado:"prensa_inclinada"});
   });
 

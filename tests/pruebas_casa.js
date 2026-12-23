@@ -373,10 +373,20 @@
       for(const id of t){const k=Object.keys(R).find(k=>R[k].list.indexOf(id)>=0),D=F.madre();if(!k&&!Object.keys(R).some(k=>(R[k].extras||[]).indexOf(id)>=0))continue;
         const kk=k||Object.keys(R).find(k=>(R[k].extras||[]).indexOf(id)>=0);if(!k)D.rp_extras={[kk]:[id]};delete D.rp_session;delete D.rp_doses;
         await abre(app,()=>D,kk,id);expect({[id]:app.ev("steps[stepi].seconds")}).toEqual({[id]:app.w.progDose(kk,id).holdSec});
-        inicia(app);expect({[id]:!!app.$("#pareT")}).toEqual({[id]:EX[id].type!=="cardio"});
-        if(EX[id].type==="cardio")expect(app.w.getComputedStyle(app.$("#guided .gpie")).display).toBe("none");
+        inicia(app);expect({[id]:app.texto("#guided .gpie")}).toEqual({[id]:"Paré antes"});
         await acaba(app);expect({[id]:(holds(app,id)||[]).length}).toEqual({[id]:EX[id].type==="cardio"?0:1});app.w.clearTimer();}
       expect(errores(app)).toBe(n0);app.reiniciarMemoria();});
+    /* la caminadora abre cada dia de gimnasio: con la cuenta en marcha no habia forma de darla por hecha */
+    test("la caminadora también se para antes: queda hecha y se pasa al siguiente, sin anotar nada; un toque sin querer vuelve a «Iniciar»",async app=>{
+      for(const [k,id] of [["gym_empuje","caminadora"],["salud_fuerza_a","marcha_sitio"]]){await abre(app,F.vacio,k,id);const l=app.w.effList(k),sig=l[l.indexOf(id)+1];
+        inicia(app);app.calma();quedan(app,app.ev("steps[stepi].seconds")*1000-300);app.$("#pareT").click();
+        expect([id,app.ev("steps[stepi].id"),app.ev("tId"),!!app.$("#startT"),app.w.isChecked(k,id)]).toEqual([id,id,null,true,false]);
+        /* el segundo toque de «Iniciar» no la para */
+        await app.espera(800);inicia(app);app.$("#pareT").click();expect([id,app.ev("tId")!==null]).toEqual([id,true]);
+        await para(app,130>app.ev("steps[stepi].seconds")?60:130);
+        expect([id,app.ev("steps[stepi].id"),app.w.isChecked(k,id),holds(app,id)]).toEqual([id,sig,true,undefined]);
+        expect(!!app.$("#guided .ring.rest")).toBe(false);app.w.clearTimer();}
+      app.reiniciarMemoria();});
     test("a 320 px y con la letra al 200 %, «Paré antes» y lo de la última vez caben",async app=>{
       const fr=app.frame,w=fr.style.width;
       try{fr.style.width="320px";await abre(app,conHolds({[EQ]:eq(2,20)},{rp_doses:{[Q]:{[EQ]:{nivel:1}}}}),Q,EQ);inicia(app);
@@ -416,6 +426,12 @@
       expect([o.hoy,o.fin,o.done,o.lista]).toEqual(["22,5 kg c/u × 8",["22,5 kg c/u × 8"],["22,5 kg c/u × 8"],"22,5 kg c/u × 8"]);
       expect(o.dia).toContain("22,5 kg c/u × 8");expect(o.curva).toContain("última 22,5 kg c/u × 8");
       expect(o.ficha).toEqual(["22,5 kg c/u × 8","20 kg c/u × 8, 20 kg c/u × 7"]);});
+    /* «Peso · Reps» iba en minusculas con mancuernas y en versales con maquina, una serie tras otra */
+    test("las etiquetas de la serie se escriben igual con mancuernas, con máquina, por lado y sin peso",async app=>{
+      const formas={},EX=app.ev("EX");
+      for(const [k,id] of [[GE,PB],["gym_tiron","jalon_pecho"],[GE,"rotacion_externa_db"],["gym_tiron","colgado_escapular"]]){await abre(app,()=>F.vacio(),k,id);const l=app.$$("#guided .logrow .lab");expect([id,l.length]).toEqual([id,EX[id].load===true?2:1]);
+        l.forEach(e=>{const c=app.w.getComputedStyle(e),f=[c.textTransform,c.fontWeight,c.letterSpacing,c.fontSize,c.color].join(" ");(formas[f]=formas[f]||[]).push(id+": "+txt(e));});}
+      expect([Object.keys(formas).length,JSON.stringify(formas)]).toEqual([1,JSON.stringify(formas)]);expect(Object.keys(formas)[0]).toMatch(/^none /);app.reiniciarMemoria();});
     test("con una sola mancuerna, «Peso (kg)» y sin «c/u»: no hay otra que contar",async app=>{
       const o=await recorre(app,con(A,"sentadilla_goblet",9,[10,10],{rp_extras:{[A]:["sentadilla_goblet"]}}),A,"sentadilla_goblet",9,11);
       expect([o.labs,o.previo,o.ultima,o.hoy,o.fin,o.lista,o.ficha[0]]).toEqual([["Peso (kg)","Reps"],"9 kg × 10","La última vez: 9 kg × 10, 9 kg × 10","9 kg × 11",["9 kg × 11"],"9 kg × 11","9 kg × 11"]);

@@ -1232,7 +1232,8 @@
       app.sembrar(D);app.w.openRoutine(K);
       expect(app.$("#routine .ex.next").dataset.ex).toBe("press_banca_db");
       expect(!!fila(app,"press_banca_db").querySelector(".diag.big")).toBe(true);
-      expect(cifras(app)).toEqual({anillo:"1/14",boton:"1/14"});
+      /* a medias aun no esta hecho (HU-95): su fila sigue sin visto, y la cifra es la de los vistos */
+      expect(cifras(app)).toEqual({anillo:"0/14",boton:null});expect(app.texto("#routCta .btn:not(.sec)")).toBe("Continuar");
       app.$("#routCta .btn:not(.sec)").click();
       expect([app.ev("stepi"),app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual([i,"press_banca_db",2]);
       /* con el ejercicio ya visto desde la lista, el guardado deja de mandar */
@@ -1241,7 +1242,19 @@
       app.$("#routCta .btn:not(.sec)").click();
       expect([app.ev("stepi"),app.ev("steps[stepi].id")]).toEqual([0,app.w.effList(K)[0]]);
       app.reiniciarMemoria();});
-    test("el botón y el anillo dicen la misma cifra con 0 hechos, a medias, con series sin visto y con todos hechos",app=>{
+    /* con dos vistos y el tercero por la serie 2, el boton decia «3 de 14 hechos» y la lista enseñaba dos */
+    test("un ejercicio a medias no cuenta como hecho en ningún sitio: la cifra es la de los vistos de la lista",async app=>{
+      desdeCero(app);const l=app.w.effList(K);l.slice(0,2).forEach(id=>fila(app,id).querySelector(".exck").click());
+      app.w.startRoutine("press_banca_db");app.ev("curW=20");app.w.logSet();app.ev("clearTimer()");expect(app.leer("rp_session").log.press_banca_db).toHaveLength(1);
+      app.$("#guided .gcount").click();expect(app.texto("#planBody .finhead")).toContain("2 de 14 hechos");app.w.closePlan();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");await app.espera(30);
+      app.w.openRoutine(K);expect(app.$$("#routine .exgroup .ex.checked")).toHaveLength(2);expect(cifras(app)).toEqual({anillo:"2/14",boton:"2/14"});
+      app.w.renderHome();expect(app.texto("#todayCard")).toContain("2 de 14 hechos · sin cerrar · 1 serie");expect(app.w.remText(app.w.today())).toBe("Te quedan 12 ejercicios de Empuje");
+      app.w.openRoutine("gym_tiron");app.$("#routCta .btn:not(.sec)").click();expect(app.texto("#planBody")).toContain("Empuje · 2 de 14 hechos · 1 serie");app.w.closePlan();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");await app.espera(30);
+      /* al terminar todas sus series si, y sigue por donde iba */
+      app.w.openRoutine(K);app.$("#routCta .btn:not(.sec)").click();expect([app.ev("steps[stepi].id"),app.ev("steps[stepi].setNo")]).toEqual(["press_banca_db",2]);
+      for(let i=2;i<=4;i++){app.ev("curW=20");app.w.logSet();app.ev("clearTimer()");if(i<4)app.w.skipRest();}
+      app.w.skipRest();app.ev("clearTimer()");app.w.openRoutine(K);expect(cifras(app)).toEqual({anillo:"3/14",boton:"3/14"});app.reiniciarMemoria();});
+    test("el botón y el anillo dicen la misma cifra con 0 hechos, a medias, con series sin visto (que no suman) y con todos hechos",app=>{
       desdeCero(app);const l=app.w.effList(K);
       expect(cifras(app)).toEqual({anillo:"0/14",boton:null});
       expect(app.texto("#routCta .btn:not(.sec)")).toBe("Empezar Empuje");
@@ -1250,9 +1263,9 @@
       /* la de aMedias: tres vistos, uno de ellos con series */
       app.reiniciarMemoria();app.sembrar(F.aMedias);app.w.openRoutine(K);
       expect(cifras(app)).toEqual({anillo:"3/14",boton:"3/14"});
-      /* series sin visto tambien cuentan, en los dos */
+      /* una serie sin visto no suma, en ninguno de los dos (HU-95) */
       app.w.startRoutine("fondos_paralelas");app.$("#guided .gbtn.go").click();app.ev("clearTimer()");
-      app.w.openRoutine(K);expect(cifras(app)).toEqual({anillo:"4/14",boton:"4/14"});
+      app.w.openRoutine(K);expect(cifras(app)).toEqual({anillo:"3/14",boton:"3/14"});
       l.forEach(id=>{const f=fila(app,id);if(!f.classList.contains("checked"))f.querySelector(".exck").click();});
       expect(cifras(app)).toEqual({anillo:"14/14",boton:"14/14"});
       expect(app.$("#routine .ex.next")).toBe(null);
@@ -1289,6 +1302,10 @@
         const nx=app.$("#routine .ex.next .exstart"),otro=app.$("#routine .ex:not(.next):not(.checked) .exstart");
         expect(app.w.getComputedStyle(nx).backgroundColor).toBe(app.w.getComputedStyle(otro).backgroundColor);});
       app.doc.documentElement.setAttribute("data-theme","dark");app.reiniciarMemoria();});
+    test("las etiquetas se leen con palabras: ni «×/sem» ni otra clave",async app=>{
+      desdeCero(app);const mal=[];
+      for(const k of Object.keys(app.ev("ROUTINES"))){app.w.openRoutine(k);app.$$("#routine .badge,#routine .chip").map(b=>b.textContent.trim()).filter(t=>/[×/\d]/.test(t)).forEach(t=>mal.push(k+": "+t));}
+      expect(mal).toEqual([]);app.reiniciarMemoria();});
     test("cada fila: nombre, objetivo y como mucho una etiqueta; la familia, una vez en la cabecera del bloque; el cambio dice «Cambiar»",async app=>{
       desdeCero(app);const malos=[];
       for(const k of Object.keys(app.ev("ROUTINES"))){app.w.openRoutine(k);await app.espera(30);
@@ -1802,9 +1819,11 @@
       (app.ev("histIndex()")[hoy]||[]).filter(x=>x.key===K).forEach(x=>(x.ids||[]).forEach(id=>g.add(id)));
       const hechos=l.filter(id=>g.has(id));
       expect(hechos).toContain(PB);expect(hechos.length).toBeLessThan(l.length);
-      expect(app.texto("#routProg b")).toBe(hechos.length+"/"+l.length);
-      const bt=app.$("#routCta .btn");expect(bt.textContent).toContain(hechos.length+" de "+l.length);
-      expect(bt.textContent).not.toContain("Empezar");
+      /* una serie de cuatro: guardada, pero sin visto. Ni «hecho» ni «Empezar» (HU-95) */
+      const vistos=()=>app.$$("#routine .exgroup .ex.checked").length;
+      expect(app.texto("#routProg b")).toBe(vistos()+"/"+l.length);expect(vistos()).toBe(0);expect(app.$("#routCta .btn").textContent.trim()).toBe("Seguir");
+      app.$('#routine .ex[data-ex="'+PB+'"] .exck').click();expect(app.texto("#routProg b")).toBe("1/"+l.length);app.w.markCheck(K,PB,false);app.w.clearSess();app.w.openRoutine(K);
+      const bt=app.$("#routCta .btn");expect(bt.textContent).not.toContain("Empezar");
       bt.click();expect(app.ev("steps[stepi].id")).toBe(l.find(id=>!g.has(id)));
       app.reiniciarMemoria();});
     /* ---- revision del guiado (ciclo 2): series ya anotadas al llegar y toque doble al entrar ---- */
@@ -2153,12 +2172,12 @@
           fijo(app).click();await app.espera(ms);fijo(app).click();
           if(app.ev("stepi")!==i||!app.$("#guided .ring.rest"))mal.push(ms+" ms: salta el descanso");
           app.w.clearTimer();await app.espera(720);const t=app.ev("steps").find(x=>x.kind==="timer");app.w.startRoutine(t.id);const j=app.ev("stepi"),pain=JSON.stringify(app.leer("rp_pain"));
-          /* la pagina, donde «Más» queda justo detras del boton: al irse la barra, es lo que hay bajo el dedo */
+          /* la pagina, con «Más» justo detras del boton. La barra ya no se va (HU-95): bajo el dedo queda «Paré antes», que no debe oir el segundo toque */
           const r=caja(fijo(app)),y=r.top+r.height/2,sk=app.$("#masBtn"),alto=()=>{const c=caja(sk);return c.top+c.height/2;};
           app.w.scrollBy(0,alto()-y);expect(Math.abs(alto()-y)).toBeLessThan(2);
           fijo(app).click();expect(app.ev("tId")).not.toBe(null);await app.espera(ms);
-          const c=caja(sk),e=app.doc.elementFromPoint(c.left+c.width/2,y);expect(sk.contains(e)).toBe(true);e.click();
-          if(app.ev("stepi")!==j||app.ev("tId")===null||app.$("#masov.show")||JSON.stringify(app.leer("rp_pain"))!==pain)mal.push(ms+" ms: tras «Iniciar» toca lo de debajo");}}
+          const c=caja(sk),e=app.doc.elementFromPoint(c.left+c.width/2,y);expect(e.id).toBe("pareT");e.click();
+          if(app.ev("stepi")!==j||app.ev("tId")===null||app.$("#masov.show")||JSON.stringify(app.leer("rp_pain"))!==pain)mal.push(ms+" ms: tras «Iniciar» para la cuenta o toca lo de debajo");}}
       finally{deVuelta(app);}
       expect(mal).toEqual([]);});
     test("el aviso de Deshacer no baja hasta el botón fijo aunque sea el único hueco",async app=>{

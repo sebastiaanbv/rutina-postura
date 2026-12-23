@@ -272,6 +272,14 @@
       t.net.ultima().ok(new Response("{}"));
       expect(await texto(ev2)).toBe("{}");});
 
+    /* HU-89: es codigo que se carga al usarlo; con otra version que index.html, no valdria */
+    test("entrenador.js se guarda al instalar y va red primero, como index.html; sin red, sale su copia",async()=>{
+      const s=await montar(),ev=s.pedir("entrenador.js","no-cors"),plazo=s.rel.plazos()[0];
+      expect(s.assets).toContain("entrenador.js");s.net.ultima().ok(new Response("v36 entrenador"));
+      expect(await texto(ev)).toBe("v36 entrenador");await fin(ev);expect(await s.cs.lee("entrenador.js")).toBe("v36 entrenador");
+      const ev2=s.pedir("entrenador.js","no-cors");s.net.ultima().no(new TypeError("Failed to fetch"));expect(await texto(ev2)).toBe("v36 entrenador");
+      const ev3=s.pedir("entrenador.js","no-cors");await s.rel.avanzar(plazo);expect(await texto(ev3)).toBe("v36 entrenador");});
+
     test("figuras e iconos siguen saliendo de la caché sin tocar la red, y lo de fuera no se toca",async()=>{
       const s=await montar();await (await s.cs.open(s.figuras)).put("figs/dip.js",new Response("v35 /rutina/figs/dip.js"));
       const ev=s.pedir("figs/dip.js","no-cors"),ev2=s.pedir("icon-192-v25.png","no-cors");
