@@ -2274,6 +2274,20 @@
       expect(kr(va(app,PB,GE,[ses(2,GE,30,6,[0,0,0,0])]))).toEqual([30,6]);
       expect(va(app,PB,GE,[ses(2,GE,30,5,[0,0,0,0])])).toEqual({w:30,reps:6,why:"La vez pasada 5: hoy 6 con el mismo peso"});
       expect(va(app,PB,GE,[ses(5,GE,30,5,[0,0,0,0]),ses(2,GE,30,5,[0,0,0,0])]).fallos).toBe(true);});
+    /* v58: 24 kg × 9, 9, 9 y 14 al maximo se leia «Llegaste al límite: repite 9», para siempre. A 9 le sobraban cinco */
+    test("lo que una serie hizo de más sobre la primera también le sobraba: la última al máximo no deja clavado",app=>{
+      const p=(r,l,id,k)=>va(app,id||PB,k||GE,[ses(2,k||GE,30,r,l)]);
+      [[[8,8,8,14],[2,2,2,0]],[[8,8,8,14],[null,null,null,0]],[[8,8,8,9],[2,2,2,0]],[[8,8,8,10],[1,1,1,0]],[[8,8,10,8],[2,2,0,2]],[[8,10,8,8],[0,2,1,0]]].forEach(([r,l])=>expect({[r+" @ "+l]:p(r,l)}).toEqual({[r+" @ "+l]:PASA(8)}));
+      expect(kr(va(app,EC,GP,[ses(2,GP,35,9,[1,1,0]),ses(1,GP,35,[9,9,14],[1,1,0])]))).toEqual([35,10]);
+      /* una mas en una serie del medio, al limite: a la primera le quedaba una */
+      expect(p([8,9,8,8],[2,0,2,2]).why).toBe("Solo te quedaba una más: repite 30 kg × 8 hasta que te sobren dos");
+      /* y lo de siempre: con menos o las mismas que la primera, el limite es el limite */
+      expect(p([8,8,8,8],[2,2,2,0]).frena).toBe(true);expect(p([8,8,7,6],[2,1,1,0]).frena).toBe(true);
+      /* otro peso no cuenta: el 14 fue con menos kilos */
+      const otro=ses(2,GE,30,[8,8,8,14],[2,2,0,0]);otro.sets[3].w=20;expect(va(app,PB,GE,[otro]).frena).toBe(true);
+      /* siguiendo la app, con la ultima siempre al maximo y la fuerza quieta en 14: sube, no se queda */
+      const L=[];let t={w:30,reps:8};for(let i=0;i<4;i++){L.forEach((x,j)=>{const d=F.fecha(3*(4-j));x.date=d;x.t=Date.parse(d+"T18:00:00");});L.push(ses(0,GE,t.w,[t.reps,t.reps,t.reps,14],[2,2,2,0]));t=va(app,PB,GE,L);}
+      expect(t.w).toBeGreaterThan(30);});
     test("en un aislamiento la última serie puede ir al límite, que es lo que dice su consejo; las demás, no",app=>{
       expect(app.w.esAislado(EC)).toBe(true);expect(app.w.esAislado(EL)).toBe(true);expect(app.w.esAislado(PB)).toBe(false);expect(app.w.esAislado("remo_maquina")).toBe(false);
       expect(app.ev("EX."+EC).coach).toContain("la última serie al fallo técnico");

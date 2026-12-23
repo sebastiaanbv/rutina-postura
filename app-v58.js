@@ -4827,17 +4827,23 @@ function ponSemana(d){const s=loadSemana(),p=loadPlan();
    otra semana se quedan, que son unas vacaciones y no lo que se esta mirando; y la que era toda de
    descanso lo sigue siendo con los dias nuevos. La de ahora, igual, y tambien con los que ya pasaron: el
    martes que hoy, miercoles, pasa a ser de fuerza se deberia sin poder hacerlo. Solo despierta dia, si aun
-   esta por venir. Con media semana en descanso, el que ya paso y es nuevo tampoco se debe, salvo que ocupe el
-   sitio de uno que se fallo. Donde se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
+   esta por venir. Donde se paso un entreno de un dia a otro, no: sin su otra mitad se perderia */
+/* v58: los dias de esta semana que ya pasaron y con el plan p serian de fuerza sin haberlo sido: no se deben.
+   Con lunes, miercoles y viernes hechos, sumar el jueves un domingo dejaba «3 de 4» y la racha en cero. Si a la
+   vez se quita otro que ya paso, uno ocupa su sitio: pasar el que se fallo a otro dia no lo borra. La semana
+   que era toda de descanso lo sigue siendo (ponPlan), y la del primer plan la lleva metaViva. Con el plan vaciado
+   esta semana ya no se sabe cual era: se deben todos (HU-110) */
+function vaciado(l){const h=prefGet("planHasta","");return FECHA.test(h)&&lunDe(h)===l;}
+function yaNoSeDeben(p){const a=loadPlan(),s=loadSemana(),n=today(),l=lunDe(n),va=(q,f)=>esFuerza(planCrudo(f,s,q)),de=planDesde(),
+    ido=a.some(esFuerza)&&!semDescanso(l)&&!vaciado(l)?DIAS7.map(i=>masDias(l,i)).filter(f=>f<n&&f>=de):[];
+  return ido.filter(f=>va(p,f)&&!va(a,f)).slice(ido.filter(f=>va(a,f)&&!va(p,f)).length);}
 function ponPlan(p,dia){const a=loadPlan(),s=loadSemana(),crudo=JSON.stringify(s),n=today(),l0=lunDe(n),
     sem=Object.keys(s).filter(f=>f>=n).map(lunDe).filter(sinRepetir).filter(l=>DIAS7.every(i=>(s[masDias(l,i)]||"rest")==="rest")),
-    libres=sem.filter(semDescanso),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0,
-    ido=sem.indexOf(l0)<0||libres.indexOf(l0)>=0?[]:DIAS7.map(i=>masDias(l0,i)).filter(f=>f<n),debia=f=>esFuerza(planCrudo(f,s,a)),
-    nuevos=ido.filter(f=>esFuerza(p[dowDe(f)])&&!debia(f)).slice(ido.filter(f=>debia(f)&&!esFuerza(p[dowDe(f)])).length);
+    libres=sem.filter(semDescanso),quedan=sem.filter(l=>l>l0).concat(libres),toca=f=>dowDe(f)===dia&&f>=n&&lunDe(f)===l0,nuevos=yaNoSeDeben(p);
   /* HU-110: el primero que se pone lleva su fecha (metaViva). Vaciarlo y volver a ponerlo la misma semana
      no es poner uno: se deben los mismos dias */
-  const habia=a.some(esFuerza),hasta=prefGet("planHasta","");
-  if(habia!==p.some(esFuerza)&&(habia||!FECHA.test(hasta)||wkKey(dlocal(hasta))!==wkKey(new Date()))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
+  const habia=a.some(esFuerza);
+  if(habia!==p.some(esFuerza)&&(habia||!vaciado(l0))&&!prefSet(habia?"planHasta":"planDesde",today()))return false;
   Object.keys(s).forEach(f=>{const i=dowDe(f);if(toca(f)||f>=n&&quedan.indexOf(lunDe(f))<0&&(i===dia||(a[i]||null)!==(p[i]||null)))delete s[f];});
   nuevos.forEach(f=>{s[f]="rest";});
   libres.forEach(l=>DIAS7.forEach(i=>{const f=masDias(l,i);if(esFuerza(p[i])&&!toca(f))s[f]="rest";}));
@@ -4972,6 +4978,9 @@ function semPasa(b){semD.pasa=!semD.pasa;b.setAttribute("aria-pressed",semD.pasa
 function semPlan(){const p=loadPlan(),n="next:"+ruedaMia();
   return DIAS7.map(i=>semD.m[i]?esFuerza(p[i])&&!(semD.pasa&&esNext(p[i]))?p[i]:n:ROUTINES[p[i]]&&!esFuerza(p[i])?p[i]:"rest");}
 const enLista=l=>l.slice(0,-1).join(", ")+(l.length>1?" y ":"")+l[l.length-1];
+/* lo que cambia la meta al pasar del plan p a q; tambien en las tarjetas del entrenador */
+function metaPasa(p,q){const n=x=>x.filter(esFuerza).length,ya=n(q)?yaNoSeDeben(q).length:0;
+  return (n(q)&&n(q)!==(n(p)||3)?[`La meta pasa a ${n(q)} ${plural(n(q),"día","días")} de fuerza por semana.`]:[]).concat(ya?`Esta semana no se ${plural(ya,"debe el que ya pasó","deben los que ya pasaron")}.`:[]);}
 function pintaSem(){const p=loadPlan(),q=semPlan(),n=q.filter(esFuerza).length,l=[],
     /* pasar un «Siguiente de…» al del otro sitio no es quitarlo */
     se=(v,i)=>esEntreno(v)&&v!==q[i]&&!(esNext(v)&&esNext(q[i])),
@@ -4983,7 +4992,7 @@ function pintaSem(){const p=loadPlan(),q=semPlan(),n=q.filter(esFuerza).length,l
     Object.keys(ROTA).filter(g=>q.indexOf("next:"+g)>=0).forEach(g=>l.push(`Se turnan ${esc(enLista(rotaKeys(g).map(planShort)))}. Si un día no vas, esa queda para el siguiente.`));
     const sale=p.filter((v,i)=>se(v,i)&&p.findIndex((x,j)=>x===v&&se(x,j))===i);
     if(sale.length)l.push("Se quita: "+enLista(sale.map(v=>`${nom(v)} (${dias(j=>p[j]===v&&se(v,j))})`))+".");
-    if(n!==weekGoal())l.push(`La meta pasa a ${n} ${plural(n,"día","días")} de fuerza por semana.`);
+    l.push(...metaPasa(p,q));
     if(n===1)l.push("Con uno ya empiezas. Cuando puedas, suma otro.");
     if(n===7)l.push("Con siete no descansas nunca. Deja uno libre: ahí es cuando el cuerpo mejora.");}
   else l.push("Marca al menos un día.");
@@ -8596,11 +8605,14 @@ function algunaAlLimite(rec,lim){return ((rec&&rec.sets)||[]).some(s=>{const r=r
    La progresion doble suma una rep cada vez, y en su peso eso acaba en el fallo casi en cada serie. Para
    ganar musculo se trabaja con 1 a 3 en reserva: una mas solo se pide si tras ella aun quedaria alguna.
    Frena un 0 o un 1 en cualquier serie que no sea la ultima; en la ultima, que ya llega cansada, solo un
-   0, y en un aislamiento ni eso: alli el fallo cansa menos y algun consejo lo pide. Devuelve la menor
-   reserva que frena (0 o 1) entre las series que cumplen vale, o null */
+   0, y en un aislamiento ni eso: alli el fallo cansa menos y algun consejo lo pide. La reserva se mide en las
+   repeticiones de la primera, que es la que se repite: 9, 9, 9 y 14 al maximo son cinco de sobra a 9 (sobraEn),
+   y con dos de mas en cualquiera ya no se frena. Devuelve la menor reserva que frena (0 o 1) entre las series
+   que cumplen vale, o null */
 function esAislado(id){return /^(aisla|aductores|gemelo|antebrazo)/.test(patronDe(id));}
-function alLimite(id,rec,vale){const l=rec.sets,ult=esAislado(id)?-1:0;let m=null;
-  l.forEach((s,i)=>{const r=rirDe(s);if(r!=null&&vale(s)&&r<=(i<l.length-1?1:ult)&&(m==null||r<m))m=r;});return m;}
+function sobraEn(rec,vale){const r0=repsDe(rec.sets.find(vale));return rec.sets.map(s=>{const r=vale(s)?rirDe(s):null;return r==null?null:r+Math.max(0,repsDe(s)-r0);});}
+function alLimite(id,rec,vale){const l=rec.sets,ult=esAislado(id)?-1:0,r0=repsDe(l.find(vale));let m=null;if(l.some(s=>vale(s)&&repsDe(s)>r0+1))return null;
+  sobraEn(rec,vale).forEach((r,i)=>{if(r!=null&&r<=(i<l.length-1?1:ult)&&(m==null||r<m))m=r;});return m;}
 /* la menor reserva anotada en la sesion, null si ninguna serie la trae */
 function rirMin(rec){let m=null;((rec&&rec.sets)||[]).forEach(s=>{const r=rirDe(s);if(r!=null&&(m==null||r<m))m=r;});return m;}
 /* ---- HU-112: los primeros entrenos ----
@@ -8687,7 +8699,7 @@ function todayTarget(k,id,LOGS,normal){const m=metaDe(k,id,LOGS,normal),t=m&&sin
 function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.subeCarga||t.mantiene||t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio)return t;
   const [u,p]=partida(k,id,LOGS||loadLogs(),2),vale=x=>t.a!=null?ayudaDe(x)===t.a:Math.abs((Number(x.w)||0)-t.w)<1e-9,
     s=u&&u.sets.find(vale),m=s?alLimite(id,u,vale):null,min=rangoEn(k,id)[0],r1=repsDe(s),q=p&&p.sets.find(vale);
-  if(m==null||r1<min||r1>=t.reps||rirMin(u)>0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
+  if(m==null||r1<min||r1>=t.reps||sobraEn(u,vale).indexOf(0)<0&&q&&repsDe(q)===r1&&alLimite(id,p,vale)===m)return t;
   const r=m===0&&rirDe(s)===0?Math.max(min,r1-1):r1,menos=r<r1,n={w:t.w,reps:r,frena:true},
     que=t.a!=null?kgAyuda(t.a)+" × "+r:t.w>0?fmtW(t.w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"),
     /* en el techo, el escalon se sigue ofreciendo: «Usa una banda más dura, o …» */
