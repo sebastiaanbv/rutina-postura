@@ -440,7 +440,7 @@ function entEjs(a){const out=[];
    Con el de ayer aun abierto pasada la medianoche (HU-136), «hoy» es ayer y la
    hora de ahora ya no es suya: va al final de ese dia, detras del abierto */
 const entEsYa=D=>D===ds(new Date());
-function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():entEsYa(D)?Date.now():dlocal(D).getTime()+(D===today()?86340000:43200000);
+function entSello(D,hora){let t=hora?new Date(D+"T"+hora+":00").getTime():entEsYa(D)?Date.now():new Date(D+(D===today()?"T23:59:00":"T12:00:00")).getTime();
   const ya={[sessCommitted]:1},L=loadLogs();loadHist().forEach(x=>{ya[histStamp(x)]=1;});
   Object.keys(L).forEach(id=>L[id].forEach(r=>{if(r.date===D)ya[r.t]=1;}));
   while(ya[t])t++;return t;}
@@ -500,12 +500,12 @@ function entCorrige(c){let q=entQue(c);if(q.e)return false;const id=c.ejercicio_
       sessionLog[id]=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||Date.now()+i}));touchSess(null);prRecalc(id);
       const v=hecho||l.length>=(doseHoy(k,id).sets||1);if(v!==isChecked(k,id)&&(v||!l.length))markCheck(k,id,v);
       return !soloEnMemoria(k);}finally{curRoutine=cu;}}
-  const L=jget("rp_logs",{}),a=L[id]||(L[id]=[]),ss=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||q.t+i}));
+  let sin=false;const L=jget("rp_logs",{}),a=L[id]||(L[id]=[]),ss=l.map((s,i)=>Object.assign({},s,{t:(q.antes[i]||{}).t||q.t+i}));
   if(q.ri<0){const r=conReps(k,id,{date:q.D,sets:ss,k:k,t:q.t});if(!ss.length)r.checked=true;entPonRegistro(a,r);}
-  else if(!ss.length&&!hecho)a.splice(q.ri,1);
+  else if(!ss.length&&!hecho){a.splice(q.ri,1);sin=true;}
   else{a[q.ri].sets=ss;if(ss.length)delete a[q.ri].checked;}
   if(!a.length)delete L[id];
-  return jset("rp_logs",L)&&entRehaz(q.x,q.D,k,id);}
+  return jset("rp_logs",L)&&entRehaz(q.x,q.D,k,id)&&(!sin||quitaVistos(q.D,k,null,id));}
 /* quitar una sesion entera, o llevarla a otro dia (a) con su hora: la entrada y
    sus series, que se casan por el sello como en calSessDel */
 function entLleva(c,a){const D=fechaDe(c.dia),k=c.rutina,x=entUna(D,k,c.hora).x,t=Date.parse(x.iso),L=jget("rp_logs",{}),h=jget("rp_history",[]),

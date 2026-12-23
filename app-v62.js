@@ -1372,8 +1372,11 @@ let finDe=null,nocheTxt=null,nocheS=null;
 function today(){const n=new Date(),h=ds(n);return n.getHours()<6&&deAnoche(n)||h;}
 function deAnoche(n){const a=new Date(n);a.setDate(a.getDate()-1);const ayer=ds(a);if(finDe===ayer)return ayer;
   let t=null;try{t=localStorage.getItem("rp_session");}catch(e){}
-  if(t!==nocheTxt){nocheTxt=t;nocheS=null;const s=t&&loadSess();if(s)nocheS={f:s.date,t:Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(s.log))};}
-  return nocheS&&nocheS.f===ayer&&n-nocheS.t<QUIETA_MS?ayer:null;}
+  if(t!==nocheTxt||nocheS&&nocheS.repaso){nocheTxt=t;nocheS=null;const s=t&&loadSess();if(s)nocheS={f:s.date,t:Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(s.log)),repaso:soloRepaso(s)};}
+  return nocheS&&!nocheS.repaso&&nocheS.f===ayer&&n-nocheS.t<QUIETA_MS?ayer:null;}
+/* se volvio a abrir la que ese dia ya se guardo y no hay nada nuevo: no es un entreno, y no sujeta el dia */
+function soloRepaso(s){const g=loggedOn(s.date,s.key);
+  return Object.keys(g).length>0&&!Object.keys(s.log||{}).some(id=>s.log[id].length)&&!Object.keys(checksOn(s.date,s.key)).some(id=>!g[id]);}
 /* ese dia, como fecha: para la semana, el mes y lo que se cuenta hacia atras */
 function diaHoy(){return dlocal(today());}
 /* "AAAA-MM-DD" a medianoche LOCAL. new Date("2026-09-23") la lee como UTC, y
@@ -4784,9 +4787,9 @@ function ofrecerDeshacer(u,foco){
 /* sin desplazar: con el dedo el foco no se ve, y la pantalla no debe saltar */
 function enfocarGuiado(){const b=document.querySelector("#guided.active .gbtn");if(b)b.focus({preventScroll:true});}
 function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
-  const foco=$("toast").contains(document.activeElement);let n=0;const ids=[];
+  const foco=$("toast").contains(document.activeElement);let n=0,no=0;const ids=[];
   pila.slice().reverse().forEach(u=>{
-    if(u.src==="s"){if(sessionLogKey!==u.k)return;   /* la sesion ya se cerro */
+    if(u.src==="s"){if(sessionLogKey!==u.k){no++;return;}   /* la sesion ya se cerro */
       /* si se habia ido su ultima serie, el ejercicio vuelve a su puesto: el
          orden de la sesion es el de rp_session y el del historial */
       if(!sessionLog[u.id]){const o=Object.assign({},sessionLog);Object.keys(o).forEach(k=>{delete sessionLog[k];});
@@ -4797,7 +4800,8 @@ function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
       else{const r=a[u.ri];if(r&&r.sets)r.sets.splice(Math.min(u.si,r.sets.length),0,u.x);}});
     n++;});
   /* el foco lo pone deshacer al final: el aviso que se va ya no lo mueve */
-  if(n){toastFin=null;toast(ic("check","sm")+" "+(n===1?"Serie recuperada":n+" series recuperadas"));}else toastFuera();
+  if(n){toastFin=null;toast(ic("check","sm")+" "+(n===1?"Serie recuperada":n+" series recuperadas"));}
+  else if(no)toast("Ese entreno ya se cerró: "+(no===1?"la serie no volvió. Puedes ponerla":"las series no volvieron. Puedes ponerlas")+" desde el Calendario.",7000);else toastFuera();
   /* se guarda despues del aviso: si no cabe, el de "No cupo" queda encima.
      Los records siguen a sus series (HU-10): se rehacen los de cada
      ejercicio devuelto, y la serie se pinta despues, ya con su marca */
@@ -6956,9 +6960,11 @@ function calSessDel(iso,key){const h=loadHist(),x=h.find(e=>e.iso===iso&&e.key==
 /* HU-137: quitado un entreno del dia D, lo suyo vuelve a estar sin hacer: con sus vistos y su marca de volcado
    ahi, repetirlo ese dia no guardaba lo hecho solo con visto. Se queda lo de otro rato de k que siga guardado y lo
    marcado en el que este abierto. Va despues de quitarlo de rp_history. a: el dia al que se llevo, si no se borro */
-function quitaVistos(D,k,a){const C=loadChecks(),G=loadLogged(),c=(C[D]||{})[k]||{},g=(G[D]||{})[k]||{},abierta=sesionDe(k,D),log=abierta?sessLog(k):{},queda={};
-  (histIndex()[D]||[]).forEach(x=>{if(x.key===k)idsDe(x.ids).forEach(id=>{queda[id]=1;});});
-  const saca=(o,v,sigue)=>{const van=Object.keys(v).filter(id=>!queda[id]&&!sigue(id));if(!van.length)return false;
+function quitaVistos(D,k,a,solo){const C=loadChecks(),G=loadLogged(),c=(C[D]||{})[k]||{},g=(G[D]||{})[k]||{},abierta=sesionDe(k,D),log=abierta?sessLog(k):{},queda={};
+  /* solo: se quito el registro de un ejercicio, no el entreno; se queda si tiene otro ese dia */
+  if(solo){if((loadLogs()[solo]||[]).some(r=>r.date===D&&r.k===k))return true;}
+  else (histIndex()[D]||[]).forEach(x=>{if(x.key===k)idsDe(x.ids).forEach(id=>{queda[id]=1;});});
+  const saca=(o,v,sigue)=>{const van=Object.keys(v).filter(id=>(!solo||id===solo)&&!queda[id]&&!sigue(id));if(!van.length)return false;
     van.forEach(id=>{if(a){o[a]=o[a]||{};o[a][k]=Object.assign({},o[a][k],{[id]:v[id]});}delete v[id];});
     if(!Object.keys(v).length)delete o[D][k];if(!Object.keys(o[D]).length)delete o[D];return true;},
     dc=saca(C,c,id=>abierta&&(!g[id]||log[id])),dg=saca(G,g,()=>false);
@@ -7306,11 +7312,11 @@ function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r
   /* HU-33: un registro de solo visto sigue ahi aunque se quede sin nota */
   const n=limpiaNota($("sefNota").value),solo=!all&&n!==n0&&JSON.stringify(sets)===JSON.stringify(r.sets||[]);
   if(n)r.note=n;else delete r.note;
-  if(sets.length)r.sets=sets;else if(all||!visto)arr.splice(ri,1);
+  const fuera=!sets.length&&(all||!visto);if(sets.length)r.sets=sets;else if(fuera)arr.splice(ri,1);
   if(!arr.length)delete logs[id];
-  const foto=fotoClaves(["rp_logs","rp_history","rp_streak"]),nota=solo||visto&&!all,x=!nota&&r.t&&loadHist().find(e=>e.key===r.k&&Date.parse(e.iso)===r.t);
+  const foto=fotoClaves(["rp_logs","rp_history","rp_streak","rp_checks","rp_logged"]),nota=solo||visto&&!all,x=!nota&&r.t&&loadHist().find(e=>e.key===r.k&&Date.parse(e.iso)===r.t);
   /* sin sitio no se guardo nada: la hoja se queda, con lo escrito */
-  if(!jset("rp_logs",logs)||x&&!entRehaz(x,r.date,r.k,id)){volverA(foto);toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
+  if(!jset("rp_logs",logs)||x&&!entRehaz(x,r.date,r.k,id)||fuera&&r.k&&!quitaVistos(r.date,r.k,null,id)){volverA(foto);toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
   if(!nota)recalcStreak();
   closePlan();setTimeout(renderHistory,0);
   if(nota)toast(n?`${ic("check","sm")} Nota guardada`:"Nota borrada");else avisoFoto(sets.length?"Series corregidas":"Registro borrado",foto,"Como estaba",renderHistory);}

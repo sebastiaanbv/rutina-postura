@@ -62,6 +62,15 @@
     test("«Deshacer» lo devuelve todo idéntico, también los vistos y lo ya guardado",async app=>{
       limpia(app);haz(app,EQ);const antes=foto(app);borra(app,de(app,EQ)[0]);expect(foto(app)===antes).toBe(false);app.calma();app.$("#toast .tact").click();
       expect(foto(app)).toBe(antes);expect(app.w.hechosVista(EQ)).toHaveLength(app.w.effList(EQ).length);app.reiniciarMemoria();});
+    test("borrar el registro de un solo ejercicio de hoy, a mano o con el entrenador, lo deja sin hacer, y repetido solo con el visto se guarda; «Deshacer» lo devuelve",async app=>{
+      for(const como of ["mano","entrenador"]){limpia(app);await app.w.entCarga();const h=F.fecha(0),id=app.w.effList(T).find(i=>app.ev("EX")[i].load===true),L=()=>(app.leer("rp_logs")[id]||[]).filter(r=>r.date===h);
+        app.w.openRoutine(T);app.w.enterGuided();app.w.apuntaSerie(id,20,10,null,null);app.w.markCheck(T,id,true);const n=haz(app,T).exDone;app.w.show("history");app.ev("calSel='"+h+"'");app.w.renderHistory();const antes=foto(app);
+        if(como==="mano"){app.w.openSetEdit(id,app.leer("rp_logs")[id].findIndex(r=>r.date===h));app.w.__respuestaConfirm=true;try{app.w.saveSetEdit(id,app.leer("rp_logs")[id].findIndex(r=>r.date===h),true);}finally{app.w.__respuestaConfirm=false;}}
+        else expect(app.ev("entAplica")([{tipo:"corregir_series",dia:h,rutina:T,ejercicio_id:id,series:[],hora:null}],["x"]).e).toBe(undefined);
+        expect([como,L().length,app.w.hechosVista(T).indexOf(id),app.w.hechosVista(T).length]).toEqual([como,0,-1,n-1]);
+        if(como==="mano"){app.calma();app.$("#toast .tact").click();expect(foto(app)).toBe(antes);app.w.saveSetEdit(id,app.leer("rp_logs")[id].findIndex(r=>r.date===h),(app.w.__respuestaConfirm=true));app.w.__respuestaConfirm=false;}
+        expect([como,(haz(app,T,[id])||{}).ids,L().length]).toEqual([como,[id],1]);}
+      app.reiniciarMemoria();});
     test("lo de otra rutina ese día, lo del otro rato de la misma y lo de otro día no se toca",async app=>{
       limpia(app);const l=app.w.effList(EQ),m=marcas;haz(app,MV);haz(app,EQ,l.slice(0,2));haz(app,EQ,l.slice(2));const mv=m(app,MV),[b,a]=de(app,EQ);expect([a.ids.length,b.ids.length]).toEqual([2,l.length-2]);
       borra(app,a);const q=l.slice(2).sort();expect(m(app,EQ)).toEqual([q,q]);expect(m(app,MV)).toEqual(mv);
