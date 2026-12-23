@@ -1388,6 +1388,13 @@
       ve(app,SEIS("e","m","e"));const M=min();oye(app);app.$("#medias button").click();await app.hasta(carta,5000,"la tarjeta");for(const t of ["Aplicar","Deshacer"]){oye(app);const b=app.$$("#planBody button").find(x=>texto(x)===t);expect([t,!!b]).toEqual([t,true]);b.click();}
       expect(min()).toBe(M);oye(app);app.w.closePlan();await cerrada(app);expect([botones(app),app.leer("rp_prefs")]).toEqual([["Dejarla en 60 min","Ahora no"],{goal:"masa"}]);app.reiniciarMemoria();});
 
+    test("una rutina hecha una sola vez no es costumbre, aunque las demás se queden siempre a medias; y al deshacer un «Ahora no» el aviso vuelve arriba",async app=>{
+      const l=[[6,GE,"m"],[8,GT,"m"],[10,GE,"m"],[12,GT,"m"],[14,GE,"m"]];expect(ve(app,[[2,GP,"m"]].concat(l))).not.toContain("Pierna");
+      expect(ve(app,[[2,GE,"m"]].concat(l))).toContain("Empuje");
+      const D=F.dueno();delete D.rp_session;app.reiniciarMemoria();app.sembrar(D);app.w.mergeCustom();ve(app);const primero=()=>(app.$$("#pgAhora .acc").filter(x=>x.children.length)[0]||{}).id,a=JSON.stringify(app.leer("rp_prefs"));
+      expect(primero()).toBe("medias");app.$$("#medias button").find(b=>texto(b)==="Ahora no").click();expect(app.$("#medias")).toBe(null);await app.espera(30);
+      oye(app);app.$("#toast .tact").click();expect([JSON.stringify(app.leer("rp_prefs")),primero()]).toEqual([a,"medias"]);app.reiniciarMemoria();});
+
     test("con más de tres a medias, tres botones, y «Ahora no» las calla todas",app=>{
       app.reiniciarMemoria();app.sembrar({rp_prefs:{goal:"masa"}});app.w.mergeCustom();const L=app.ev("effList('gym_tiron')"),U=[1,2,3,4].map(n=>app.w.guardaRutina({name:"Larga "+n,group:"Gimnasio",list:L}));
       U.forEach(k=>expect([typeof k,app.ev("minutosCon('"+k+"',null,true)")>60]).toEqual(["string",true]));
@@ -1400,9 +1407,9 @@
       expect(ve(app,F0)).toBe("");for(let i=0;i<9;i++)for(let j=i;j<9;j++)expect([i,j,ve(app,con(i,j))]).toEqual([i,j,""]);
       /* Tiron es 1, 4, 7, 10 y 13 */
       expect(ve(app,con(1,4,7))).toBe("");expect(ve(app,con(1,4,7,13))).toContain("4 de las últimas 5 veces");expect(ve(app,con(4,7,10,13))).toContain("queda a medias Tirón 4 de");expect(ve(app,con(4,7,10,16))).toBe("");
-      /* quien empieza y no termina ninguna: a los cinco entrenos, no antes */
+      /* quien empieza y no termina ninguna: a los cinco entrenos, no antes, y cada una cuando ya van dos */
       const T=[[1,GP,"m"],[3,GT,"m"],[5,GE,"m"],[8,GP,"m"],[10,GT,"m"],[12,GE,"m"]],entera=(...i)=>T.map((x,j)=>i.indexOf(j)>=0?[x[0],x[1],"e"]:x);
-      expect(ve(app,T.slice(0,4))).toBe("");expect(ve(app,T.slice(0,5))).toContain("Empuje, Tirón y Pierna");expect(ve(app,entera(2))).toContain("Tirón y Pierna");expect(ve(app,entera(0,2))).toBe("");});
+      expect(ve(app,T.slice(0,4))).toBe("");expect(ve(app,T.slice(0,5))).toContain("quedan a medias Tirón y Pierna¿");expect(ve(app,T)).toContain("Empuje, Tirón y Pierna");expect(ve(app,entera(2))).toContain("Tirón y Pierna");expect(ve(app,entera(0,2))).toBe("");});
 
     test("no cuentan los días con molestia ni la semana de descarga, lo de hace más de ocho semanas, los ratos que se completan ni lo hecho con la rutina más larga",app=>{
       const L=SEIS("e","m","e"),dias=L.filter(x=>x[1]===GT).map(x=>F.fecha(x[0]));expect(ve(app,L)).toContain("Tirón");

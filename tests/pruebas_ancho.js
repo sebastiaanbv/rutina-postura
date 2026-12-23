@@ -81,6 +81,12 @@
         app.$$("#histBody .calcell").forEach(x=>{const r=caja(x);x.querySelectorAll(".cn").forEach(y=>{const t=caja(y);if(t.right>r.right+.5||t.bottom>r.bottom+.5)mal.push(q+"«"+txt(y)+"» se sale de su día");});});
         const mes=caja(app.$("#histBody .cal")),dia=caja(app.$("#calDay"));if(!(dia.left>=mes.right&&mes.width>dia.width*1.3))mal.push(q+"mes "+mes.width+", día "+dia.width);if(desborda(app)>0)mal.push(q+"se sale "+desborda(app));});
       expect(mal).toEqual([]);siembra(app,{});});
+    test.pintado("con el entreno de hoy sin cerrar, el día no sale vacío; y al cruzar los 1000 px el Calendario se repinta",async app=>{
+      const d=F.dueno(),h=F.fecha(0);app.reiniciarMemoria();app.sembrar(Object.assign({},d,{rp_plan:[null,null,null,null,null,null,null],rp_semana:{},rp_session:{v:1,key:P,date:h,startedAt:Date.now()-6e5,lastAt:Date.now(),stepi:3,src:"guided",log:{prensa_inclinada:[{w:100,reps:8,t:Date.now()}]}}}));app.w.mergeCustom();
+      app.w.show("history");app.w.calPick(h);const q=()=>app.$$("#histBody .calcell.sel .cn").map(e=>e.textContent).join();
+      await aTam(app,[[1440,900]],async()=>{app.w.renderHistory();expect([q(),/Pierna/.test(app.$('#calSem [data-d="'+h+'"]').textContent),/Pierna/.test(app.$("#histBody .calcell.sel").getAttribute("aria-label"))]).toEqual(["Pierna",true,true]);});
+      app.w.renderHistory();expect(app.$("#calSem")).toBe(null);
+      await aTam(app,[[1100,800]],async()=>{await app.hasta(()=>app.$("#calSem"),2000,"la semana al ensanchar");});await app.hasta(()=>!app.$("#calSem"),2000,"sin ella al estrechar");siembra(app,{});});
     test.pintado("y bajo el día elegido, su semana: de lunes a domingo, lo hecho y lo que toca; tocar uno lo elige",async app=>{
       const w=app.w;await aTam(app,[[1440,900]],async()=>{pon(app,F.dueno,{rp_plan:plan([0,"rest"],[1,P])});await cal(app);
         const b=()=>app.$$("#calSem button"),lun=w.masDias(w.today(),-dow());expect(b()).toHaveLength(7);expect(b().map(x=>x.dataset.d)).toEqual([0,1,2,3,4,5,6].map(i=>w.masDias(lun,i)));

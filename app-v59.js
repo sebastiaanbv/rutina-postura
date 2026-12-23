@@ -2528,10 +2528,11 @@ const pesadoPierna=id=>(EX[id]||{}).load===true&&patronDe(id)==="rodilla"&&/^(ma
   releva=(id,o)=>mismaFuncion(id,o)&&gira(id)===gira(o)||pesadoPierna(o)&&!!eqDe(id)&&mismaFuncion(id,o,true)&&sinDolor(id),
   /* un opcional de la rutina que vale por o: ya es suyo, asi que va antes que lo de fuera */
   opcionalDe=(k,id,o)=>((ROUTINES[k]||{}).extras||[]).indexOf(id)>=0&&relevable(o)&&releva(id,o);
-/* HU-127: en casa, cuanto pide cada uno: 0, con apoyo (la pared, la silla, la mano); 2, el que carga el cuerpo o la espalda sin el; los
-   demas, 1. x: un id, o uno de la biblioteca (por su dibujo). De la pared al suelo no es un relevo igual: se dice, y va detras */
-const EXIGE={flexiones_pared:0,sentadilla_silla:0,zancada_estatica:0,glute_bridge:0,puente_gluteo_banda:0,flexiones:2,sentadilla_goblet:2,remo_inclinado:2,cuello_flexion_supina:2,cuello_extension_manual:2,"chair-dip":2,"banded-frog-pump":2},
-  exigeDe=x=>{const b=typeof x==="object",v=EXIGE[b?x.s:x in EXIGE?x:(EX[x]||{}).fig];return v!=null?v:b&&x.dif||1;},
+/* HU-127: en casa, cuanto pide cada uno: 0, con apoyo (la pared, la silla, la mano), sentado o acostado; 2, el que carga el cuerpo o
+   inclina la espalda con peso sin el; los demas, 1. x: un id, o uno de la biblioteca (por su dibujo). De la pared al suelo no es un relevo igual: se dice, y va detras */
+const EXIGE={flexiones_pared:0,sentadilla_silla:0,zancada_estatica:0,glute_bridge:0,puente_gluteo_banda:0,abduccion_banda:0,remo_banda:0,banda_pull_apart:0,wall_angels:0,chin_tuck:0,isometricos_cervicales:0,
+    peso_muerto_rumano_db:2,zancadas_db:2,reverse_fly:2,"doorway-row":2,flexiones:2,sentadilla_goblet:2,remo_inclinado:2,cuello_flexion_supina:2,cuello_extension_manual:2,"chair-dip":2,"banded-frog-pump":2},
+  exigeDe=x=>{const b=typeof x==="object",v=EXIGE[b?x.s:x in EXIGE?x:(EX[x]||{}).fig];return v!=null?v:(b?x:bibDe((EX[x]||{}).fig)||{}).dif||1;},
   masExige=(k,x,o)=>(ROUTINES[k]||{}).group!=="Gimnasio"&&exigeDe(x)>exigeDe(o);
 /* si en el puesto o, con id, va en el calentamiento. En casa, un calentamiento que hace lo mismo que el del puesto ocupa el
    puesto: las aperturas con banda por los pajaros se hacen donde iban los pajaros */
@@ -3067,7 +3068,7 @@ const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"|
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
     casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(masExige(k,b,id)?8:0)+(b.dif||1)/4+(dueleBib(b)?40:0);
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
-      &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
+      &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load)||b.s==="doorway-row"&&goalPref()==="salud")))   /* «déjate caer hacia atrás», a una persona mayor, no */
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
 const DURO=si=>si?"Más exigente · ":"";
 function filaBib(b,attrs,mas){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
@@ -6715,7 +6716,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
 /* HU-130: con sitio, cada dia dice que se hizo y, de hoy en adelante, que toca (lo mismo que tocaCal). dice(f):
    sus rotulos, dos y «+1»; dice.toca(f), para el lector. El descanso no se escribe: seria la mitad del mes */
 function nombresCal(idx,aIdx){const h=today(),fs=[];for(let i=0;i<=SUELTOS;i++)fs.push(masDias(h,i));
-  const p=planDias(fs),q=f=>{const i=fs.indexOf(f),v=i<0||!i&&hoyHecho()?null:!i&&rutinaHoy()||p[i];return ROUTINES[v]?v:null;},
+  const p=planDias(fs),q=f=>{const i=fs.indexOf(f),s=!i&&loadSess(),v=s&&s.date===h&&ROUTINES[s.key]?s.key:i<0||!i&&hoyHecho()?null:!i&&rutinaHoy()||p[i];return ROUTINES[v]?v:null;},   /* lo que hoy quedo sin cerrar, tambien */
     l=f=>(idx[f]||[]).map(x=>[routColor(x.key)==="g"?"g":"p",ROUTINES[x.key]?planShort(x.key):x.name]).concat((aIdx[f]||[]).map(x=>["a",actNombre(x.tipo)]),q(f)?[["toca "+(routColor(q(f))==="g"?"g":"p"),planShort(q(f))]]:[]),
     r=f=>{const x=l(f);return x.slice(0,x.length>2?1:2).map(([c,t])=>`<span class="cn ${c}">${esc(t)}</span>`).join("")+(x.length>2?`<span class="cn mas">+${x.length-1}</span>`:"");};
   r.toca=f=>q(f)?", toca "+esc(planShort(q(f))):"";r.todo=l;return r;}
@@ -10333,7 +10334,7 @@ function consejoEstancado(c,sinDl){const enReps=c.st.some(x=>x.m==="reps"),conPe
 let ahoraOrden=[];
 /* HU-129: hablar de un estancado o de un musculo corto a quien no termina ningun dia es empezar por el final. Las rutinas de
    fuerza que casi siempre quedan a medias (media, la regla de la semana): 4 de sus ultimas 5 veces o, si entre todas son 5 de las
-   6 ultimas, las que mas quedan asi; con menos no es costumbre (a quien le pasa una de cada diez veces le saldria al 3 % en
+   6 ultimas, las que mas quedan asi y se han hecho mas de una vez; con menos no es costumbre (a quien le pasa una de cada diez veces le saldria al 3 % en
    medio año; a quien no termina nunca, a los cinco entrenos). Un dia con molestia o de descarga no dice que sea larga, y lo hecho
    cuando tenia mas ejercicios o mas series no dice nada de como es ahora (las de antes de la v38, sin exBase, por exTotal):
    recien acortada, empieza de cero. rows: histRows() */
@@ -10346,7 +10347,7 @@ function casiAMedias(rows){const no=prefGet("mediasNo",{}),P=rutinasDelPlan(),dl
     if(!D[g])l.push(D[g]={k:k,f:r.date,m:true});if(!r.media)D[g].m=false;});
   l.sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0);const todas=son(l.slice(0,6))>=5;
   return Object.keys(M).map(k=>{const q=l.filter(x=>x.k===k).slice(0,5);return {k:k,de:q.length,m:son(q)};})
-    .filter(x=>(x.m>=4||todas&&x.m*2>x.de)&&(!P.length||P.indexOf(x.k)>=0)&&!(no[x.k]>desde&&no[x.k]<=today()))
+    .filter(x=>(x.m>=4||todas&&x.de>1&&x.m*2>x.de)&&(!P.length||P.indexOf(x.k)>=0)&&!(no[x.k]>desde&&no[x.k]<=today()))
     .sort((a,b)=>P.indexOf(a.k)-P.indexOf(b.k));}
 /* la que pasa de 60 min se acorta con la hoja de «Editar rutina» (openCorta, HU-120), que enseña que sale antes de cambiar nada;
    la que ya es corta no: ahi lo que sobra es lo que no hace. Con mas de tres, las tres que menos termina; las otras, despues */
@@ -10359,7 +10360,7 @@ function mediasHTML(l){const largas=l.filter(x=>minutosCon(x.k,null,true)>CORTAS
 /* un no vale ocho semanas, y se deshace. «Dejarla así», en la propuesta, tambien lo es; cerrarla sin mas, no: solo se miro, y mirar no guarda nada (HU-109) */
 function noAcorta(ks){const foto=fotoClaves(["rp_prefs"]),no=Object.assign({},prefGet("mediasNo",{}));ks.forEach(k=>{no[k]=today();});sordo();
   if(!prefSet("mediasNo",no)){volverA(foto);toast(NO_CUPO_LISTA,7000);return;}
-  pintaMedias();avisoFoto(plural(ks.length,"Se queda","Se quedan")+" como "+plural(ks.length,"está","están"),foto,"Como estaba",pintaMedias);}
+  pintaMedias();avisoFoto(plural(ks.length,"Se queda","Se quedan")+" como "+plural(ks.length,"está","están"),foto,"Como estaba",()=>{ahoraOrden=[];pintaMedias();});}   /* de vuelta arriba, donde estaba */
 function pintaMedias(){renderProgress(true);($("pgAhora")||$("pv-resumen")).focus({preventScroll:true});}
 let dejaAsi=false;
 $("planBody").addEventListener("click",e=>{const x=e.target.closest(".entcard [onclick]");if(x&&x.getAttribute("onclick")==="closePlan()")dejaAsi=true;},true);

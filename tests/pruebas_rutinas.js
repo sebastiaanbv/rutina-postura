@@ -628,6 +628,17 @@
       siembra(app,{rp_swaps:{[A]:{[FPa]:"flexiones"}}});ofrece(app,A,FPa);expect([dice(FPa),dice("flexiones")]).toEqual([false,false]);
       siembra(app,{});for(const k of [P,E,T])for(const o of R[k].list){ofrece(app,k,o);expect([o,txt(app.$("#swapBody")).includes("Más exigente")]).toEqual([o,false]);}
       app.reiniciarMemoria();});
+    /* de pie con la mano en la pared, sentada o acostada no es lo mismo que sin apoyo, inclinada o en el suelo; y nada que sea dejarse caer */
+    test("en casa, de lo que va apoyado a lo que no se avisa, también en uno propio de la biblioteca; con objetivo salud nunca se ofrece colgarse de una puerta",async app=>{
+      const dice=x=>/Más exigente · /.test(txt(app.$('#swapBody [data-ex="'+x+'"] .optsub,#swapBody [data-bib="'+x+'"] .optsub')));
+      siembra(app,{rp_prefs:{goal:"salud"}});await app.w.bibCarga();
+      let l=ofrece(app,A,"abduccion_banda");expect([l.length>2,l.filter(x=>!dice(x))]).toEqual([true,[]]);
+      for(const [k,o] of [[B,"remo_banda"],[B,RD],["postura_completa",RIn]]){l=ofrece(app,k,o);expect([o,l.length>0,l.includes("doorway-row")]).toEqual([o,true,false]);}
+      ofrece(app,B,PA);expect(dice("vuelos_posteriores_ligeros")).toBe(true);
+      const N=x=>app.ev("exigeDe")(x);expect(["wall_angels","extension_toracica","remo_banda","remo_inclinado","peso_muerto_rumano_db","zancadas_db","reverse_fly"].map(N)).toEqual([0,1,0,2,2,2,2]);
+      /* uno propio lleva lo que pide el suyo de la biblioteca */
+      const b=app.w.BIB.find(x=>x.dif===3&&!x.yaEs);siembra(app,{rp_custom:{cx_pica:{name:"Uno mío",type:"reps",sets:3,reps:8,steps:["Haz."],fig:b.s,custom:true}}});expect(N("cx_pica")).toBe(3);
+      app.reiniciarMemoria();});
     test("si la biblioteca llega con el ejercicio a la vista, el botón no aparece bajo el dedo: sale al volver a él",async app=>{
       siembra(app,{});await app.w.bibCarga();const W=app.w.BIB,carga=app.w.bibCarga;let pide=0;const bot=()=>app.$$("#guided button").some(b=>txt(b)==="Cambiar ejercicio");
       try{app.w.BIB=undefined;app.w.bibCarga=()=>{pide++;return Promise.resolve([]);};app.w.openRoutine(A);app.w.startRoutine(CB);expect([bot(),pide>0]).toEqual([false,true]);
