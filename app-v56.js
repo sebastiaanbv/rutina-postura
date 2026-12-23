@@ -5844,7 +5844,7 @@ function pistaRelevo(k,id){const o=relevaA(k,id),kg=x=>EX[x]&&EX[x].load===true&
 /* HU-83: UNA linea de ayuda en la serie, la que mas importa en ese momento; las
    demas estan en «Más». Corrigiendo, la del pie. Con una serie ya hecha, el peso de mas
    que se le ofrece (HU-112) o la misma de la ultima vez, para copiarla. Antes de la primera: que es la primera vez; lo que
-   cambia el plan de hoy (molestia, paron, descarga, dos fallos, otras repeticiones, el techo); la
+   cambia el plan de hoy (molestia, paron, descarga, dos fallos, otras repeticiones, una menos por llegar al limite, el techo); la
    aproximacion, que es lo que toca hacer ya; y si no, el porque de lo propuesto */
 function lineaAyuda(i,x,que){return `<button type="button" class="gayuda" onclick="openMas('${que||""}')">${ic(i,"sm")}<span>${x}</span>${ic("right","xs")}</button>`;}
 /* HU-107: en vez de esa linea, con una molestia anotada hoy en lo que carga */
@@ -5852,7 +5852,7 @@ function dueleHTML(s){return dueleHoy(s.id)&&!s.hecho?`<div class="duele"><span>
 function ayudaHTML(s){if(corrige)return "";const x=dueleHTML(s);if(x)return x;const d=datosSerie(s),t=d.sg.target||{};
   if(d.ds.length)return ofertaHTML(s)||previoHTML(s);
   if(!d.ll)return lineaAyuda("bulb",s.load===true?pistaRelevo(curRoutine,s.id)||"Primera vez: elige un peso cómodo":conAyuda(s.id)?"Primera vez: elige la ayuda con la que salgan limpias":"Primera vez: haz las que salgan limpias","como");
-  const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio||t.alt||t.banda?[]:aproxDe(s.id,curW);
+  const a=t.dolor||t.vuelta||t.descarga||t.fallos||t.cambio||t.alt||t.banda||t.menos?[]:aproxDe(s.id,curW);
   if(a.length)return lineaAyuda("flame","Calienta antes: "+a.map(p=>fmtC(p[0])+"\u00a0kg\u00a0×\u00a0"+p[1]).join(" y "));
   return d.why?lineaAyuda(t.dolor?"alert":"bulb",d.why+(d.otra?"."+d.otra:"")):previoHTML(s);}
 
@@ -8643,7 +8643,7 @@ function sinApretar(k,id,t,LOGS){if(!reglaObjetivo().frenoSerie||t.nuevo||t.sube
     que=t.a!=null?kgAyuda(t.a)+" × "+r:t.w>0?fmtW(t.w)+" kg × "+r:r+" "+plural(r,"repetición","repeticiones"),
     /* en el techo, el escalon se sigue ofreciendo: «Usa una banda más dura, o …» */
     paso=t.alt||t.banda?t.why.split(", o ")[0]+", o ":"";
-  ["a","alt","banda"].forEach(x=>{if(t[x]!=null)n[x]=t[x];});
+  ["a","alt","banda"].forEach(x=>{if(t[x]!=null)n[x]=t[x];});if(menos)n.menos=true;
   n.why=paso?paso+"repite "+que+(m?"":" y deja una o dos sin hacer")
     :m?"Solo te quedaba una más: repite "+que+" hasta que te sobren dos":"Llegaste al límite"+(menos?" con "+r1+": hoy ":": repite ")+que+" y deja una o dos sin hacer";
   return n;}

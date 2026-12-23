@@ -1017,6 +1017,12 @@
       /* y cambiar el ejercicio lo mira en el nuevo */
       abre(app,F.vacio,P,HS);await registra(app,60,10);await cambia(app,"sentadilla_smith",SOLO);pon(app,60);expect(sale(app)).toBe(0);
       app.reiniciarMemoria();});
+    test("si hoy se pide una repetición menos por llegar al límite, la línea lo dice; repetir deja la aproximación (HU-116)",app=>{
+      const B="press_banca_db",E="gym_empuje",ve=(...q)=>{abre(app,()=>{const D=F.vacio();D.rp_logs={[B]:[{date:F.fecha(3),k:E,t:1,sets:q.map(x=>({w:30,reps:9,rir:x}))}]};return D;},E,B);return [app.texto("#lr"),app.texto("#guided .gayuda"),app.masTexto(".qwhy"),/aproximación/.test(app.masTexto(".warmup"))];};
+      const Q="Llegaste al límite con 9: hoy 30 kg × 8 y deja una o dos sin hacer",R="Solo te quedaba una más: repite 30 kg × 9 hasta que te sobren dos",C=/^Calienta antes: /;
+      let r=ve(0,0,0,0);expect([r[0],r[1],r[2],r[3]]).toEqual(["8",Q,Q,true]);
+      r=ve(1,1,1,1);expect([r[0],C.test(r[1]),r[2],r[3]]).toEqual(["9",true,R,true]);
+      app.reiniciarMemoria();});
     test("nada de la aproximación se registra: ni series, ni récords, ni series por músculo",async app=>{
       const EL12=()=>{const D=F.vacio();D.rp_logs={[EL]:[{date:F.fecha(3),k:P,t:1,sets:[{w:12,reps:12},{w:12,reps:12}]}]};return D;};
       abre(app,EL12,P,EL);app.ev("curW=12;curReps=12");app.w.renderStep(true);

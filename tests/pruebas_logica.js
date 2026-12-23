@@ -1935,7 +1935,7 @@
         ?"Llegaste al fallo: "+(sinPeso?(r===1?"misma ":"mismas ")+rt(r):"mismo peso y "+rs(r))+", busca dejar 1 en reserva"
         :"Te quedó solo "+m+": repite "+(sinPeso?rt(r):rs(r)+" con el mismo peso")+", busca dejar 1 en reserva"}),
       /* HU-116, en masa: r, las de la primera serie; menos, las que se quitan */
-      limite=(w,r,m,menos)=>({w:w,reps:r-(menos||0),frena:true,why:(m?"Solo te quedaba una más: ":"Llegaste al límite"+(menos?" con "+r:"")+": ")+(menos?"hoy ":"repite ")
+      limite=(w,r,m,menos)=>Object.assign(menos?{menos:true}:{},{w:w,reps:r-(menos||0),frena:true,why:(m?"Solo te quedaba una más: ":"Llegaste al límite"+(menos?" con "+r:"")+": ")+(menos?"hoy ":"repite ")
         +(w>0?w+" kg × "+(r-(menos||0)):rt(r-(menos||0)))+(m?" hasta que te sobren dos":" y deja una o dos sin hacer")});
     test("criterio 1 (masa): rango lleno con reserva 0 en todas las series y salto > 10 % → sube con el salto minimo y el porque dice «reserva 0»",app=>{
       const n=app.w.dose(GE,EL).sets||4;
@@ -2266,7 +2266,7 @@
       expect(p([2,2,2,1])).toEqual(PASA(8));
       [[2,1,2,2],[1,1,1,1],[1,null,null,null]].forEach(l=>expect({[l]:p(l)}).toEqual({[l]:{w:30,reps:8,frena:true,why:"Solo te quedaba una más: repite 30 kg × 8 hasta que te sobren dos"}}));
       [[2,2,1,0],[2,0,2,2],[1,1,1,0],[null,null,null,0]].forEach(l=>expect({[l]:p(l)}).toEqual({[l]:{w:30,reps:8,frena:true,why:"Llegaste al límite: repite 30 kg × 8 y deja una o dos sin hacer"}}));
-      [[0,0,0,0],[0,null,null,null],[0,1,2,2]].forEach(l=>expect({[l]:p(l)}).toEqual({[l]:{w:30,reps:7,frena:true,why:"Llegaste al límite con 8: hoy 30 kg × 7 y deja una o dos sin hacer"}}));
+      [[0,0,0,0],[0,null,null,null],[0,1,2,2]].forEach(l=>expect({[l]:p(l)}).toEqual({[l]:{w:30,reps:7,frena:true,menos:true,why:"Llegaste al límite con 8: hoy 30 kg × 7 y deja una o dos sin hacer"}}));
       expect(sug(app,PB,GE)).toEqual({w:30,reps:7,why:tt(app,PB,GE).why});
       /* las demas series, mas cortas por el cansancio: manda la primera */
       expect(kr(va(app,PB,GE,[ses(2,GE,30,[9,8,8,7],[2,1,1,0])]))).toEqual([30,9]);
