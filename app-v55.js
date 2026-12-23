@@ -6254,21 +6254,34 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
   const toca=tocaCal(calSel);b+=toca;
   if(!sel.length&&!selA.length&&!(toca&&futuro))b+=`<div class="empty" style="padding:16px 10px">Sin actividad este día.<br>${futuro?"Todavía no ha llegado.":"Si hiciste una rutina y no quedó anotada, añádela con «Registrar rutina». Un paseo o la bici, con «Registrar actividad»."}</div>`;
   else b+=sel.map((x,i)=>{const rows=dayRows(calSel,x.key,x.iso?Date.parse(x.iso):0),tot=dayTotals(x,rows);
-    const meta=[x.day||"",x.manual?"":(x.time||"")].filter(Boolean).join(" · ");
+    const meta=[x.day||"",x.manual?"":(x.time||"")].filter(Boolean).join(" · "),c=cuentaDe(x),
+      tag=`<div class="mrow${c?" dos":""}"><span class="mtag">${[x.manual?"Añadida a mano":"",["","A medias: "+NO_SUMA,"Contado como completo"][c]].filter(Boolean).join(" · ")}</span>`
+        +(c?`<button type="button" class="exact comp" data-c="${x.iso} ${x.key}" onclick="calCuenta('${x.iso}','${x.key}',${Number(x.mid)||0})">${c===1?"Contarlo como completo":"Volver a medias"}</button>`:"");
     return `<div class="dayblock"><div class="hitem" onclick="toggleDay(${i})" role="button" tabindex="0" aria-expanded="false">
       <div class="dot ${routColor(x.key)}">${ic(routIcon(x.key),"sm")}</div>
       <div style="flex:1"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
-      ${x.manual?`<div class="mrow"><span class="mtag">Añadida a mano</span>${!rows.length&&esDeFuerza((ROUTINES[x.key]||{}).group)&&iaDisponible()?`<button type="button" class="exact" onclick="calSeries('${x.key}')">Añadir las series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
-        :(x.iso?`<div class="mrow"><span class="mtag"></span><button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar entreno</button></div>`:"")}</div>`;}).join("");
+      ${x.manual?`${tag}${!rows.length&&esDeFuerza((ROUTINES[x.key]||{}).group)&&iaDisponible()?`<button type="button" class="exact" onclick="calSeries('${x.key}')">Añadir las series</button>`:""}<button type="button" class="mdel" onclick="calLogDel(${Number(x.mid)||0})">Quitar</button></div>`
+        :(x.iso?`${tag}<button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar entreno</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
       <div style="flex:1"><div class="nm">${n}</div><div class="dt">${m}${x.int==="intensa"?" · intensa, cuenta "+actMin(x):""}</div></div></div>
       <div class="mrow"><span class="mtag">Fuera de la app</span><button type="button" class="mdel" onclick="calActDel('${x.date}',${Number(x.t)||0})" aria-label="Quitar ${n}, ${m}">Quitar</button></div></div>`;}).join("");
   $("histBody").innerHTML=b+"</div>";recolocaAviso(true);}
 
+/* HU-110: lo que falta por apuntar no siempre falta por hacer. 1: quedo a medias y no suma; 2: se conto como
+   completo sin llegar, aqui o con el entrenador. Es el mismo dato (completa, HU-106), asi que lo leen igual la
+   semana, la racha y todo lo demas. Solo la fuerza, que es lo que cuenta la semana */
+function cuentaDe(x){if(!x.iso||GYMKEYS.indexOf(x.key)<0)return 0;
+  return aMedias(x)?(mediasJuntas()[x.key+"|"+x.date]?0:1):x.completa===true&&aMedias(Object.assign({},x,{completa:null}))?2:0;}
+function calCuenta(iso,key,mid){const h=jget("rp_history",[]),x=h.find(e=>e.iso===iso&&e.key===key&&(Number(e.mid)||0)===mid);if(!x)return;
+  const foto=fotoClaves(["rp_history"]),va=aMedias(x),
+    pinta=()=>{renderHistory();scheduleRem();const b=document.querySelector(`#histBody .comp[data-c="${iso} ${key}"]`)||$("calRut");if(b)b.focus({preventScroll:true});};
+  if(va)x.completa=true;else delete x.completa;sordo();
+  if(!jset("rp_history",h)){toast(NO_CUPO_AJ,7000);return;}
+  pinta();avisoFoto(va?"Cuenta como completo":"Vuelve a estar a medias",foto,"Como estaba",pinta);}
 /* HU-96: lo que toca ese dia, lo mismo que en el riel de Inicio, de hoy (si no se entreno) a
    dentro de dos semanas; y pasarlo a otro */
 function tocaCal(f){const h=today(),v=f<h||f>masDias(h,13)||f===h&&hoyHecho()?null:f===h&&rutinaHoy()||planDe(f),una=f===h&&!!rutinaHoy()||f in loadSemana();

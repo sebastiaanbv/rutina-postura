@@ -420,4 +420,55 @@
         app.$$("#todayCard button").forEach(b=>expect(b.getBoundingClientRect().height>=44).toBe(true));}}
       finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}});
   });
+
+
+  escenario("La app no se contradice · contar como completo lo que quedó a medias (HU-110)",F.vacio,()=>{
+    const cal=(app,n)=>{app.w.show("history");app.w.calPick(app.w.dOffset(n));app.calma();},boton=app=>app.$("#calDay .comp"),fila=app=>[...app.$$("#calDay .mrow")].map(m=>limpio(m.textContent)),
+      crudo=app=>app.w.localStorage.getItem("rp_history"),base=(l,mas)=>Object.assign({rp_prefs:{goal:"masa",material:"gimnasio"},rp_plan:PG,rp_history:l},mas),
+      /* esta semana Empuje entero y Tiron a medias; la pasada, lo mismo y Pierna: con ese Tiron, cumplida */
+      dos=(a,b)=>base([entreno(T,1,7,a),entreno(E,3,8,8),entreno(P,6,9,9),entreno(T,8,7,b),entreno(E,10,8,8)]),
+      /* todo lo que sale de contar entrenos */
+      mira=app=>{const W=app.w;W.show("home");W.renderHome();const r=[W.weekStats(),W.gymSessionsByWeek(),W.adherence(),W.resolveNext("gym"),lee(app.$("#todayCard")),lee(app.$("#stWeek")),app.$("#weekCard").innerHTML,W.entVerSemana(),W.entDiaTxt(W.dOffset(1),W.histIndex()[W.dOffset(1)][0])];
+        cal(app,1);return JSON.stringify(r.concat(lee(app.$("#histBody .calsum"))));};
+    test("con un toque en el Calendario, y desde ahí vale igual que uno completo: semana, racha, constancia, rotación y entrenador",async app=>{
+      await app.w.entCarga();await enJueves(app,()=>dos(7,7),()=>{const bien=mira(app),h=app.w.weekStats();expect([h.hechas,h.racha]).toEqual([2,1]);
+        pon(app,Pruebas.conReloj(ZONA,JUEVES,()=>dos(17,17)));const mal=mira(app),w=app.w.weekStats(),antes=app.leer("rp_history");expect([w.hechas,w.racha]).toEqual([1,0]);expect(mal===bien).toBe(false);expect(mal).toContain("a medias");
+        cal(app,1);expect(fila(app)).toEqual(["A medias: no suma en la semanaContarlo como completoBorrar entreno"]);boton(app).click();
+        expect(app.texto("#toast .tmsg")).toBe("Cuenta como completo");expect(app.w.weekStats().hechas).toBe(2);expect(fila(app)).toEqual(["Contado como completoVolver a mediasBorrar entreno"]);
+        expect(app.doc.activeElement===boton(app)).toBe(true);
+        cal(app,8);boton(app).click();expect(mira(app)).toBe(bien);
+        /* lo hecho no se toca: solo se apunta lo que dijo */
+        expect(app.leer("rp_history")).toEqual(antes.map(x=>x.key===T?Object.assign({},x,{completa:true}):x));});
+      app.reiniciarMemoria();});
+    test("se deshace en el aviso y también después, y un toque doble no lo pone y lo quita",async app=>{
+      await enJueves(app,()=>dos(17,17),()=>{const antes=crudo(app);cal(app,1);boton(app).click();boton(app).click();expect([app.leer("rp_history")[0].completa,app.w.weekStats().hechas]).toEqual([true,2]);
+        app.calma();app.$("#toast .tact").click();expect([crudo(app),app.w.weekStats().hechas,limpio(boton(app).textContent)]).toEqual([antes,1,"Contarlo como completo"]);expect(app.doc.activeElement===boton(app)).toBe(true);
+        app.calma();boton(app).click();app.w.show("home");cal(app,1);boton(app).click();expect([crudo(app),app.w.weekStats().hechas,app.texto("#toast .tmsg")]).toEqual([antes,1,"Vuelve a estar a medias"]);
+        app.calma();app.$("#toast .tact").click();expect(app.w.weekStats().hechas).toBe(2);});
+      /* lo que se dijo al entrenador, igual: «hice Tiron» con pocos ejercicios, o «solo una parte» sin detallar */
+      await enJueves(app,()=>base([entreno(T,1,3,17,{completa:true}),{key:P,name:P,iso:F.momento(2,12,0).toISOString(),date:F.ds(F.momento(2,12,0)).split("-").reverse().join("/"),time:"",manual:true,mid:7,completa:false}]),()=>{
+        cal(app,1);expect(fila(app)).toEqual(["Contado como completoVolver a mediasBorrar entreno"]);boton(app).click();expect(app.w.weekStats().hechas).toBe(0);
+        cal(app,2);const antes=crudo(app);expect(limpio(app.$("#calDay .mtag").textContent)).toBe("Añadida a mano · A medias: no suma en la semana");boton(app).click();expect([app.w.weekStats().hechas,boton(app)]).toEqual([1,null]);
+        app.calma();app.$("#toast .tact").click();expect(crudo(app)).toBe(antes);});
+      app.reiniciarMemoria();});
+    test("solo sale donde cambia algo: ni en lo completo, ni en la postura, ni en dos ratos que juntos ya suman; mirar no escribe",async app=>{
+      const l=app.w.effList(T),q=(a,b)=>({exTotal:l.length,ids:l.slice(a,b)}),mano=(k,n)=>({key:k,name:k,iso:F.momento(n,12,0).toISOString(),date:F.ds(F.momento(n,12,0)).split("-").reverse().join("/"),time:"",manual:true,mid:n+1});
+      await enJueves(app,()=>base([entreno(T,0,3,17),entreno(T,0,4,17),entreno(E,1,8,8),entreno(M,2,1,8),entreno(T,3,8,17,q(8,l.length)),entreno(T,3,8,17,q(0,8)),mano(P,4)]),()=>{
+        const antes=app.foto(),n=[0,1,2,3,4].map(d=>{cal(app,d);return app.$$("#calDay .comp").length;});
+        expect(app.w.histRows().filter(r=>r.date===app.w.dOffset(3)).map(r=>r.media)).toEqual([false,false]);expect(n).toEqual([2,0,0,0,0]);expect(app.foto()).toEqual(antes);
+        /* dos a medias que ni juntas llegan: contar una es un entreno, no dos */
+        const c=app.w.weekStats().hechas;cal(app,0);boton(app).click();expect(app.w.weekStats().hechas).toBe(c+1);expect(app.$$("#calDay .comp").map(b=>limpio(b.textContent))).toEqual(["Volver a medias","Contarlo como completo"]);});
+      app.reiniciarMemoria();});
+    test("caben a 320 px, también con la letra al doble, y se dejan tocar sin pisarse",async app=>{
+      const f=app.frame,mal=[];
+      try{await enJueves(app,()=>dos(17,17),()=>{for(const [w,pct] of [[320,100],[320,130],[320,200],[390,100],[390,200]])for(const n of [1,8]){f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");
+          cal(app,n);if(n===8){boton(app).click();app.calma();}
+          const q=[w,pct,n].join("/"),c=app.$("#calDay .dayblock").getBoundingClientRect(),z=app.$$("#calDay .mrow button").map(b=>b.getBoundingClientRect());
+          if(app.doc.documentElement.scrollWidth>w)mal.push(q+" se sale");
+          app.$$("#calDay .mrow>*").forEach(x=>{const r=x.getBoundingClientRect();if(r.left<c.left||r.right>c.right+.5||r.bottom>c.bottom+.5||x.scrollWidth>x.clientWidth+1)mal.push(q+" "+limpio(x.textContent));});
+          z.forEach(r=>{if(r.width<44||r.height<44)mal.push(q+" mide "+r.width+"x"+r.height);});
+          if(z[0].right>z[1].left+.5&&z[0].bottom>z[1].top+.5)mal.push(q+" se pisan");}});}
+      finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");app.reiniciarMemoria();}
+      expect(mal).toEqual([]);});
+  });
 })();
