@@ -321,7 +321,7 @@ La fila **no despliega nada**: tocarla entra al ejercicio. Hasta v26 abría un p
 
 Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande y animada) · hecha (encoge: se ocultan objetivo y etiquetas, el mapa se atenúa, a 71 px). **En el detalle hay un solo primario sólido, el botón fijo de abajo** (§6), que nombra la rutina en corto: «Empezar Fuerza A».
 
-**La fila se lee de un vistazo** (HU-62): el nombre entero, el objetivo de hoy y como mucho una etiqueta (Cambiar, o Quitar y Editar en lo agregado). La familia («Diario») sale una vez en la cabecera de su bloque, no en cada fila. La de fuerza decía «Carga 3–4×/sem» y se quitó (HU-95): no se entendía, y cuántos días van lo dice «Tu semana». «ajustado» es distinto de lo que trae la app, así que no sale en las rutinas propias. El músculo no se escribe: lo dicen el dibujo y el bloque, y está en «Cómo se hace» (HU-83). La etiqueta va en la línea del objetivo si cabe y, si no, debajo. La fila entera es el botón, con una flecha al final. Los opcionales sin agregar se distinguen por su `+` y un gris de 4,5:1, no por `opacity`.
+**La fila se lee de un vistazo** (HU-62): el nombre entero, el objetivo de hoy y como mucho una etiqueta (Cambiar, o Quitar y Editar en lo agregado). La familia («Diario») sale una vez en la cabecera de su bloque, no en cada fila. La de fuerza decía «Carga 3–4×/sem» y se quitó (HU-95): no se entendía, y cuántos días van lo dice «Tu semana». «ajustado» es distinto de lo que trae la app, así que no sale en las rutinas propias. El músculo no se escribe: lo dicen el dibujo y el bloque, y está en «Cómo se hace» (HU-83). La etiqueta va en la línea del objetivo si cabe y, si no, debajo. La fila entera es el botón, con una flecha al final (con letra grande se va la flecha y se queda el dibujo, HU-98). Los opcionales sin agregar se distinguen por su `+` y un gris de 4,5:1, no por `opacity`.
 
 **Editar rutina** (HU-86, `#editor`). Contesta «qué lleva y en qué orden»: los ejercicios en una columna, también en pantalla ancha. Se arrastran por el asa; al tocar uno salen Subir, Bajar, Alternativas y Quitar, así que nada depende de arrastrar. Un paso que no se puede dar lleva `aria-disabled`, y cada cambio se anuncia. Al pie, «Orden recomendado» si la lista no lo sigue, «Volver a la original» en las de la app y «Borrar esta rutina» en las tuyas; lo hecho con ella sigue en el historial con su nombre. «Nueva rutina» va al final de Inicio: vacía o copia de otra. Vacía no se guarda hasta tener un ejercicio. Todo vive en `rp_rutinas`; sin entrada, la rutina es la del código.
 
@@ -705,8 +705,10 @@ apunta una serie**: lo que se registra, se registra mirando.
     - **Riel de la semana** (por debajo de 19 em): cada día muestra el icono de su rutina en vez
       de «Em…». Con la letra de serie no salta.
     - **Lista de ejercicios**: la figura grande de la fila «siguiente» vuelve a 46 px cuando no
-      deja los 7 em de «Calentamiento» (a 320 px ya pasaba de su columna); por debajo de 20 em las
-      figuras se van y el nombre gana 57 px.
+      deja los 7 em de «Calentamiento» (a 320 px ya pasaba de su columna). Por debajo de 20 em
+      (320 a 390 px al 130 %) el sitio sale de la flecha y los márgenes, **no del dibujo**
+      (HU-98): es lo que dice cuál es el ejercicio a quien más lo necesita. Solo se va donde
+      junto a él no quedan 7 em para el nombre: 320 px al 200 %.
     - **Stepper del guiado**: la cifra va entre − y + si cabe con 4 px de aire a cada lado
       **la más larga que puede tener**, «142.5» (las reps de tres cifras ocupan menos); si no,
       sube a su propia línea y los botones quedan debajo, en los extremos. Lo que mide «142.5»

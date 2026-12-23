@@ -537,10 +537,15 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
        "Calentamiento", la etiqueta mas larga sin espacios: a 320 px pasaba
        de su columna ya con la letra de serie.
      - Con poco ancho PARA la letra que hay (por debajo de 20 em: 320 a 390 px
-       con la letra al 130 %) las figuras se van y el nombre gana 57 px. Con la
-       letra de serie no salta nunca: haria falta una pantalla de 312 px o menos. */
+       con la letra al 130 %) se va la flecha y se aprietan los margenes, y el dibujo
+       se queda (HU-98): dice cual es el ejercicio, y toda la fila entra igual sin
+       ella. Con la letra de serie no salta nunca: haria falta una pantalla de 312 px.
+     - Solo cuando ni asi quedan los 7 em junto a los 110 px de lo demas (320 px al
+       200 %) se va el dibujo; en las opcionales, que llevan su «+» de 42 px, algo antes. */
   @container (max-width:calc(187px + 7em)){.ex .diag.big{width:46px;height:46px;padding:5px;border-radius:var(--r-sm)}}
-  @container (max-width:20em){.ex .diag{display:none}}
+  @container (max-width:20em){.exgroup .exstart{display:none} .exgroup .ex .top{gap:var(--s2);padding-inline:10px}}
+  @container (max-width:calc(110px + 7em)){.ex .diag{display:none}}
+  @container (max-width:calc(164px + 6em)){.ex.off .diag{display:none}}
   .exgroup .blockt{margin:0;padding:10px 14px;background:var(--sunk);
     border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
   .exgroup .ex{margin:0;border-radius:0;box-shadow:none;background:none;border:none;

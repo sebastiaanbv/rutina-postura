@@ -185,6 +185,31 @@
       expect(mal).toEqual([]);});
   });
 
+  escenario("Entrenar · con la letra grande, los dibujos y los pasos se siguen viendo (HU-98)",F.madre,()=>{
+    const CASA=["salud_fuerza_a","salud_fuerza_b","salud_equilibrio"],seVe=e=>!!e&&e.getClientRects().length>0&&caja(e).height>0;
+    const dibujos=(app,k)=>Promise.all([...new Set(app.w.effList(k).map(id=>app.w.figuraDe(id)))].filter(Boolean).map(x=>app.w.figuraLista(x)));
+    const paso=(app,i)=>{app.ev("stepi="+i+";curW=curReps=curRir=null");app.w.renderStep();app.w.clearTimer();app.w.scrollTo(0,0);app.quieto();return app.ev("steps[stepi]");};
+    const alMismoAlto=(a,b)=>Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)<4;
+
+    test("la lista conserva el dibujo de cada ejercicio, y el nombre su sitio; a 320 px y al 200 %, donde ya no caben los dos, se va el dibujo",async app=>{
+      const mal=[];
+      try{for(const [w,pct,hay] of [[320,100,true],[320,130,true],[360,130,true],[390,130,true],[430,130,true],[360,200,true],[320,200,false]])for(const [juego,k] of [[F.madre,"salud_fuerza_b"],[F.dueno,"gym_pierna"]]){
+          await pantalla(app,w,740,pct);app.reiniciarMemoria();app.sembrar(sinSesion(juego));app.w.openRoutine(k);app.quieto();
+          const filas=app.$$("#routine .ex");expect(filas.length).toBeGreaterThan(8);
+          filas.forEach(e=>{const d=caja(e.querySelector(".diag")),n=e.querySelector(".nm"),c=caja(n),em=parseFloat(app.w.getComputedStyle(n).fontSize),que=w+" px al "+pct+" %, "+e.dataset.ex;
+            /* las opcionales llevan además su «+» de 42 px: al 200 % ceden antes */
+            const op=e.classList.contains("off"),con=hay&&!(op&&pct===200);
+            if(con?d.width<46||d.height<46:d.width>0)mal.push(que+": el dibujo mide "+d.width+"x"+d.height);
+            if(con&&d.right>c.left)mal.push(que+": el dibujo pisa el nombre");
+            /* la palabra más larga de una fila de la rutina pide 6,5 veces la letra; de una opcional, 5,9 */
+            if(c.width<(op?5.9:6.5)*em)mal.push(que+": al nombre le quedan "+(c.width/em).toFixed(1)+" letras");
+            if(n.scrollWidth>n.clientWidth+1)mal.push(que+": el nombre se sale");});
+          if(desborda(app)>0)mal.push(w+" al "+pct+": se sale "+desborda(app));}}
+      finally{deVuelta(app);}
+      expect(mal).toEqual([]);});
+
+  });
+
   escenario("Entrenar · la hoja «Más» (HU-83)",F.dueno,()=>{
     test("tiene todo lo que salió de la serie, en orden, y en la pantalla queda «Cambiar ejercicio» y «Más»",async app=>{
       abre(app);
