@@ -151,6 +151,12 @@
       expect(f.listas).toBe(2);expect(localStorage.getItem("ia_gasto")).toBe(null);
       delete app.w.__iaFalsa;});
 
+    test("un solo nombre, «Entrenador», y Ajustes dice en pocas líneas dónde está y con qué más ayuda (HU-100)",async app=>{
+      for(const [j,rev] of [[F.dueno,true],[F.madre,false]]){await app.arrancar(conIA(j));app.ajuste("asistente");const t=app.texto("#iaEstado");
+        expect(t.length).toBeLessThan(230);["«Entrenador» es el botón redondo del menú","«Dictar series»","«Adaptar la sesión de hoy»","«Preguntar una duda»","al terminar"].forEach(x=>expect(t).toContain(x));
+        expect(t.indexOf("«Revisión de la semana»")>0).toBe(rev);}
+      await app.arrancar(F.dueno());});
+
     test("«Quitar clave» la borra de este teléfono y el asistente se apaga",async app=>{
       app.sembrar(conIA(F.dueno));app.ajuste("asistente");
       app.w.__respuestaConfirm=true;boton(app,"Quitar clave").click();app.w.__respuestaConfirm=false;
@@ -163,7 +169,7 @@
       app.sembrar(Object.assign(F.dueno(),{__crudo:{ia_clave:CLAVE}}));app.ajuste("asistente");
       expect(app.texto("#iaEstado")).toBe("Apagado: falta que aceptes lo que se envía.");
       /* lo que dice que se envia, en claro */
-      ["el texto que dictas o escribes","la lista de ejercicios","la unidad de peso","Salvo el entrenador, ninguna envía tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas","no es un profesional de la salud"]
+      ["el texto que dictas o escribes","la lista de ejercicios","la unidad de peso","Salvo al hablar con el entrenador, nunca va tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas","no es un profesional de la salud"]
         .forEach(t=>expect(app.texto("#setBody")).toContain(t));
       /* HU-80: entero en la misma tarjeta que «Acepto» y antes que el; plegado, con el resumen a la vista */
       const d=app.$("#iaDetalle"),caja=d.closest(".field"),ac=boton(app,"Acepto");
@@ -240,7 +246,7 @@
       await app.arrancar(conIA(F.dueno,{},{ia_gasto:{mes:mes(0),usd:1,llamadas:1,por_funcion:{}}}));
       app.w.__respuestaConfirm=true;app.w.wipe();app.w.__respuestaConfirm=false;
       expect(iaClaves()).toEqual([]);
-      expect(app.w.__dialogos.find(x=>x.msg.indexOf("Esto borra TODO")===0).msg).toContain("la clave del asistente");});
+      expect(app.w.__dialogos.find(x=>x.msg.indexOf("Esto borra TODO")===0).msg).toContain("la clave del entrenador");});
 
     test("iaPedir: esfuerzo explícito, salida estructurada, caché del bloque estable y respaldo en Opus 5.6",async app=>{
       await app.arrancar(conIA(F.dueno));const f=falsa(app,resp({a:7}));
@@ -515,7 +521,7 @@
       await app.arrancar(conIA(F.dueno));const id=app.w.iaCandidatos()[0];
       app.sembrar(conIA(F.dueno,null,{rp_prefs:Object.assign(F.dueno().rp_prefs,{evitar:[id]})}));
       for(const t of app.ajustes().concat(null)){app.ajuste(t);expect([t,app.texto("#setBody").indexOf("No proponer")]).toEqual([t,-1]);expect(boton(app,"Elegir ejercicios")).toBe(undefined);}
-      expect(app.texto("#setBody")).toContain("Asistente");
+      expect(app.texto("#setBody")).toContain("Entrenador con Claude");
       /* otra preferencia de Ajustes reescribe rp_prefs y lo deja */
       app.$("#wakeTog").click();expect(app.leer("rp_prefs").keepAwake).toBe(false);expect(app.leer("rp_prefs").evitar).toEqual([id]);
       const d=await exportar(app);
@@ -627,7 +633,7 @@
       expect(app.$$("#iaBody .iafila")[2].querySelector(".iafila2").textContent).not.toContain("·");
       expect(app.texto("#iaTitle")).toBe("Revisa y guarda");
       expect(app.texto("#iaBody")).not.toMatch(/RIR|token/i);
-      expect(app.texto("#iaBody .qwhy")).toContain("Sugerencia del asistente");
+      expect(app.texto("#iaBody .qwhy")).toContain("Sugerencia del entrenador");
       expect(enIA(app,"Guardar 3 series")).toBeTruthy();expect(enIA(app,"Cancelar")).toBeTruthy();
       expect(filas(app)[0].nombre).toBe(app.ev("EX")[E.peso].name);
       /* para cambiar el ejercicio, solo lo permitido; «Volver» lo deja igual */
@@ -1057,7 +1063,7 @@
       await hastaFin(app,conIA(F.dueno,{consentimiento:{v:1,fecha:"2026-01-01"}}));expect(cajaFin(app).innerHTML).toBe("");
       await hastaFin(app,conIA(F.dueno,{tope_usd:0}));expect(cajaFin(app).innerHTML).toBe("");
       await hastaFin(app,conIA(F.dueno));
-      expect(app.texto("#iaFinBox")).toBe("Comentario del asistente");
+      expect(app.texto("#iaFinBox")).toBe("Comentario del entrenador");
       expect(app.leer("rp_logs")[PB].slice(-1)[0].sets).toHaveLength(2);expect(app.leer("rp_session")).toBe(null);
       sinRed(app,true);try{expect(cajaFin(app).innerHTML).toBe("");}finally{sinRed(app,false);}
       expect(!!botonFin(app)).toBe(true);
@@ -1112,7 +1118,7 @@
       expect(p).toHaveLength(3);p.forEach(x=>expect(x.length<=160).toBe(true));
       expect(p[0]).toContain("…");expect(p.slice(1)).toEqual(["Uno.","Dos."]);
       expect(app.texto("#iaFinBox .qwhy b").length<=90).toBe(true);
-      expect(app.texto("#iaFinBox")).toContain("Sugerencia del asistente");});
+      expect(app.texto("#iaFinBox")).toContain("Sugerencia del entrenador");});
 
     test("un peso que no está en la sesión de hoy ni en la anterior descarta el punto; los que sí están, con coma",async app=>{
       const D=conIA(F.dueno),ant=D.rp_logs[PB].slice(-1)[0].sets[0].w;
@@ -1163,13 +1169,13 @@
     test("cancelar vuelve al botón y lo que llegue después se ignora; un error se dice y se puede repetir",async app=>{
       await hastaFin(app,conIA(F.dueno));let suelta;const f=falsa(app,()=>new Promise(r=>{suelta=r;}));
       botonFin(app).click();await app.hasta(()=>f.llamadas.length===1,3000,"la petición");
-      boton(app,"Cancelar","#iaFinBox").click();expect(app.texto("#iaFinBox")).toBe("Comentario del asistente");
-      suelta(com());await app.espera(50);expect(app.texto("#iaFinBox")).toBe("Comentario del asistente");
+      boton(app,"Cancelar","#iaFinBox").click();expect(app.texto("#iaFinBox")).toBe("Comentario del entrenador");
+      suelta(com());await app.espera(50);expect(app.texto("#iaFinBox")).toBe("Comentario del entrenador");
       const casos=[[A=>new A.APIConnectionTimeoutError("x"),"lento"],[resp({}, {stop:"refusal"}),"rechazo"],[resp({}, {stop:"max_tokens"}),"cortada"]];
       for(const [r,t] of casos){f.resp=r;await comenta(app);
         expect([t,app.texto("#iaFinBox [role=alert]")]).toEqual([t,app.ev("IA_MSG_SIN."+t)]);
         /* aqui no se escribio nada: el mensaje no habla de lo escrito ni de series */
-        expect(app.texto("#iaFinBox")).not.toMatch(/escribiste|series/);expect(!!boton(app,"Comentario del asistente","#iaFinBox")).toBe(true);}
+        expect(app.texto("#iaFinBox")).not.toMatch(/escribiste|series/);expect(!!boton(app,"Comentario del entrenador","#iaFinBox")).toBe(true);}
       /* vacia, o sin nada que pase los validadores */
       for(const r of [resp("no es json"),resp({}),com({titular:"",puntos:[]}),com({titular:"Con 999 kg",puntos:null})]){f.resp=r;await comenta(app);
         expect(app.texto("#iaFinBox [role=alert]")).toBe(app.ev("IA_MSG.esquema"));}
@@ -1206,7 +1212,7 @@
       app.ajuste();expect(app.texto('#setBody [data-t="asistente"] .v.av')).toBe("Falta tu permiso");app.ajuste("asistente");
       expect(app.w.iaDisponible()).toBe(false);expect(app.texto("#iaEstado")).toContain("cambió lo que se envía");
       const t=app.texto("#setBody");
-      ["Entrenador:","tus molestias, tus notas, tu peso y tus medidas","Dictar series:","Comentario al terminar:","la primera serie de la vez anterior","si anotaste una molestia","ni tu peso o tus medidas","ni tus notas"].forEach(x=>expect(t).toContain(x));
+      ["Hablar con el entrenador:","tus molestias, tus notas, tu peso y tus medidas","Dictar series:","Comentario al terminar:","la primera serie de la vez anterior","si anotaste una molestia","ni tu peso o tus medidas","ni tus notas"].forEach(x=>expect(t).toContain(x));
       boton(app,"Acepto").click();expect(app.w.iaDisponible()).toBe(true);expect(app.leer("ia_ajustes").consentimiento.v).toBe(app.ev("IA_CONSENT"));});
   });
 
@@ -1510,7 +1516,7 @@
       await enSesion(app);const antes=minutos(app),datos=intactos(app);
       await pideAd(app,"No está libre la polea y tengo 30 minutos",adapta([cambiar(TS,TD,{motivo:"No necesita la polea."}),bajar(PB,2,{motivo:"Con menos tiempo, dos series bastan."}),quitar(EP,{motivo:"Es lo primero que se puede dejar."})],
         {equipo_no_disponible:["polea"],minutos_objetivo:30,nota:"Cambia lo de polea y recorta el final."}));
-      expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del asistente: Cambia lo de polea y recorta el final.");
+      expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del entrenador: Cambia lo de polea y recorta el final.");
       const t=propAd(app).map(x=>x.textContent.replace(/\s+/g," "));
       expect(nomAd(app)).toEqual([TS,PB,EP].map(id=>N(app,id)));
       expect(t[0]).toContain("Hoy, "+N(app,TD)+" · 3 series");expect(t[0]).toContain("No necesita la polea.");
@@ -1704,9 +1710,9 @@
         const t=await con(m);expect([m,t.indexOf(fijo)>=0]).toEqual([m,true]);}
       expect(await con("Deja <img src=x onerror=alert(1)> por hoy.")).toContain("<img");expect(app.$("#iaBody .iaprop img")).toBe(null);
       await con("Vale.","Quita <b>algo</b>.");expect(app.$("#iaBody .qwhy b")).toBe(null);
-      await con("","Descansa y toma una pastilla.");expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del asistente");
+      await con("","Descansa y toma una pastilla.");expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del entrenador");
       /* la nota no nombra un cambio que se descarto */
-      await con("","Prueba "+N(app,TD).toLowerCase()+".",[cambiar(PB,TD),quitar(EP)]);expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del asistente");
+      await con("","Prueba "+N(app,TD).toLowerCase()+".",[cambiar(PB,TD),quitar(EP)]);expect(app.texto("#iaBody .qwhy")).toBe("Sugerencia del entrenador");
       /* los minutos, solo si los dijo la persona */
       await con("","",null,{minutos_objetivo:15});expect(app.texto("#iaBody")).toContain("no en 15");
       await cierraAd(app);await pideAd(app,"No hay polea",adapta([quitar(EP)],{minutos_objetivo:15}));expect(app.texto("#iaBody")).not.toContain("no en 15");});
@@ -1938,7 +1944,7 @@
       await enFicha(app);const antes=app.foto(),aj=localStorage.getItem("ia_ajustes"),claves=Object.keys(localStorage).concat("ia_gasto").sort(),paso=app.ev("stepi");
       await pregunta(app,"duda-de-prueba: ¿dónde lo noto?",tec(RESP,{puntos_clave:["Pies firmes en el piso.","Baja con control."]}));
       expect(turnos(app)).toHaveLength(1);const t=turnos(app)[0].textContent.replace(/\s+/g," ");
-      ["duda-de-prueba: ¿dónde lo noto?","Respuesta del asistente: "+RESP,"Pies firmes en el piso.","Baja con control."].forEach(x=>expect(t).toContain(x));
+      ["duda-de-prueba: ¿dónde lo noto?","Respuesta del entrenador: "+RESP,"Pies firmes en el piso.","Baja con control."].forEach(x=>expect(t).toContain(x));
       expect(consultas(app)).toHaveLength(0);expect(app.$("#iaTexto").value).toBe("");expect(app.texto("#iaBody")).toContain("Te quedan 2 preguntas hoy sobre este ejercicio.");
       expect(app.foto()).toEqual(antes);expect(localStorage.getItem("ia_ajustes")).toBe(aj);
       expect(Object.keys(localStorage).sort()).toEqual(claves);expect(Object.keys(localStorage).some(k=>/duda-de-prueba|notarlo en el pecho/.test(localStorage.getItem(k)))).toBe(false);
@@ -1978,7 +1984,7 @@
     test("con dolor, lo que le quita importancia, da un remedio o propone otro ejercicio se cambia por parar o hacer menos",async app=>{
       for(const m of ["Es normal al principio, sigue.","No parece grave.","Aguanta un poco más.","Ponte hielo al acabar.","Haz otro ejercicio del mismo músculo.","Puede ser una tendinitis.","Toma un ibuprofeno.","Haz mejor las flexiones en la pared.","Baja a 10 kg.",""]){
         await enFicha(app);await pregunta(app,"Me molesta el hombro",tec(m,{puntos_clave:["Baja con control."]}));const t=turnos(app)[0].textContent;
-        expect([m,consultas(app).length,t.indexOf(app.ev("IA_PARA"))>=0,!!m&&t.indexOf(m)>=0,t.indexOf("Respuesta del asistente")>=0]).toEqual([m,1,true,false,false]);
+        expect([m,consultas(app).length,t.indexOf(app.ev("IA_PARA"))>=0,!!m&&t.indexOf(m)>=0,t.indexOf("Respuesta del entrenador")>=0]).toEqual([m,1,true,false,false]);
         expect(app.texto("#iaBody")).toContain("Te quedan 2 preguntas");}
       await enFicha(app);await pregunta(app,"Me molesta el hombro",tec("Para por hoy.",{puntos_clave:["Es normal.","Haz menos series."]}));
       const t=turnos(app)[0].textContent;expect(t).toContain("Haz menos series.");expect(t).not.toContain("Es normal");});

@@ -1290,16 +1290,16 @@ function entIdeas(){const v=(document.querySelector(".view.active")||{}).id,k=(v
     :["¿Qué me toca hoy y por qué?","Registra lo que hice ayer: ","Ármame una rutina: "];}
 function entIdea(i){const t=entIdeas()[i],el=$("entTxt");if(!t||entDoble())return;if(/: $/.test(t)&&el){el.value=t;entCrece(el);el.focus();el.setSelectionRange(t.length,t.length);entBoton();}else entEnvia(t);}
 /* sin clave, sin permiso o sin saldo del mes: que falta y donde se arregla */
-function entFalta0(){return !iaClave()?["Tu entrenador responde con Claude, usando una clave tuya.","Créala en la Consola de Anthropic, pégala en Ajustes, en Asistente, y acepta lo que se envía."]
-  :!iaConsentido()?["Ahora también se le puede hablar al entrenador, y para eso se envían más datos tuyos.","Mira cuáles en Ajustes, en Asistente, y acéptalo si te parece bien."]
-  :iaGasto().usd>=iaTope()?["Llegaste al tope de gasto de este mes.","Súbelo en Ajustes, en Asistente, o espera al mes que viene."]:null;}
+function entFalta0(){return !iaClave()?["Tu entrenador responde con Claude, usando una clave tuya.","Créala en la Consola de Anthropic, pégala en Ajustes, en Entrenador, y acepta lo que se envía."]
+  :!iaConsentido()?["Ahora también se le puede hablar al entrenador, y para eso se envían más datos tuyos.","Mira cuáles en Ajustes, en Entrenador, y acéptalo si te parece bien."]
+  :iaGasto().usd>=iaTope()?["Llegaste al tope de gasto de este mes.","Súbelo en Ajustes, en Entrenador, o espera al mes que viene."]:null;}
 function entAAjustes(){const ya=ajTema==="asistente"&&$("settings").classList.contains("active");alVolver=()=>{if(!ya)irAjuste("asistente");};history.back();}
 function entOculta(){iaGuardaAjustes({sinBoton:true});entBotones();history.back();toast("Botón oculto. Vuelve cuando guardes una clave en Ajustes.",5000);}
 function entPanelHTML(){const l=entCambios(),g=iaGasto(),f=(g.por_funcion||{}).entrenador||{usd:0},e=entS.perr;
   return `<div class="entpanel"><h3 class="fl">Últimos cambios</h3>
     ${l.length?`<ul class="enthist">${l.map(c=>{const p=entPisado(c);return `<li><div><b>${c.txt.map(esc).join("<br>")}</b><div class="fh">${esc(mayus(entCual(ds(new Date(c.t)))))} a las ${horaDe(new Date(c.t))}${p?". Después cambió "+p+": ya no se puede deshacer aquí":""}</div>${e&&e.id===c.id?`<div class="caveatbox" role="alert">${esc(e.t)}</div>`:""}</div>${p?"":`<button type="button" class="minibtn" onclick="entAtras('${c.id}')" aria-label="Deshacer: ${esc(c.txt[0]||"")}">Deshacer</button>`}</li>`;}).join("")}</ul>`
       :`<div class="finempty">Todavía no has aplicado ninguno.</div>`}
-    <h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes el entrenador ha gastado ${iaUSD(f.usd)}; todo el asistente, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>
+    <h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes, hablar con el entrenador ha costado ${iaUSD(f.usd)}; con sus otras ayudas, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>
     ${entS.vista.length?`<button type="button" class="minibtn danger" onclick="entBorra()">Borrar la conversación</button>`:""}
     <button type="button" class="btn sec" onclick="entPanel(false)">Volver</button></div>`;}
 function entPanel(v){entS.panel=v;entS.perr=null;entPinta(!v);enfocaTitulo($("entov"));if(v)$("entLog").scrollTop=0;}

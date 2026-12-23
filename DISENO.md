@@ -442,7 +442,7 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 ### Progreso
 **Tres vistas, cada una con una pregunta** (HU-81): **Resumen**, si vas bien y qué hacer ahora; **Ejercicios**, cómo va cada uno; **Cuerpo**, peso, medidas y fotos, con registrar lo primero. El selector (`#progVistas`, pestañas con flechas del teclado) recuerda la última en `rp_prefs.progVista`. Solo se pinta la que se ve, y ninguna pasa de dos pantallas a 390 × 844. Lo que explica o se mira poco va en un plegado (`plega`, `filaPlega`): su fila ya da la cifra, y al repintar sigue como estaba. `irA("progress", id)` abre la vista y el plegado de ese bloque sin cambiar la recordada: un bloque nuevo fuera de Resumen se apunta en `PROG_DONDE`.
 
-**Qué hacer ahora enseña dos cosas como mucho**, la más importante primero, y el resto en «Ver más (N)»: la propuesta del asistente que espera respuesta, un ejercicio estancado, el punto débil si hay algo que sumar, y la revisión si solo se ofrece. Al tocar una, nada cambia de sitio bajo el dedo; lo resuelto baja la próxima vez que se entra.
+**Qué hacer ahora enseña dos cosas como mucho**, la más importante primero, y el resto en «Ver más (N)»: la propuesta del entrenador que espera respuesta, un ejercicio estancado, el punto débil si hay algo que sumar, y la revisión si solo se ofrece. Al tocar una, nada cambia de sitio bajo el dedo; lo resuelto baja la próxima vez que se entra.
 
 **Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, por objetivo, vista y columna, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**, Resumen abre con el índice de fuerza y Ejercicios con la sobrecarga y los récords. En **salud** manda la constancia: Resumen abre con la semana, y el índice de fuerza es la última fila, plegada; Ejercicios empieza por la lista. El hero oscuro es siempre el primer bloque de Resumen y solo hay uno (§2).
 
@@ -486,15 +486,15 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Donde trabaja el cuerpo, la fuerza cuenta el cuerpo** (HU-51). En los fondos, y en un ejercicio propio con «Cuenta mi peso corporal» (`bw:true`), la carga que mide fuerza es el lastre más el último pesaje hasta ese día (`cargaEf`, `pesoEn`): el índice, la curva de peso y de 1RM, los récords, Estancado y la sobrecarga. **Los kg levantados, la propuesta de peso y lo que se lee de cada serie siguen siendo el lastre** («5 kg × 8»); la curva dice «con tu peso corporal». Las sesiones de antes de pesarse usan el primer pesaje, y sin ninguno todo queda como sin esta regla. La sobrecarga compara sus dos sesiones con el mismo peso corporal, y en salud Estancado también: ni engordar es progresar ni adelgazar es perder fuerza.
 
 ### Ajustes
-**Una lista de temas, no una página** (HU-80). Cabe en pantalla y media de teléfono, y contesta una sola pregunta: cómo está puesto cada ajuste. Cuatro grupos: **tu entrenamiento** (objetivo, material y pesos, rutinas que usas, ejercicios que no haces y, en masa, semana de descarga) · **durante el entreno** (pantalla encendida, aviso del descanso, sonido y vibración) · **asistente y recordatorios** · **esta app** (tema, copia y datos, acerca de).
+**Una lista de temas, no una página** (HU-80). Cabe en pantalla y media de teléfono, y contesta una sola pregunta: cómo está puesto cada ajuste. Cuatro grupos: **tu entrenamiento** (objetivo, material y pesos, rutinas que usas, ejercicios que no haces y, en masa, semana de descarga) · **durante el entreno** (pantalla encendida, aviso del descanso, sonido y vibración) · **entrenador y recordatorios** · **esta app** (tema, copia y datos, acerca de).
 
 - **La fila** (`.ajfila`, 52 px): icono, nombre y, a la derecha, el valor de ahora; el que no cabe baja bajo el nombre. Tocarla abre su tema. Lo que es un solo interruptor, y el tema claro u oscuro, se cambian en la propia fila.
-- **Lo que pide atención se ve sin abrir nada**: el valor pasa a tinta plena con el icono de alerta, en neutro (§2). Son la copia vieja o que falta (la misma regla que Inicio, `backupNag`), el historial casi lleno, los avisos encendidos sin permiso, los recordatorios sin hora o sin días, y el asistente sin tu permiso o con el tope gastado.
+- **Lo que pide atención se ve sin abrir nada**: el valor pasa a tinta plena con el icono de alerta, en neutro (§2). Son la copia vieja o que falta (la misma regla que Inicio, `backupNag`), el historial casi lleno, los avisos encendidos sin permiso, los recordatorios sin hora o sin días, y el entrenador sin tu permiso o con el tope gastado.
 - **El tema** ocupa la pantalla con su título y «Volver». Va en el historial (`{v:"settings",t:tema}`): el atrás vuelve a la lista por donde iba, con el foco en su fila, o a la pantalla que lo abrió. Tocar la pestaña vuelve a la lista. Las opciones son las tarjetas de la primera vez (`ajOpciones`), con una línea de qué hace cada una.
 - **Añadir un ajuste** es una entrada en `TEMAS`, su fila en `listaHTML` y su función en `PON`, que comprueba, guarda y dice si quedó sin mirar la pantalla. `renderSettings` no hace nada con otra pestaña delante.
 - La **zona de borrado** cierra «Copia y datos»: «Borrar todos mis datos» es el último control de ese tema y no está en ningún otro sitio.
 
-**Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
+**Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el entrenador, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
@@ -520,10 +520,12 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
 
-### Asistente
-Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
-ni huecos. Se activa en su tema de Ajustes, «Asistente con Claude»: el estado en una
-línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
+### Entrenador
+**Un solo nombre, «Entrenador», en todo lo que se lee** (HU-100), también en `aria-label` y en los avisos: la
+charla, lo que se dicta, los comentarios y las revisiones son del mismo. «Asistente» queda solo por dentro: la clave
+del tema en Ajustes, los comentarios del código y las historias de abajo. Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
+ni huecos. Se activa en su tema de Ajustes, «Entrenador con Claude»: el estado y dónde
+está cada ayuda, en pocas líneas, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
 que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
 mes con lo gastado. «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
 plegado en la misma tarjeta y encima de «Acepto», el detalle entero función por función (`IA_ENVIA`).
@@ -531,7 +533,7 @@ Si cambia uno, se repasa el otro.
 
 - **Cuándo se ve.** Sus botones solo salen con clave, permiso de la versión vigente, tope sin gastar
   y conexión, y aparecen o desaparecen solos al irse y volver la red.
-- **Color.** Lo que dice el asistente va en el azul de información (la nota `.qwhy`: `--primary-tint`
+- **Color.** Lo que dice el entrenador va en el azul de información (la nota `.qwhy`: `--primary-tint`
   con `--primary-ink`, §2) y con su rótulo. No hay color nuevo.
 - **Voz (§11).** Cada error dice qué pasó y qué hacer, nunca con el contenido del error: sin red,
   tiempo agotado, clave que no funciona, sin saldo, límite de gasto de la cuenta, demasiadas
@@ -542,8 +544,8 @@ Si cambia uno, se repasa el otro.
   Durante una llamada, «Pensando…» con «Cancelar». Lo que propone se confirma siempre: nada se
   guarda sin un toque.
 - **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
-  de seguridad no lleva nada del asistente.
-- **Entrenador (HU-89, HU-91, HU-92).** Una sola conversación para todo: preguntar, contar lo que se
+  de seguridad no lleva nada de esto.
+- **La charla (HU-89, HU-91, HU-92).** Una sola conversación para todo: preguntar, contar lo que se
   hizo y cambiar rutina, semana, calendario, progreso o ajustes. Vive en `entrenador.js`, que se baja al
   usarlo; el porqué, en `docs/ia-claude.md` §9.5.
   - **El botón** es el único círculo de la barra, en cobalto y en el centro, sin rótulo a la vista
@@ -575,10 +577,10 @@ Si cambia uno, se repasa el otro.
   «Cambiar», que abre la lista de lo permitido en la misma hoja: un `<select>` no cabe a 320 px con
   la letra grande), sus cifras en campos y una × para quitarla. Lo que se marca solo como hecho (por
   tiempo, o sin carga declarada) lo dice en la fila. Debajo, «No entendí» con lo que no pasó los
-  validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del asistente» y,
+  validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del entrenador» y,
   si el texto habla de dolor, antes que nada, la línea fija de consulta en la caja de aviso.
   «Guardar N series», «Corregir el texto» y «Cancelar».
-- **Comentario al terminar (HU-06c).** «Comentario del asistente» va en la pantalla de fin, debajo de
+- **Comentario al terminar (HU-06c).** «Comentario del entrenador» va en la pantalla de fin, debajo de
   todo lo de la sesión y pequeño: «Volver al inicio» sigue siendo el botón principal. El comentario
   se pinta en ese mismo sitio, sin hoja: la nota azul con su rótulo y como mucho tres puntos con su icono
   (trofeo, alerta, bombilla). La línea fija de consulta, si toca, va antes que la nota.
@@ -674,7 +676,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
   **10** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
   una sesión del calendario, quitar una rutina o una actividad anotadas a mano, borrar todas las series de un
-  ejercicio en un día, un ejercicio propio, un pesaje, una foto (HU-52), la clave del asistente y los dos de borrarlo
+  ejercicio en un día, un ejercicio propio, un pesaje, una foto (HU-52), la clave del entrenador y los dos de borrarlo
   todo— y ahí el diálogo del sistema es una ventaja: cuesta más pulsarlo por accidente
   (`tests/pruebas_mapa.js` compara este número con el código). Restaurar una copia no usa
   `confirm()`: su hoja dice qué hace cada salida (HU-67); descartar la sesión tampoco, se pregunta
@@ -1950,7 +1952,7 @@ avisos y Ajustes.
 
 El asistente con Claude: la base (HU-06a). Es la parte que no se ve: dónde vive la clave, qué se
 acepta, cuánto se gasta y cómo se llama a la API, para que cada función del asistente solo tenga que
-pedir y validar. Cómo se ve, en §8 «Asistente».
+pedir y validar. Cómo se ve, en §8 «Entrenador».
 
 - **La clave, en el teléfono y fuera de la copia.** `ia_clave`, `ia_ajustes` (`{modelo, tope_usd,
   consentimiento:{v, fecha}}`) e `ia_gasto` (`{mes, usd, llamadas, por_funcion}`) no empiezan por

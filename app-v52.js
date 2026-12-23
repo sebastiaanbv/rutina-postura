@@ -6301,7 +6301,7 @@ const TEMAS={
   sonido:{n:"Sonido y vibración",i:"sound",v:()=>({todo:"Suena y vibra",vibra:"Solo vibra",nada:"Nada"})[sonido()],
     h:()=>`<div id="setSonido">`+ajOpciones("Sonido y vibración",sonido(),"setSonidoPref",Object.keys(SONIDO).map(k=>[k,{todo:"sound",vibra:"install",nada:"ban"}[k]].concat(SONIDO[k])))
       +(navigator.vibrate?"":ajNota("Este teléfono no deja que la app vibre: con «Solo vibración» no notarás nada."))+"</div>"},
-  asistente:{n:"Asistente con Claude",i:"spark",v:()=>!iaClave()?"Apagado":!iaConsentido()?["Falta tu permiso"]
+  asistente:{n:"Entrenador con Claude",i:"spark",v:()=>!iaClave()?"Apagado":!iaConsentido()?["Falta tu permiso"]
       :iaGasto().usd>=iaTope()?["En pausa por el tope"]:iaEnLinea()?"Listo":"Sin conexión",h:()=>iaAjustesHTML()},
   recordatorios:{n:"Recordatorios",i:"bell",v:()=>{const r=loadRem(),h=r.times.map(t=>String(t)),on=r.enabled;
       return avisosNegados()?on?["Bloqueados"]:"Bloqueados":!on?"Apagados":!remPermitido()?["Falta el permiso"]:!h.length?["Sin hora"]
@@ -6330,7 +6330,7 @@ function listaHTML(){const g=(n,h)=>`<section>${ajTitulo(n)}<div class="ajgrupo"
     +g("Durante el entreno",ajFilaTog("install","Pantalla encendida","Solo mientras haces una rutina",ajTog("wakeTog","toggleKeepAwake()",keepAwakeOn(),"Mantener la pantalla encendida"))
       +ajFilaTog("clock","Aviso de fin de descanso",sinPermiso?ic("alert","xs")+(avisosNegados()?" Notificaciones bloqueadas en el navegador":" Falta el permiso de notificaciones"):"En otra app o con la pantalla apagada",
         ajTog("restTog","toggleRestNotify()",descansoAvisa(),"Aviso de fin de descanso"))+f(["sonido"]))
-    +g("Asistente y recordatorios",f(["asistente","recordatorios"]))
+    +g("Entrenador y recordatorios",f(["asistente","recordatorios"]))
     +g("Esta app",`<div class="ajfila"><span class="aji">${ic("contrast")}</span><span class="ajt"><span class="n">Tema</span></span>
       <div class="themeseg" id="themeSeg" role="group" aria-label="Tema">
         <button data-th="light" onclick="setTheme('light')" title="Claro" aria-label="Tema claro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg></button>
@@ -6393,7 +6393,7 @@ function datosHTML(){const d=daysSinceExport(),nf=loadFotos().length,s=loadStrea
       <button class="minibtn" onclick="aHoja()">${ic("down","sm")} Pasar a hoja de cálculo</button></div>
     ${ajNota(`Todo se guarda en este teléfono y sigue aunque cierres la app.<br><span id="dataInfo">Guardado: ${s.total||0} ${plural(s.total||0,"sesión","sesiones")} · ${loadHist().length} en historial · racha ${w.racha} ${plural(w.racha,"semana","semanas")}.</span>`)}
     ${ajTitulo("Zona de borrado")}
-    <div class="field"><div class="fh">Deja este teléfono en blanco: se van la racha, el historial, las actividades, los pesos, tu semana${nf?", tus fotos":""} y la clave del asistente. No se puede deshacer, así que haz antes una copia de seguridad.</div>
+    <div class="field"><div class="fh">Deja este teléfono en blanco: se van la racha, el historial, las actividades, los pesos, tu semana${nf?", tus fotos":""} y la clave del entrenador. No se puede deshacer, así que haz antes una copia de seguridad.</div>
       <button class="minibtn danger" onclick="wipe()">Borrar todos mis datos</button></div>`;}
 function acercaHTML(){return `<div class="field"><div class="fl">Versión instalada: ${VERSION}</div>
       <div class="fh">Entrenamiento personal: postura, cuello y fuerza, en casa o en el gimnasio. Actualizar no cambia tus datos.</div>
@@ -6464,7 +6464,7 @@ function scheduleRem(hecho){remTimers.forEach(t=>clearTimeout(t));const yo=remTi
    vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
    el telefono en blanco espera que la clave se vaya con todo */
 function wipe(){const hay=loadFotos().length;
-  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, "+(hay?"fotos de progreso, ":"")+"recordatorios y la clave del asistente.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
+  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, "+(hay?"fotos de progreso, ":"")+"recordatorios y la clave del entrenador.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
   if(!confirm("Última confirmación: no hay vuelta atrás."))return;
   const indice=loadFotos();
   Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0||k.indexOf("ia_")===0).forEach(k=>localStorage.removeItem(k));
@@ -6527,28 +6527,28 @@ class IaError extends Error{constructor(tipo){super(tipo);this.name="IaError";th
 /* en la voz de la app (DISENO 11): que paso y que hacer. Ninguno lleva el
    contenido del error, que podria traer lo enviado */
 const IA_MSG={
-  sinred:"El asistente necesita internet. Lo que escribiste sigue aquí: inténtalo cuando tengas conexión.",
-  sdk:"No se pudo cargar el asistente. Comprueba la conexión e inténtalo de nuevo.",
-  clave:"La clave no funciona: puede que la hayan revocado. Revísala en Ajustes, en Asistente.",
+  sinred:"El entrenador necesita internet. Lo que escribiste sigue aquí: inténtalo cuando tengas conexión.",
+  sdk:"No se pudo cargar el entrenador. Comprueba la conexión e inténtalo de nuevo.",
+  clave:"La clave no funciona: puede que la hayan revocado. Revísala en Ajustes, en Entrenador.",
   saldo:"La cuenta de la clave se quedó sin saldo. Recárgala en la Consola de Anthropic.",
   gastocuenta:"Tu cuenta de Anthropic llegó a su límite de gasto del mes. Súbelo en la Consola de Anthropic o espera al mes que viene.",
-  lento:"El asistente tardó demasiado en responder. Lo que escribiste sigue aquí: inténtalo otra vez.",
-  modelo:"Esta clave no tiene acceso al modelo elegido. Elige otro en Ajustes, en Asistente.",
+  lento:"El entrenador tardó demasiado en responder. Lo que escribiste sigue aquí: inténtalo otra vez.",
+  modelo:"Esta clave no tiene acceso al modelo elegido. Elige otro en Ajustes, en Entrenador.",
   retencion:"Para usar Opus 5.6, tu cuenta de Anthropic puede necesitar guardar los datos 30 días. Puedes cambiar a Sonnet 5.6 o a Haiku 5.5, que no lo piden.",
-  peticion:"El asistente no aceptó la petición. Si vuelve a pasar, elige otro modelo en Ajustes, en Asistente.",
+  peticion:"El entrenador no aceptó la petición. Si vuelve a pasar, elige otro modelo en Ajustes, en Entrenador.",
   limite:"Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.",
   servicio:"El servicio de Claude no responde ahora. Inténtalo en un rato.",
-  rechazo:"El asistente no procesó este texto. Escríbelo de otra forma o registra las series a mano.",
-  esquema:"El asistente no devolvió una respuesta válida. Vuelve a intentarlo.",
+  rechazo:"El entrenador no procesó este texto. Escríbelo de otra forma o registra las series a mano.",
+  esquema:"El entrenador no devolvió una respuesta válida. Vuelve a intentarlo.",
   cortada:"La respuesta quedó a medias. Prueba con menos series cada vez.",
-  tope:"Llegaste al tope de gasto de este mes. Súbelo en Ajustes, en Asistente, o espera al mes que viene.",
-  apagado:"El asistente está apagado. Actívalo en Ajustes, en Asistente.",
+  tope:"Llegaste al tope de gasto de este mes. Súbelo en Ajustes, en Entrenador, o espera al mes que viene.",
+  apagado:"El entrenador está apagado. Actívalo en Ajustes, en Entrenador.",
   cancelado:"Cancelado. Lo que escribiste sigue aquí."};
 /* los mismos, donde no se escribio nada que conservar (sin: true) */
 const IA_MSG_SIN={
-  sinred:"El asistente necesita internet. Inténtalo cuando tengas conexión.",
-  lento:"El asistente tardó demasiado en responder. Inténtalo otra vez.",
-  rechazo:"El asistente no quiso responder a esto. La app sigue igual sin él.",
+  sinred:"El entrenador necesita internet. Inténtalo cuando tengas conexión.",
+  lento:"El entrenador tardó demasiado en responder. Inténtalo otra vez.",
+  rechazo:"El entrenador no quiso responder a esto. La app sigue igual sin él.",
   cortada:"La respuesta quedó a medias. Inténtalo otra vez.",
   cancelado:"Cancelado."};
 function iaMensaje(e,sin){const t=e&&e.tipo;return (sin&&IA_MSG_SIN[t])||IA_MSG[t]||IA_MSG.servicio;}
@@ -6617,12 +6617,13 @@ function iaEstadoTexto(){
   if(!iaConsentido())return iaAjustes().consentimiento?"Apagado: cambió lo que se envía. Revísalo y acéptalo otra vez.":"Apagado: falta que aceptes lo que se envía.";
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
-  return "Listo. Lo encuentras como «Entrenador» en la barra de abajo y en cada rutina, como «Dictar series» y «Adaptar la sesión de hoy» al final de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
+  const rev=iaRevActiva();
+  return "Listo. «Entrenador» es el botón redondo del menú. También ayuda en cada rutina («Dictar series», «Adaptar la sesión de hoy»), en cada ejercicio («Preguntar una duda»)"+(rev?", al terminar y en Progreso («Revisión de la semana»).":" y al terminar.");}
 /* como esta, en negrita; lo que hay que hacer o donde se encuentra, detras */
 function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
 /* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
 const IA_ENVIA=[
-  ["Entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
+  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
   ["Adaptar la sesión de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
   ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
@@ -6642,12 +6643,12 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
       <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
-      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, si le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
+      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, cuando le hablas y le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
       <details class="cxz" id="iaDetalle"><summary>Leer el detalle completo</summary>
       <div class="fh">Cada función envía a Anthropic, la empresa de Claude, solo lo suyo y solo cuando la usas:</div>
       ${IA_ENVIA.map(x=>`<div class="fh"><b>${x[0]}:</b> ${x[1]}</div>`).join("")}
-      <div class="fh">Nada más. Salvo el entrenador, ninguna envía tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
-      <div class="fh">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El asistente no es un profesional de la salud ni sustituye a uno.</div></details>
+      <div class="fh">Nada más. Salvo al hablar con el entrenador, nunca va tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
+      <div class="fh">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El entrenador no es un profesional de la salud ni sustituye a uno.</div></details>
       ${si?`<div class="fh"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
       <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
       :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
@@ -6663,7 +6664,7 @@ function iaGuardarClave(){const el=$("iaClaveIn"),v=el?el.value.trim():"";
   try{localStorage.setItem("ia_clave",v);}catch(e){avisoLleno();return;}
   renderSettings();iaRefresca();toast(ic("check","sm")+" Clave guardada. Pulsa «Probar clave» para comprobarla.");}
 function iaQuitarClave(){
-  if(!confirm("¿Quitar la clave de este teléfono? El asistente se apaga. Para que no funcione en ningún sitio, revócala también en la Consola de Anthropic."))return;
+  if(!confirm("¿Quitar la clave de este teléfono? El entrenador se apaga. Para que no funcione en ningún sitio, revócala también en la Consola de Anthropic."))return;
   try{localStorage.removeItem("ia_clave");}catch(e){}
   renderSettings();iaRefresca();toast("Clave quitada de este teléfono.");}
 /* models.list no consume tokens: probar no gasta */
@@ -6681,7 +6682,7 @@ async function iaProbarClave(b){if(!iaClave())return;
   catch(e){toast(iaMensaje(c?iaTraduce(e,c.Anthropic):new IaError(iaEnLinea()?"sdk":"sinred")),6000);}
   finally{if(b)b.disabled=false;}}
 function iaAceptar(){iaGuardaAjustes({consentimiento:{v:IA_CONSENT,fecha:today()}});renderSettings();iaRefresca();}
-function iaRetirar(){iaGuardaAjustes({consentimiento:null});renderSettings();iaRefresca();toast("Permiso retirado: el asistente queda apagado.");}
+function iaRetirar(){iaGuardaAjustes({consentimiento:null});renderSettings();iaRefresca();toast("Permiso retirado: el entrenador queda apagado.");}
 function iaElegirModelo(id){if(!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});renderSettings();}
 function iaGuardarTope(){const el=$("iaTopeIn"),t=String(el?el.value:"").trim().replace(",",".");
   const v=Number(t);
@@ -6872,7 +6873,7 @@ function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
   else if(d.fase==="confirmar"){const n=d.filas.length;
     $("iaTitle").textContent="Revisa y guarda";
     h=(d.dolor?`<div class="caveatbox" role="note">${ic("alert","xs")} ${esc(IA_CONSULTA)}</div>`:"")
-      +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente: esto es lo que entendió. Corrige lo que haga falta.</div>`
+      +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador: esto es lo que entendió. Corrige lo que haga falta.</div>`
       +err+`<div>${d.filas.map(iaFilaHTML).join("")}</div>`
       +(n?"":`<div class="finempty">No entendió ninguna serie. Corrige el texto y vuelve a probar, o regístralas a mano.</div>`)
       +(d.noEnt.length?`<div><div class="fl">No entendí</div><ul class="ianoent">${d.noEnt.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:"")
@@ -6930,7 +6931,7 @@ async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
   if(!texto){d.error="Escribe o dicta lo que hiciste.";iaPinta();return;}
   if(d.rec)try{d.rec.stop();}catch(e){}
   d.perm=iaCandidatos(d.k);
-  if(!d.perm.length){d.error="No hay ejercicios que el asistente pueda usar contigo.";iaPinta();return;}
+  if(!d.perm.length){d.error="No hay ejercicios que el entrenador pueda usar contigo.";iaPinta();return;}
   const n=++d.n,ctrl=new AbortController();d.ctrl=ctrl;d.fase="pensando";d.error="";iaPinta();
   let r=null,e=null;
   try{r=await iaPedir("dictar",{sistema:IA_SIS_DICTAR,estable:iaCatalogo(d.perm),
@@ -7101,8 +7102,8 @@ const IA_ICONO={logro:"trophy",atencion:"alert",proxima_vez:"bulb"};
 function iaFinHTML(){const f=iaF;if(!f)return "";
   if(f.fase==="pensando")return iaPensandoHTML("iaFinCancela()");
   if(f.fase==="listo")return (f.r.consulta?iaConsultaHTML():"")
-    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente${f.r.titular?": <b>"+esc(f.r.titular)+"</b>":""}${f.r.puntos.length?`<ul class="iapts">${f.r.puntos.map(p=>`<li>${ic(IA_ICONO[p.tipo],"xs")}<span>${esc(p.texto)}</span></li>`).join("")}</ul>`:""}</div>`;
-  return iaErrorHTML(f)+(iaDisponible()?`<button class="minibtn" onclick="iaComentar()">${ic("bulb","sm")} Comentario del asistente</button>`:"");}
+    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${f.r.titular?": <b>"+esc(f.r.titular)+"</b>":""}${f.r.puntos.length?`<ul class="iapts">${f.r.puntos.map(p=>`<li>${ic(IA_ICONO[p.tipo],"xs")}<span>${esc(p.texto)}</span></li>`).join("")}</ul>`:""}</div>`;
+  return iaErrorHTML(f)+(iaDisponible()?`<button class="minibtn" onclick="iaComentar()">${ic("bulb","sm")} Comentario del entrenador</button>`:"");}
 function iaFinPinta(){const b=$("iaFinBox");if(b){const h=iaFinHTML();if(b.innerHTML!==h){cuidaFoco(null,"iaFinBox");b.innerHTML=h;}}}
 async function iaComentar(){const f=iaF;if(!f||f.fase==="pensando"||!iaDisponible()||performance.now()-f.t0<DOBLE_MS)return;
   const n=++f.n,ctrl=new AbortController(),ses=iaSesionFin(f.k,f.ids);let r=null,e=null;
@@ -7233,7 +7234,7 @@ function iaRevHTML(LOGS){if(!iaClave()||!iaConsentido()||!iaRevActiva()||enDesca
         &&(x.p.hecha?dose(x.p.k,x.p.id,true).sets===x.p.a:iaRevVale(x.p,D))),
       quedan=v.some(x=>!x.p.hecha),duele=v.some(x=>molestiasDe(x.p.id)>0)||detectarDolor([g.resumen].concat(v.map(x=>x.p.motivo)).join(" "));
     if(!quedan&&!R.vista)return "";
-    return caja((duele?iaConsultaHTML():"")+`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente${g.resumen?": "+esc(g.resumen):""}</div>`
+    return caja((duele?iaConsultaHTML():"")+`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${g.resumen?": "+esc(g.resumen):""}</div>`
       +v.map(x=>iaRevFila(x.p,x.i)).join("")
       +(quedan?`<div class="expl">Nada cambia hasta que toques «Aplicar». Lo que dejes con «Ahora no» puede volver a salir hasta el domingo.</div>`
         :`<div class="expl">${v.length?"No queda nada más por decidir.":"Tus series se quedan como están."} La próxima revisión, desde el lunes.</div>`));}
@@ -7245,7 +7246,7 @@ function iaRevHTML(LOGS){if(!iaClave()||!iaConsentido()||!iaRevActiva()||enDesca
 function iaRevPinta(){const b=$("iaRevCaja");if(b){const h=iaRevHTML();if(b.innerHTML!==h){cuidaFoco(null,"iaRevCaja");b.innerHTML=h;}}}
 async function iaRevisar(){const R=iaR;if(R.fase==="pensando"||!iaDisponible()||iaRevGuardada()||iaRevDoble())return;
   const D=iaRevDatos();
-  if(!D.filas.length){R.error="No hay ejercicios que el asistente pueda usar contigo.";iaRevPinta();return;}
+  if(!D.filas.length){R.error="No hay ejercicios que el entrenador pueda usar contigo.";iaRevPinta();return;}
   const n=++R.n,ctrl=new AbortController(),datos=iaTextoRev(D);let r=null,e=null;
   R.ctrl=ctrl;R.fase="pensando";R.error="";R.tipo=null;iaRevPinta();
   try{r=await iaPedir("revision",{sistema:IA_SIS_REV,variable:datos,esquema:iaEsquemaRev(D),esfuerzo:"medium",maxTokens:12000,senal:ctrl.signal});}catch(x){e=x;}
@@ -7386,7 +7387,7 @@ function iaAdHTML(d){const err=iaErrorHTML(Object.assign({},d,d.fase==="pensando
   const D=iaAdDatos(d.k),q=iaAdQuedan(d,D),v=d.p.map((p,i)=>({p:p,i:i})).filter(x=>x.p.hecha||q.indexOf(x.p)>=0),
     otra=!iaAdOtraUsada(d)&&iaDisponible()&&D.filas.length&&(q.length||!v.length);
   return (d.dolor?iaConsultaHTML():"")+err
-    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente${d.nota?": "+esc(d.nota):""}</div>`
+    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${d.nota?": "+esc(d.nota):""}</div>`
     +(v.length?`<div class="fh" aria-live="polite">${iaAdDura(d,D,q)}</div>`+v.map(x=>iaAdFila(x.p,x.i,D)).join("")
       :`<div class="finempty">${d.p.length?"Tu sesión se queda como está.":"No encontró nada que cambiar en lo que te queda hoy."}</div>`)
     +(q.length>1?`<button class="btn" onclick="iaAdTodo()">${ic("check","sm")} Aplicar todo</button>`:"")
@@ -7472,7 +7473,7 @@ function iaPregAbrir(id){if(!iaPuedePreguntar(id)){iaRefresca();return;}
 /* lo escrito sin enviar se conserva, y el toque que llega tarde no cae en el guiado */
 function iaPregCierra(d){d.x.texto=d.texto;bajoElDedo();iaRefresca();}
 function iaPregTurno(t){return `<div class="iaprop"><b>${esc(t.q)}</b>${t.dolor?iaConsultaHTML():""}
-    ${t.r?`<div class="qwhy">${ic("bulb","xs")} Respuesta del asistente: ${esc(t.r)}</div>`:`<div>${esc(IA_PARA)}</div>`}
+    ${t.r?`<div class="qwhy">${ic("bulb","xs")} Respuesta del entrenador: ${esc(t.r)}</div>`:`<div>${esc(IA_PARA)}</div>`}
     ${t.puntos.length?`<ul class="ianoent">${t.puntos.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}</div>`;}
 /* recien respondida, la respuesta va arriba; mientras se escribe o se espera, el texto */
 function iaPregHTML(d){const pens=d.fase==="pensando",n=IA_PREG_DIA-d.x.turnos.length,l=d.x.turnos.map(iaPregTurno).reverse(),ver=d.fase==="ver"?l.splice(0,1):[],
