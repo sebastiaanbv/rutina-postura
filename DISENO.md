@@ -319,7 +319,7 @@ Estados de la tarjeta de hoy: hoy toca · en curso (manda sobre todo) · sin cer
 - Guarda en `rp_plan` lo mismo que la hoja de cada día, con `ponPlan`: ninguna clave nueva, así que el riel, el Calendario, los recordatorios y el entrenador no se enteran. Lo cambiado solo para una fecha (HU-96) se suelta en los días que cambian y sigue en los demás.
 - Con una semana ya puesta parte de ella, desde «Cambiar mis días de entreno» en la hoja de cualquier día. Un día marcado conserva lo de fuerza que tuviera, fijo o «Siguiente de…»; uno sin marcar conserva la postura; y lo que sale se dice antes («Se quita: Empuje (lunes)»). Los que son «Siguiente de…» del otro sitio se quedan, y un botón los pasa todos al suyo: cambiar de gimnasio a casa era ir día por día.
 - La meta no se pregunta: es el número de días de fuerza del plan (`weekGoal`), y si cambia la hoja lo dice con la frase del entrenador. Con uno, dos o siete días funciona igual; con siete dice que se deje uno libre y deja aceptar. Con ninguno, «Listo» espera.
-- **Un día nuevo que ya pasó no se debe esta semana** (v58, `yaNoSeDeben`). Con lunes, miércoles y viernes hechos, sumar el jueves un domingo dejaba «3 de 4» sin poder hacer el cuarto, y el lunes la racha en cero; «Que la app la arme» llevaba derecho a eso. `ponPlan` lo apunta como descanso solo para esa fecha y la tarjeta lo dice. Lo que se falló se sigue debiendo: si a la vez se quita otro día pasado, uno ocupa su sitio. Y si el plan se vació esta misma semana ya no se sabe cuál era: se deben todos.
+- **Un día nuevo que ya pasó no se debe esta semana** (v58, `yaNoSeDeben`). Con lunes, miércoles y viernes hechos, sumar el jueves un domingo dejaba «3 de 4» sin poder hacer el cuarto, y el lunes la racha en cero; «Que la app la arme» llevaba derecho a eso. `ponPlan` lo apunta como descanso solo para esa fecha y la tarjeta lo dice. Lo que se falló se sigue debiendo: si a la vez se quita otro día pasado, uno ocupa su sitio. Y si el plan se vació esta misma semana ya no se sabe cuál era: se deben todos. **Volver a poner uno que se quitó esta misma semana no es poner uno nuevo** (HU-120): un jueves, quitar el lunes ya hecho y reponerlo dejaba la semana en dos, y al acabar «3 de 2». `ponPlan` apunta esas fechas en `rp_prefs.planQuita` (solo las de la semana en curso; se limpian al leer una copia, y sin el campo todo sigue como antes). El que ya se hizo sin estar en el plan no cuenta como quitado: con martes, miércoles y viernes hechos en vez de lunes, miércoles y viernes, poner el martes dejaría «3 de 4».
 - **Lo de antes de poner el plan no se debe** (HU-110, `metaViva`). Quien ponía lunes, miércoles y viernes un miércoles veía «0 de 3», hacía los dos que quedaban y el lunes leía «2 de 3»: un fallo que no era suyo. `ponPlan` apunta el día en que pasa de no haber días de fuerza a haberlos (`rp_prefs.planDesde`; no había ninguna fecha guardada que lo dijera), y esa semana la meta son los que quedaban más lo que ya se hubiera hecho, sin pasar de la de siempre. **Si no quedaba ninguno** (HU-119: lunes, miércoles y viernes puestos un domingo) la meta es cero, como en una semana de descanso, pero no se le llama así, porque nadie la marcó: se lee «Empiezas el lunes» (`porEmpezar`, `empiezas`) donde antes ponía «0 de 1», que no se podía cumplir y cortaba la racha. Si aun así entrena ese día, es «1 de 1» y suma. Constancia y el entrenador, igual. El riel no cambia: enseña el plan, y un día que pasó nunca llevó marca. Lo hecho ese mismo día cuenta aunque el plan no lo ponga. Cambiar un plan ya puesto no mueve la fecha, o tocar un día borraría lo que faltó; vaciarlo y volver a ponerlo la misma semana tampoco (`planHasta`, el día en que se vació): el domingo, con 1 de 3, bastaba con quitarlo y reponerlo para leer «1 de 1»; y sin ella (los datos de antes) todo sigue como estaba.
 - Los siete van en una fila de 44 px o más, y por debajo de 350 px, en dos.
 
@@ -418,6 +418,16 @@ sitio, que se explica bajo su fila.
 - **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
   ya existía no le toca sus series ni sus pasos.
 
+### Dejarla en 60 min (HU-120)
+Las rutinas de la app duran entre 70 y 76 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
+**«Dejarla en 60 min»** cuando una de fuerza pasa de 60, con 45 en la misma hoja. Va ahí, al pie, junto a «Orden recomendado», porque es un
+cambio para siempre; lo de solo hoy sigue en la rutina.
+- **La misma regla que «¿Menos tiempo?»** (`calculaRecorte`, con `siempre`): sobre la rutina de siempre, sin mirar lo de hoy. La
+  única diferencia es que lo que sobra también se le devuelve al bloque secundario: un día sin gemelo no es nada, y para siempre sí.
+- **La misma tarjeta que las propuestas** (`rehacer_rutina`): cuánto duraba y cuánto queda, qué sale, cómo queda y a qué metas de la semana no
+  llega. Sin clave ni red. Aplicar y deshacer, los de siempre, también desde Entrenador, «Cambios».
+- **Las de fábrica no cambian solas**: quien ya las usa las sigue viendo iguales. A medias no se acorta: se perdería lo hecho.
+
 ### Que la app la arme (HU-117)
 Sin clave, «Nueva rutina» solo daba una vacía o una copia: quien no usa el entrenador armaba a mano. Ahora la app sola,
 sin clave, sin permiso y sin conexión, arma una rutina o la semana entera. Va primero en «Nueva rutina» y como botón
@@ -434,20 +444,53 @@ en la misma hoja.
   Empuje, Tirón y Pierna, que es el de fábrica. Cuatro, torso y pierna dos veces. Cinco, torso, pierna, empuje, tirón y
   pierna. Seis, el de tres dos veces. En casa, cuerpo entero hasta tres y luego torso y pierna: con lo que hay en casa, un
   día de tirón son dos ejercicios. Si un día se queda sin con qué, van tres de cuerpo entero y se dice.
+- **Los días marcados mandan** (HU-120). Desde «¿Qué días entrenas?», quien marcaba lunes y martes recibía miércoles y sábado sin que se
+  dijera. Ahora se cambia el orden de las rutinas y, si no basta, el reparto (viernes, sábado y domingo: torso y pierna), y la tarjeta dice
+  por qué. En salud, con solo dos días seguidos, uno pasa a ser de equilibrio: son los días que tiene, y la fuerza pide uno en
+  medio. Si luego pide menos días salen de los marcados; con los siete, uno queda libre y se dice cuál. Lo que no se hace nunca es juntar dos
+  días con el mismo músculo. Sin marcar nada, como antes.
 - **Dentro del día**, primero los gestos que no pueden faltar, con lo grande delante. El tiempo que queda va, serie a serie, a lo
   que más lejos está de su meta por minuto que cuesta, sin pasar de la meta ni de diez series de un músculo en un día. Un
   músculo se repite en un día que no es suyo solo con ejercicios sueltos y si no le toca ni la víspera ni al día siguiente. Nunca
   dos casi iguales el mismo día: el otro queda de alternativa. Lo que ya hace va delante, porque su peso se conoce.
+- **«Más de» trae un ejercicio de cada músculo que pide** (HU-120). «Brazos» en 45 minutos de cuerpo entero daba tríceps y nada de
+  bíceps: los gestos del día se llevaban el rato. Si en una primera vuelta falta alguno, se arma otra vez con los suyos dentro, a dos
+  series, bajando a dos las de los demás y, si aun así no cabe, sin el último gesto; quedan siempre dos. Si no cabe (en 20 minutos) o no
+  hay con qué, la tarjeta lo dice.
 - **En salud**, dos días de fuerza que no van seguidos y el resto de equilibrio. Equilibrio al empezar, con la cabeza
   fresca, y sentarse y levantarse todos los días. No propone lo que pide mucha fuerza o deja el peso encima (`AR_DURO`), salvo que
   ya lo haga.
 - **Dice a qué no llega.** Con 45 minutos dos días no se cumplen las metas, y la tarjeta lo pone («No llegan a su meta de la
   semana: gemelo (0 de 6)…»). También si algo se quedó sin series por una molestia o por falta de aparato, y si una dura menos
-  de lo pedido, que es porque más series ese día ya no suman.
+  de lo pedido, con la razón comprobada: lo de ese día ya tiene sus series, o no queda otro ejercicio que sume. Decía siempre
+  «más series ese día ya no suman», también con el tríceps en 2 de 12 (HU-120).
+- **Con una molestia anotada, lo pregunta ahí mismo** (HU-120): «Press de hombro, hace 2 días: ¿sigue molestando?», ya contestado
+  «Sigue», que es lo prudente. Solo las de los últimos 28 días que cambian lo que se arma. La molestia pasa y la rutina se queda:
+  antes una de hace tres semanas dejaba el tirón sin espalda para siempre. «Ya no» la deja fuera de esta cuenta **y no borra lo
+  anotado**: quitarla (el botón del ejercicio, o pedírselo al entrenador) es para corregir un error, y esto es que ya pasó. Por eso
+  la tarjeta lo dice y la próxima vez ese ejercicio sigue pidiendo una serie menos (HU-20).
+- **«Sigue» quita lo que carga esa articulación, no el músculo entero** (`AR_DUELE`, a mano, por gesto). La regla general
+  (`sinDolor`) quita todo lo que comparte músculo: con el press de hombro, también la polea de tríceps; con el jalón, todos los
+  remos y el bíceps. Aquí se parte de ella y se escribe qué se salva porque le pide otra cosa a la articulación, y qué cae aunque el
+  músculo sea otro (con el hombro mal, colgarse o el pullover). Ante la duda, fuera. Lo que trabaja cerca se nombra en la
+  tarjeta: «Si te molesta, para».
+- **Si la semana ya estaba cumplida y el plan nuevo la deja pendiente, lo dice** (HU-120): «Esta semana queda en 3 de 4: falta el
+  sábado». Se puede cumplir, y por eso se debe; pero la racha queda en el aire y nadie lo había pedido.
+- **Si un día se queda hueco, se reparte de otra forma**: hueco es sin su gesto (un empuje sin empujes), con menos de cuatro
+  ejercicios o con menos de la mitad del rato. Se prueban los otros repartos de esos días y queda el que más cubre de la
+  semana; si ninguno vale, un día menos, hasta tres de cuerpo entero. La tarjeta dice por qué. Antes se rellenaba: un «Empuje» con
+  extensión de cuádriceps y flexiones en la pared en un gimnasio. Lo de casa (`AR_CASERO`) ya no sale en el gimnasio para ganar
+  músculo, salvo que ya lo haga.
 - **«Otra propuesta»** gira los ejercicios de cada gesto y, donde hay dos repartos buenos, los alterna. Al acabarse las
   distintas vuelve a la primera y lo dice. **«Cámbialo hablando»** sale solo con el entrenador activo: la misma tarjeta pasa a la
   conversación y el modelo recibe lo que lleva cada rutina.
-- **No borra nada.** Las rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
+- **Armar otra vez no las acumula** (HU-120). Dos semanas seguidas dejaban diez rutinas en Gimnasio. Las que armó la app para la
+  semana, siguen en ella y nadie hizo ni cambió se van al aplicar, la tarjeta dice cuáles y «Deshacer» las devuelve. Cada una
+  nace con `arma` en su entrada de `rp_rutinas`: la huella de cómo quedó (`arComo`). Si le cambias el nombre, una serie o un
+  ejercicio ya no coincide y es tuya. Tampoco sale con una serie, un visto, el entreno abierto o puesta en una fecha suelta, ni la que se
+  pidió suelta. Se borran del todo, no en suave: no tienen historial que nombrar. Las armadas con la v58 no llevan la marca y se quedan;
+  quien las tenga las borra a mano. La copia lleva el campo y al leerla se quita si no es texto.
+- **Lo demás no se borra.** Las otras rutinas de antes quedan guardadas; el plan cambia al aplicar y «Deshacer» lo deja como estaba, ahí
   mismo o más tarde en Entrenador, «Cambios», que también sale sin clave. Si esta semana es de descanso (HU-115), lo sigue siendo y la
   tarjeta lo dice.
 - **Las alternativas que pone la app respetan las molestias**, también en lo que crea el entrenador: se colaba como

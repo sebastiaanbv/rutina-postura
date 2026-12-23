@@ -949,6 +949,18 @@
         /* quien los tiene todos por delante no lo lee */
         base();app.w.ponerSemana();soloEstos(app,0,2,4,6);expect(app.texto("#semQue")).not.toContain("no se debe");expect(antesD).toContain(GE);});
       app.reiniciarMemoria();});
+    /* v58: jueves con el lunes hecho; quitar el lunes y volver a ponerlo dejaba «1 de 2», y al hacer los otros, «3 de 2» */
+    test("quitar un día que ya pasó y volver a ponerlo deja la meta de esa semana como estaba: ni el hecho ni el que se quitó son nuevos (HU-120)",async app=>{
+      const base=h=>pon(app,D(P,junta(antes(dia(12),1),h.map(n=>ses(GE,n))),{rp_weekgoal:{[mas(dia(12),-7)]:3}})),toca=(i,v)=>{app.w.openPlan(i);app.w.setPlan(v);abre(app);return w(app).slice(0,2);};
+      await en(app,15,()=>{base([12]);abre(app);expect(w(app).slice(0,2)).toEqual([1,3]);expect(toca(0,null)).toEqual([1,2]);expect(toca(0,GT)).toEqual([1,3]);
+        /* fallado, igual: quitarlo y ponerlo no lo perdona */
+        base([]);expect(toca(0,"rest")).toEqual([0,2]);expect(toca(0,GE)).toEqual([0,3]);
+        /* y a la semana siguiente ya no cuenta: ahi el martes de antes es uno nuevo mas */
+        toca(0,"rest");});
+      await en(app,22,()=>{abre(app);expect(app.w.weekGoal()).toBe(2);expect(toca(0,GE)).toEqual([0,2]);});
+      /* el que nunca estuvo, si es nuevo, tambien despues de quitar otro; y uno hecho sin tocarle no se debe aparte: ya cuenta */
+      await en(app,15,()=>{base([12]);expect(toca(1,GT)).toEqual([1,3]);expect(toca(1,"rest")).toEqual([1,3]);expect(toca(1,GT)).toEqual([1,3]);});
+      app.reiniciarMemoria();});
     test("marcarlo después de fallar no la salva: un día que ya pasó no se toca ni a mano ni con el entrenador",async app=>{
       await app.w.entCarga();const suelta=l=>app.ev("ENT_TIPOS").dias_sueltos.v({tipo:"dias_sueltos",dias:l.map(n=>({dia:dia(n),toca:"descanso"}))});
       await en(app,16,async()=>{pon(app,D(P,antes(dia(12),2)));expect(suelta([14,16]).e).toContain("ya pasó");expect(app.ev("sePasa")(dia(14))).toBe(false);
