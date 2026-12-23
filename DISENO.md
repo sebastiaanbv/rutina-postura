@@ -362,6 +362,11 @@ sitio, que se explica bajo su fila.
   creaste no se repite en ella. Con «Solo mi material», tampoco sale lo que pide otro aparato u otro material (`mat`).
 - **Buscando, una sola lista** (HU-99): los de la app, los tuyos y los de la biblioteca, con lo que más casa delante. Con
   tres listas, lo buscado podía quedar detrás de quince de la app que solo compartían una palabra.
+- **Con una molestia anotada, se avisa y no se esconde** (HU-110). Lo que carga esa zona (`sinDolor`, la regla de siempre: 28
+  días) lleva «Molestia anotada en esa zona» en su fila, sea de la app, tuyo o de la biblioteca (`dueleBib`), y sin buscar va
+  detrás de los demás de su lista. Buscándolo por su nombre no se mueve: lo que se pidió es eso. Lo mismo en «Cambiar
+  ejercicio» y «Alternativas», donde también avisan los de la app: si solo avisaran los de la biblioteca, los otros
+  parecerían buenos. «Completar» sigue sin ofrecerlos, que ahí se trata de sumar.
 - **Se busca palabra por palabra** (`buscaTodo`), sin tildes, sin las que no dicen nada (con, de, a, una…), con los otros
   nombres de cada uno y corrigiendo una letra solo en palabras que no existen: «prensa» no es «press». La primera palabra
   pesa el doble; el aparato, menos de la mitad. Los sinónimos son pocos y salen de lo que la gente escribe: hay sesenta

@@ -2001,12 +2001,12 @@ function hallaEj(q){if(window.BIB)return buscaTodo(q);
 const filaAgrega=(k,id)=>{const e=EX[id];
     return `<div class="planopt" onclick="addExTo('${k}','${id}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(figuraDe(id),id)}</div><div class="fdat"><div>${esc(e.name)}</div>
-      <div class="optsub">${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
+      <div class="optsub">${avisoMol(!sinDolor(id))}${zonaTexto(id)?esc(zonaTexto(id))+' · ':''}${metaOf(e,dose(k,id))}</div></div>
       <div class="fbot"><button type="button" class="chip" data-ex="${esc(id)}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(e.name)}">Ver</button>
       ${e.custom&&!addMus?`<div class="chip" onclick="event.stopPropagation();openCustomForm('${k}','${id}')" role="button" tabindex="0">Editar</div>`:`<div class="optck">${ic("plus","sm")}</div>`}</div></div>`;},
   filaAgregaBib=(k,b)=>`<div class="planopt" onclick="addBibTo('${k}','${b.s}')" role="button" tabindex="0">
       <div class="diag">${figuraMini(b.s,zonaBib(b))}</div><div class="fdat"><div>${esc(b.n)}</div>
-      <div class="optsub">${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
+      <div class="optsub">${avisoMol(dueleBib(b))}${esc(ZNAME[b.p[0]]||"")} · ${metaOf(Object.assign({type:b.t},b))}${b.mat?" · "+esc(b.mat):""}</div></div>
       <div class="fbot"><button type="button" class="chip" data-bib="${b.s}" onclick="event.stopPropagation();openFicha(this,'${k}')" aria-label="Ver ${esc(b.n)}">Ver</button><div class="optck">${ic("plus","sm")}</div></div></div>`,
   filaYa=id=>{const v=$("editor").classList.contains("active")?"editor":"routine",se=!!document.querySelector(`#${v} .ex[data-ex="${id}"]`);
     return `<div class="planopt" data-ya="${id}"${se?` onclick="addVerYa('${id}')" role="button" tabindex="0"`:""}><div class="diag">${figuraFila(id)}</div>
@@ -2037,11 +2037,11 @@ function addExList(k){const on=yaEnK(k),no=noHaces(),q=(($("addq")||{}).value||"
   sale=ya=>H.filter(x=>x.b?B.indexOf(x.b)>=0&&mioB(x.b)&&esEqB(x.b):A.indexOf(x)>=0&&(on.indexOf(x.id)>=0?esEq(x.id)&&(x.nom||ya):fit(x.id))),
   T=!q?[]:sale(casi).length?sale(casi):sale(true),L=casi?T.slice(0,PARECIDOS):T,ver=bibTodos?L.length:Math.min(L.length,BIB_CORTA),hay=L.length>0,nada=!!q&&!hay&&!fuera&&!otros&&!masEq,
   byName=(a,b)=>EX[a].name.localeCompare(EX[b].name,"es"),
-  mine=q?[]:Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),
+  mal=id=>!sinDolor(id),mine=q?[]:detrasSi(Object.keys(loadCustom()).filter(id=>casa(id)&&fit(id)).sort(byName),mal),
   /* completando un musculo, delante los que esa rutina ya tiene de repuesto y, en el gimnasio, los de peso */
   suyo=id=>!addMus?0:(ROUTINES[k].extras||[]).indexOf(id)>=0?0:ROUTINES[k].group==="Casa"||EX[id].load===true?1:2,mas=addMus&&!q&&goalPref()==="masa"?queSumar(addMus.m):null,
-  cat=q?[]:A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),
-  bib=q?[]:B.filter(b=>mioB(b)&&esEqB(b)),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
+  cat=q?[]:detrasSi(A.map(x=>x.id).filter(id=>!EX[id].custom&&fit(id)).sort((a,b)=>suyo(a)-suyo(b)||byName(a,b)),mal),
+  bib=q?[]:detrasSi(B.filter(b=>mioB(b)&&esEqB(b)),dueleBib),verB=addEq!=null||addMus||bibTodos?bibTodos?bib.length:Math.min(bib.length,BIB_CORTA):0,
   boton=(n,v)=>v<n?`<button type="button" class="minibtn vertodas" onclick="verBib('${k}')">${v?"Ver los "+n:"Ver "+n+" ejercicios más"}</button>`:"";
   /* buscando, primero lo encontrado; crear otro es lo ultimo que hace falta */
   $("addNueva").hidden=hay||igual||!!addMus;
@@ -2072,7 +2072,11 @@ const dueleEn=(m,l)=>l.some(id=>zonasEj(id).concat(Object.keys(MUSC[id]||{})).in
 /* lo que trabaja, aunque sea de paso, lo que otro anoto que duele: no se propone ni se le suma */
 const cargaDolida=(zs,l)=>(l||dolidos()).some(x=>((ZONAS[x]||{}).p||[]).some(z=>zs.indexOf(z)>=0));
 /* ni lo que trabaja de frente un musculo que lo que duele carga de paso: Progreso dice «con molestia» en los dos */
-const lejosDe=(id,l)=>l.indexOf(id)<0&&!cargaDolida(zonasEj(id),l)&&!((ZONAS[id]||{}).p||[]).some(m=>dueleEn(m,l)),sinDolor=id=>lejosDe(id,dolidos());
+const zonaDolida=(p,s,l)=>cargaDolida(p.concat(s),l)||p.some(m=>dueleEn(m,l)),
+  lejosDe=(id,l)=>l.indexOf(id)<0&&!zonaDolida((ZONAS[id]||{}).p||[],(ZONAS[id]||{}).s||[],l),sinDolor=id=>lejosDe(id,dolidos()),
+  /* HU-110: en lo que se ofrece para elegir no se esconde: se dice en su fila y, si es la app la que ordena, va detras */
+  dueleBib=b=>zonaDolida(b.p,b.s2||[],dolidos()),avisoMol=si=>si?`<span class="mol">${ic("alert","xs")} Molestia anotada en esa zona</span> `:"",
+  detrasSi=(l,mal)=>l.filter(x=>!mal(x)).concat(l.filter(mal));
 /* HU-107: la misma regla con lo anotado un dia. El de hoy no sube, y parar o saltar ese dia no es fallar */
 function dueleEl(id,f,P){const p=P||loadPain(),l=Object.keys(p).filter(x=>EX[x]&&Array.isArray(p[x])&&p[x].indexOf(f)>=0);return l.length>0&&!lejosDe(id,l);}
 const dueleHoy=id=>dueleEl(id,today());
@@ -2899,12 +2903,12 @@ function tuyosLlano(){const t={};Object.keys(EX).forEach(id=>{if(esEj(id))t[iaLl
 /* si a ese puesto se le puede buscar relevo */
 const relevable=id=>RELEVA.test(patronDe(id)||"")&&((EX[id]||{}).tag!=="calent"||patronDe(id)==="cardio");
 function parecidosBib(k,id){const p=patronDe(id),suyo=loSuyo(id),z=musculoDe(id),sinApt=sinAparatos(k),mio=equipo(),hold=/^hold/.test(EX[id].type),
-    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(b.dif||1)/4;
+    casa=(ROUTINES[k]||{}).group!=="Gimnasio",ya=tuyosLlano(),n={},v=b=>(b.p[0]===z?0:4)+(otraEstacion(b,id)?0:2)+(b.mat?1:0)+(!casa&&!b.eq?5:0)+(limitaAgarre(b,id)?9:0)+(b.dif>2?6:0)+(b.dif||1)/4+(dueleBib(b)?40:0);
   return !relevable(id)||!suyo.length?[]:(window.BIB||[]).filter(b=>!b.yaEs&&b.pat===p&&b.p.some(m=>suyo.indexOf(m)>=0)&&/^hold/.test(b.t)===hold&&!esTuyo(ya,b)
       &&!EXPLOSIVO.test(iaLlano(b.n))&&sinApt.indexOf(b.eq)<0&&(!mio||!b.eq||mio.indexOf(b.eq)>=0)&&!(casa&&(b.mat||b.dif>1||(b.load&&!EX[id].load))))
     .sort((a,b)=>v(a)-v(b)).filter(b=>(n[b.eq]=(n[b.eq]||0)+1)<3).slice(0,6);}
 function filaBib(b,attrs){return `<div class="planopt filaopc" data-bib="${b.s}" ${attrs} tabindex="0"><div class="diag">${figuraMini(b.s,zonaBib(b))}</div>
-    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
+    <div class="fdat"><div>${esc(b.n)}</div><div class="optsub">${avisoMol(dueleBib(b))}${b.dif>2?"Avanzado · ":""}${esc(b.mat||(EQ[b.eq]||[])[1]||"Sin material")} · Nuevo para ti</div></div><div class="optck"></div></div>`;}
 /* los pinta en su sitio de la hoja cuando la biblioteca llega, si la hoja sigue ahi. Con
    #cambioAntes (HU-95) y algun aparato que ofrecer, ese sitio es delante de lo del suelo; si
    llega tarde baja las filas que ya se veian, y el toque que iba a una no elige otra */
@@ -2918,7 +2922,7 @@ function tocaCambioBib(k,o,sl,hoy){if(performance.now()-hojaT<SERIE_MS)return;co
   tocaCambio(k,o,id,hoy);if(ocupa(k,o)!==id){volverA(foto);mergeCustom();}}
 function filaOpc(k,id,on,attrs,mas){const q=(ZONAS[id]||{}).eq;
   return `<div class="planopt filaopc${on?" sel":""}" data-ex="${id}" ${attrs} tabindex="0"><div class="diag">${figuraFila(id)}</div>
-    <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
+    <div class="fdat"><div>${esc(EX[id].name)}</div><div class="optsub">${avisoMol(!sinDolor(id))}${mas||""}${EQ[q]?EQ[q][1]:"Sin material"} · ${esc(ultimaVezTxt(k,id))}</div></div><div class="optck">${on?ic("check","sm"):""}</div></div>`;}
 function pintaCambio(k,o){const cur=ocupa(k,o),no=noHaces(),igual=cur===delPrograma(k,o)||!!(enHueco(k,o)||{}).por,otra=sessConflict(k),n=(sessLog(k)[cur]||[]).length,
     siempre=!!otra||cambioSiempre,l=cambioRadar?opcionesRadar(k,o,cambioRadar):opcionesCambio(k,o),
     fila=id=>filaOpc(k,id,id===cur,`role="button" onclick="${id===cur&&(igual||!siempre)?"closeSwap()":cambioRadar?`bajoElDedo();pideCambio('${k}','${o}','${id}')`:`tocaCambio('${k}','${o}','${id}',${!siempre})`}"`,id===o?"Ejercicio principal · ":op(id)?"Opcional de esta rutina · ":""),
