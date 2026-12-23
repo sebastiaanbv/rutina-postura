@@ -9561,8 +9561,9 @@ function rutinaParaLlenar(){const sv=loadSess(),hechas=(histIndex()[today()]||[]
     suyas=GYMKEYS.filter(k=>(ROUTINES[k]||{}).group===(g?grupoDe(g):m)),
     k=planDias([1,2,3,4,5,6].map(i=>dOffset(-i))).concat(suyas).find(vale)||suyas[0];
   return {k:k,txt:"Empezar "+planShort(k)};}
-/* HU-103: uno por pintado, en el primer vacio. Todos llevaban al mismo sitio */
-function botonLlenar(c,cls){if(c.llenar)return "";c.llenar=true;const r=rutinaParaLlenar();
+/* HU-103: uno por pintado, en el primer vacio. Todos llevaban al mismo sitio. En una semana de
+   descanso, ninguno (HU-119), salvo que hoy haya algo empezado o elegido */
+function botonLlenar(c,cls){if(c.llenar)return "";c.llenar=true;const r=rutinaParaLlenar();if(!c.sem.goal&&!empiezas()&&!/ la de hoy$/.test(r.txt))return "";
   return '<button class="'+(cls||"minibtn")+'" onclick="openRoutine(\''+r.k+'\')">'+ic("play","xs solid")+' '+esc(r.txt)+'</button>';}
 /* a «Tu semana» de Inicio, y encima «¿Que dias entrenas?» (HU-108); al cerrarla, el foco queda en hoy */
 function ponerSemana(){irA("home","weekCard",".day.on");pideSemana();
@@ -9592,7 +9593,7 @@ function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.dat
   const nota=t=>'<div class="hsub">'+t+'</div>',barra=x=>'<span class="ovbar" aria-hidden="true"><i style="--p:'+Math.min(1,x||0)+'"></i></span>';
   return '<div class="heroP" id="pgSemana"><div class="hkick">Tu constancia</div><div class="hsem"><div>Esta semana</div> '+(w.goal?'<span><b>'+w.hechas+' de '+w.goal+'</b> '
     +plural(w.goal,"entreno","entrenos")+(med?' · '+aMediasN(med):'')+barra(w.hechas/w.goal):'<span class="hdes">'+(empiezas()?'<b>'+empiezas()+'</b>':'<b>Descanso</b> no corta tu racha'))+'</span> <span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos'+barra(m.total/MIN_SEMANA)+'</span></div>'
-    +(l.length||!w.goal?'':botonLlenar(c,"today-go"))
+    +(l.length?'':botonLlenar(c,"today-go"))
     +plega("pgSemanaMas","Cómo se cuenta",
       (med?nota('Para la meta '+CUENTA_DESDE+'.'+(mediasDe(conMin)?' Los minutos suman siempre.':'')):'')
       +(sin?nota(sin+' '+plural(sin,"entreno no tiene","entrenos no tienen")+' la duración anotada.'):'')
