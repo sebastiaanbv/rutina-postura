@@ -24,7 +24,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v61 · de corrido (HU-131 a HU-133) | `main` 1836ebb, PR 197 y 200, Pages verde | **PUBLICADA** el 23-dic a las 11:37; avisado; 192 a 194 e hito 30 cerrados | nada |
 | v62 · nada se pierde (HU-134 a HU-137) | `main` 58feaa1, PR 203 y 204, Pages verde | **PUBLICADA** el 23-dic a las 12:34; avisado; 198, 199, 201, 202 e hito 31 cerrados | nada |
 | v63 · en su sitio (HU-138 a HU-140) | `main` d06eaaf, PR 208, Pages verde | **PUBLICADA** el 23-dic a las 13:04; 205 a 207 e hito 32 cerrados | nada |
-| v64 · cada serie en su día (hito 33, tarea 209) | `sprint/v64` (`wt/v64`), f400ee4, PR 210: HU-141 (menores de la revisión de la v63) | en suite y en revisión independiente | publicar con `lanza.sh` y `cierra64.sh`; si a las 14:15 no está sólida, no se publica. Es la última del encargo |
+| v64 · cada serie en su día (HU-141) | `main` b5c7282, PR 210, Pages verde | **PUBLICADA** el 23-dic a las 13:24; avisado; 209 e hito 33 cerrados. Última del encargo | opcional, solo pruebas: que `reiniciarMemoria` (`tests/lib.js`) ponga también `nocheTxt` y `nocheS` a null; con el filtro «repas» una prueba falla por lo que deja la anterior |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
