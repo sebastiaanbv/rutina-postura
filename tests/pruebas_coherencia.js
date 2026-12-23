@@ -331,6 +331,16 @@
     test("la postura solo lleva visto el día que tocaba: hacerla cada mañana no llena la semana de vistos",app=>enJueves(app,()=>({
         rp_prefs:{goal:"salud"},rp_plan:PLAN,rp_history:[0,1,2,3].map(n=>entreno(M,n,9,9))}),()=>{
       app.w.renderHome();expect(con(app)).toEqual([1]);}));
+    test("fuerza y postura el mismo día: el visto es el de la fuerza, que es la que suma, en el orden que sea (HU-110)",async app=>{
+      /* martes, que tocaba Movilidad: se hizo y ademas Empuje. Uno de antes en el historial es uno mas nuevo */
+      for(const o of [[0,1],[1,0]])await enJueves(app,()=>({rp_plan:PLAN,rp_history:o.map(i=>entreno([M,E][i],2,8,8))}),()=>{
+        app.w.renderHome();expect([app.w.weekStats().hechas,dice(app,1),con(app)]).toEqual([1,"Martes: Empuje, hecho. Cambiar",[1]]);});
+      /* si la de fuerza quedo a medias no suma, y el visto sigue siendo el de la postura que tocaba */
+      await enJueves(app,()=>({rp_plan:PLAN,rp_history:[entreno(E,2,2,8),entreno(M,2,8,8)]}),()=>{
+        app.w.renderHome();expect([app.w.weekStats().hechas,dice(app,1)]).toEqual([0,"Martes: Movilidad, hecho. Cambiar"]);});
+      /* dos de fuerza: la que tocaba */
+      for(const o of [[0,1],[1,0]])await enJueves(app,()=>({rp_plan:PLAN,rp_history:o.map(i=>entreno([T,E][i],3,8,8))}),()=>{
+        app.w.renderHome();expect(dice(app,0)).toBe("Lunes: Empuje, hecho. Cambiar");});});
     test("con letra grande cada rutina lleva su sigla, dos distintas no se confunden y nada se sale",app=>{
       const f=app.frame,ancho=(w,pct)=>{f.style.width=w+"px";app.doc.documentElement.style.setProperty("font-size",16*pct/100+"px","important");},mal=[];
       const ve=()=>app.$$("#weekCard .day").map(d=>[...d.querySelectorAll(".tag>*")].filter(x=>x.getClientRects().length).map(x=>x.classList.contains("ab")?x.innerText.trim():x.tagName.toLowerCase()).join("+"));

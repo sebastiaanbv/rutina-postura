@@ -4781,8 +4781,9 @@ function planSigla(v){const p=planShort(v).split(/\s+/),w=p.filter(x=>!/^(mi|y|e
   return mayus(w.length>1&&u.length>2?w.slice(0,3).map(x=>[...x][0]).join("").toUpperCase():[...u].slice(0,3).join(""));}
 /* HU-103: que rutina cumple cada dia de esta semana, {fecha: rutina}. De fuerza, las que suman en
    «N de M» (cuenta: la misma regla), tocara o no ese dia; de postura, solo si era lo que tocaba, que
-   va aparte de esa cifra. p: lo que toca de lunes a domingo */
-function cumplidos(fs,p){const o={};histRows().forEach(r=>{const i=fs.indexOf(r.date),v=p[i];if(i<0||!ROUTINES[r.key]||o[r.date]===v&&v)return;
+   va aparte de esa cifra; con las dos el mismo dia, la de fuerza, que es la que suma (HU-110). p: lo
+   que toca de lunes a domingo */
+function cumplidos(fs,p){const o={};histRows().forEach(r=>{const i=fs.indexOf(r.date),v=p[i];if(i<0||!ROUTINES[r.key]||o[r.date]===v&&GYMKEYS.indexOf(v)>=0)return;
     if(GYMKEYS.indexOf(r.key)>=0?r.cuenta:!o[r.date]&&ROUTINES[v]&&GYMKEYS.indexOf(v)<0)o[r.date]=r.key;});return o;}
 function renderWeek(){const fs=[0,1,2,3,4,5,6].map(d=>dOffset(todayDow()-d)),p=planDias(fs),ya=cumplidos(fs,p);let h=`<div class="week">`;
   /* un dia cumplido dice lo que se hizo, que es lo que lleva el visto; su hoja, lo que toca siempre */
