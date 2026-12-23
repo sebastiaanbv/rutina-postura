@@ -216,6 +216,46 @@
       expect(W.porQueDebil(d,W.loadLogs())).toBe('<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>');app.reiniciarMemoria();});
   });
 
+  escenario("La app no se contradice · «entrenos», y los que quedaron a medias (HU-103)",F.vacio,()=>{
+    /* nueve de fuerza en 28 dias, ninguno llega al 60 %: ni uno cuenta para la semana */
+    const NUEVE=[1,3,6,8,10,13,15,17,20],D=(goal,hechos,ks)=>({rp_prefs:{goal:goal,material:goal==="masa"?"gimnasio":"casa"},rp_plan:goal==="masa"?PG:["salud_fuerza_a",null,"salud_fuerza_b",null,"salud_equilibrio",null,null],
+        rp_history:NUEVE.map((n,i)=>entreno((ks||(goal==="masa"?[E,T,P]:["salud_fuerza_a","salud_fuerza_b","salud_equilibrio"]))[i%3],n,hechos[i%hechos.length],9))}),
+      fila=(app,id)=>{const f=app.bloqueProg(id).querySelector(".pgn").parentElement;return [lee(f.querySelector(".pgn small")),lee(f.querySelector(".pgv"))];};
+    test("«0 de 12 entrenos» dice al lado cuántos quedaron a medias, y al abrirlo por qué; el mes y el historial, lo mismo",async app=>{
+      for(const [g,s,v] of [["salud","Últimos 28 días · 9 a medias","0 de 12 entrenos"],["masa","28 días: 0 % de tu plan · 9 a medias","0 de 3 entrenos"]])await enJueves(app,()=>D(g,[3]),()=>{const antes=app.leer("rp_history");app.w.irA("progress");
+        expect(fila(app,"pgConstancia")).toEqual([s,v]);
+        const t=lee(app.bloqueProg("pgConstancia"));expect(t).toContain("Y 9 que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios.");
+        expect(t).toContain("9 entrenos · 9 de fuerza, 9 a medias");
+        /* del 1 al 8 de octubre van tres; en septiembre, del 1 al 8, ninguno */
+        expect(fila(app,"pgMes")[1]).toBe("3 entrenos");expect(fila(app,"pgMes")[0]).toMatch(/^3 a medias · \+3 que en septiembre$/);expect(lee(app.bloqueProg("pgMes"))).toContain("3 entrenos de fuerza, 3 a medias.");
+        app.w.show("history");app.w.renderHistory();expect(lee(app.$("#histBody .calsum"))).toBe("Octubre: 3 entrenos · 3 de fuerza, 3 a medias");app.w.irA("progress");
+        if(g==="salud"){const h=lee(app.bloqueProg("pgSemana"));expect(h).toContain("0 de 3 entrenos · 2 a medias");expect(h).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios. Los minutos suman siempre.");}
+        expect(app.leer("rp_history")).toEqual(antes);});app.reiniciarMemoria();});
+    test("si hay postura, el mes dice cuántos fueron de fuerza: los que cuenta Constancia",async app=>{
+      await enJueves(app,()=>{const d=D("salud",[9]);d.rp_history.unshift(entreno(M,1,5,5),entreno(M,2,5,5));return d;},()=>{app.w.irA("progress");
+        expect(fila(app,"pgMes")).toEqual(["3 de fuerza · +5 que en septiembre","5 entrenos"]);expect(fila(app,"pgConstancia")[1]).toBe("9 de 12 entrenos");});app.reiniciarMemoria();});
+    test("con todos enteros no se habla de medias; con uno, en singular",async app=>{
+      await enJueves(app,()=>D("salud",[9]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días","9 de 12 entrenos"]);expect(app.progresoEntero().textContent).not.toMatch(/a medias|60 %/);});
+      await enJueves(app,()=>D("salud",[9,9,9,9,9,9,9,9,3]),()=>{app.w.irA("progress");expect(fila(app,"pgConstancia")).toEqual(["Últimos 28 días · 1 a medias","8 de 12 entrenos"]);
+      expect(lee(app.bloqueProg("pgConstancia"))).toContain("Y 1 que quedó a medias: está en el mapa y en tu progreso.");});app.reiniciarMemoria();});
+    /* lo que se lee y lo que oye el lector, en todas las pantallas. «Adaptar la sesión de hoy» es del asistente, y
+       su nombre va en lo que se acepta al activarlo: sin clave, como aqui, no sale */
+    ["dueno","madre","sinCerrar"].forEach(j=>test("una sola palabra: con los datos de «"+j+"» en ninguna pantalla se lee «sesión»",async app=>{
+      const mal=[],mira=(donde,el)=>{const t=[el.textContent].concat([...el.querySelectorAll("[aria-label],[placeholder],[title]")].map(x=>["aria-label","placeholder","title"].map(a=>x.getAttribute(a)||"").join(" "))).join(" ").replace(/\s+/g," "),m=t.match(/.{0,30}(sesi[oó]n|entrenamiento sin cerrar).{0,20}/i);if(m)mal.push(donde+": "+m[0]);};
+      await app.arrancar(F[j]);const w=app.w,K=j==="madre"?"salud_equilibrio":E;
+      if(app.$("#finov").classList.contains("show")){mira("rescate",app.$("#finov"));w.pideDescartar();mira("descartar",app.$("#finov"));w.renderFinish();app.$("#finBody .btn").click();mira("fin del rescate",app.$("#guided"));}
+      mira("inicio",app.$("#home"));w.show("history");w.renderHistory();mira("calendario",app.$("#history"));
+      app.$$("#history .cday,#history [data-d]").slice(0,40).forEach(x=>{x.click();});mira("un día",app.$("#history"));
+      w.irA("progress");mira("progreso",app.progresoEntero());
+      Object.keys(app.ev("PROG_EXPLICA")).forEach(k=>mira(k,Object.assign(app.doc.createElement("p"),{textContent:app.ev("PROG_EXPLICA")[k]})));
+      ["objetivo","material","datos","acerca","avisos","sonido"].forEach(t=>{try{app.ajuste(t);}catch(e){return;}mira("ajustes "+t,app.$("#settings"));});
+      w.openRoutine(K);mira("rutina",app.$("#routine"));w.startRoutine();const n=app.ev("steps.length");
+      for(let i=0;i<n;i++){app.ev("stepi="+i);w.renderStep();mira("guiado",app.$("#guided"));}
+      Object.keys(app.leer("rp_logs")||{}).slice(0,12).forEach(id=>{const d=app.doc.createElement("div");d.innerHTML=w.fichaHTML(id,w.loadLogs());mira("ficha",d);});
+      w.openFinish();mira("finalizar",app.$("#finov"));w.cierraHoja("finov");w.finish();mira("fin",app.$("#guided"));
+      expect(mal.filter((x,i,l)=>l.indexOf(x)===i)).toEqual([]);app.reiniciarMemoria();}));
+  });
+
   escenario("La app no se contradice · los récords, por ejercicio (HU-103)",F.vacio,()=>{
     /* sube 2,5 kg cada dos dias en tres ejercicios, y en otro no mejora: decenas de records, tres ejercicios */
     const PB="press_banca_db",EL="elevaciones_laterales",FO="fondos_paralelas",JA="jalon_pecho",sube=(k,w0,mas)=>[27,25,23,21,19,17,15,13,11,9,7,5,3,1].map((n,i)=>({date:F.fecha(n),k:k,sets:[{w:w0+mas*i,reps:10},{w:w0+mas*i,reps:mas?12:10}]})),
@@ -230,8 +270,8 @@
       expect(app.foto()).toEqual(antes);
       /* sin ninguno, el vacio de siempre */
       const s=D();delete s.rp_logs[PB];delete s.rp_logs[EL];delete s.rp_logs[FO];pon(app,s);app.w.irA("progress");expect(app.bloqueProg("pgRecords").textContent).toContain("Cuando superes tu mejor marca aparecerá aquí.");app.reiniciarMemoria();});
-    test("el mes y la semana pasada cuentan igual: un ejercicio, un récord",app=>{
-      enJueves(app,JUEVES,()=>{const d=D();d.rp_history=[entreno(E,2,9),entreno(E,8,9)];pon(app,d);const W=app.w,ids=(a,b)=>new Set(W.prReales(70).filter(p=>p.date>=a&&p.date<=b).map(p=>p.id)).size,l=W.weekStart(1);
+    test("el mes y la semana pasada cuentan igual: un ejercicio, un récord",async app=>{
+      await enJueves(app,()=>Object.assign(D(),{rp_history:[entreno(E,2,9,9),entreno(E,8,9,9)]}),()=>{const W=app.w,ids=(a,b)=>new Set(W.prReales(70).filter(p=>p.date>=a&&p.date<=b).map(p=>p.id)).size,l=W.weekStart(1);
         const r=W.weekRecap(l);expect([r.records,r.dRecords]).toEqual([ids(l,W.masDias(l,6)),ids(l,W.masDias(l,6))-ids(W.weekStart(2),W.masDias(l,-1))]);expect(r.records).toBe(3);
         const m=app.doc.createElement("div");m.innerHTML=W.monthSummary(W.histRows(),W.loadLogs());
         expect(lee([...m.querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent)).querySelector("b"))).toBe("3");});app.reiniciarMemoria();});

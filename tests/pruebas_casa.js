@@ -282,7 +282,7 @@
       /* con las series que la persona se puso, y sin tocarlas */
       expect(await caso(eq(3,20,true,6),todo.concat([null,null]),{sets:3})).toEqual([25,0]);expect(app.w.dose(Q,EQ).sets).toBe(3);app.reiniciarMemoria();});
     test("equilibrio: «Aguantaste todo dos sesiones» solo si fue así, y no con un tiempo guardado a mano o de antes",async app=>{
-      const DOS="Aguantaste todo dos sesiones",ve=async(h,sec)=>{await abre(app,conHolds(h?{[EQ]:h}:{},{rp_doses:{[Q]:{[EQ]:{holdSec:sec}}}}),Q,EQ);
+      const DOS="Aguantaste todo dos entrenos",ve=async(h,sec)=>{await abre(app,conHolds(h?{[EQ]:h}:{},{rp_doses:{[Q]:{[EQ]:{holdSec:sec}}}}),Q,EQ);
         expect(app.ev("steps[stepi].seconds")).toBe(sec);return app.texto("#guided .stage");};
       const si=eq(5,20).concat(eq(3,20));
       expect(await ve(null,30)).not.toContain(DOS);expect(await ve(eq(3,20),25)).not.toContain(DOS);

@@ -114,7 +114,7 @@
         ["10","20 kg",dm(F.fecha(49))],["12","26 kg",dm(F.fecha(33))]]);
       const s=app.$$("#planBody .fses li").map(txt);
       expect(s).toHaveLength(10);expect(s[0]).toBe(dm(F.fecha(5))+" 20 kg c/u × 10, 20 kg c/u × 9");expect(s[9]).toBe(dm(F.fecha(41))+" 20 kg c/u × 10, 20 kg c/u × 9");
-      expect(cuerpo(app)).toContain("Últimas 10 sesiones");});
+      expect(cuerpo(app)).toContain("Últimos 10 entrenos");});
 
     test("la tabla lleva título y encabezados para el lector, y la hoja el nombre del ejercicio",app=>{
       ir(app,masa({press_banca_db:doce()}));abre(app,"press_banca_db");
@@ -287,16 +287,16 @@
       ve(L);
       expect(app.w.exSeries("press_banca_db","e1rm").data).toEqual([{date:F.fecha(20),v:e(20,8)},{date:F.fecha(10),v:e(20,10)},{date:F.fecha(2),v:e(20,12)}]);
       expect(app.$$("#planBody .exprog svg text").map(txt)).not.toContain("0 kg");
-      expect(x()).toContain("1 sesión no sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
-      expect(x()).toContain("4 sesiones");
+      expect(x()).toContain("1 entreno no sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
+      expect(x()).toContain("4 entrenos");
       /* en las otras medidas salen todas y no hay nada que explicar */
       app.w.setMetric("press_banca_db","w");expect(app.w.exSeries("press_banca_db","w").data).toHaveLength(4);expect(x()).not.toContain("no sale");
       /* todas se estiman: sin aviso */
       ve([L[0],L[2]]);expect(x()).not.toContain("no sale");expect(!!app.$("#planBody .exprog svg")).toBe(true);
       /* con una sola estimada no hay curva, y con ninguna se dice por que */
-      ve([L[0],L[1]]);expect(app.$("#planBody .exprog svg")).toBe(null);expect(x()).toContain("Registra otra sesión y aparecerá la curva.");expect(x()).toContain("1 sesión no sale aquí");
+      ve([L[0],L[1]]);expect(app.$("#planBody .exprog svg")).toBe(null);expect(x()).toContain("Registra otro entreno y aparecerá la curva.");expect(x()).toContain("1 entreno no sale aquí");
       ve([L[1],reg(5,[16,20])]);expect(app.$("#planBody .exprog svg")).toBe(null);
-      expect(x()).toContain("Ninguna sesión sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
+      expect(x()).toContain("Ningún entreno sale aquí: la fuerza se estima con series con peso de 12 repeticiones o menos.");
       expect(x()).not.toMatch(/Infinity|NaN|undefined|Récord/);expect(app.$$("#planBody .mchip")).toHaveLength(4);});
     test("una sola repetición se dice «1 rep», también en la curva",app=>{
       ir(app,masa({fondos_paralelas:[reg(20,[0,1]),reg(2,[0,3])]}));abre(app,"fondos_paralelas");
@@ -330,7 +330,7 @@
       ir(app,masa(L()));abre(app,PB);const s="#planBody";
       expect(bot(app,s).map(txt)).toEqual(NOM);expect(marcado(app,s)).toBe("true,false,false");expect(caja(app,s+" .rango").getAttribute("role")).toBe("group");
       const ve=()=>[puntos(app,s),fechas(app,s),txt(app.$(s+" .delta"))],rec=()=>txt(app.$(s+" .exprog .cs"));
-      expect(ve()).toEqual([3,[dia(40),dia(2)],"↑ +2"]);const r=rec();expect(r).toContain("Récord 22 kg");expect(r).toContain("6 sesiones");
+      expect(ve()).toEqual([3,[dia(40),dia(2)],"↑ +2"]);const r=rec();expect(r).toContain("Récord 22 kg");expect(r).toContain("6 entrenos");
       bot(app,s)[1].click();expect(ve()).toEqual([5,[dia(200),dia(2)],"↑ +6"]);expect(marcado(app,s)).toBe("false,true,false");expect(app.leer("rp_prefs").chartRange).toBe("1a");
       bot(app,s)[2].click();expect(ve()).toEqual([6,[dia(500),dia(2)],"↑ +8"]);expect(marcado(app,s)).toBe("false,false,true");expect(app.leer("rp_prefs").chartRange).toBe("todo");
       expect(rec()).toBe(r);
@@ -342,9 +342,9 @@
       expect([aviso(),puntos(app,s),!!app.$(s+" .delta")]).toEqual(["Nada en los últimos 3 meses. Elige un periodo más largo para ver lo anterior.",0,false]);
       bot(app,s)[1].click();expect([aviso(),puntos(app,s)]).toEqual(["",2]);await cierra(app);
       ir(app,masa({[PB]:[reg(500,[20,10]),reg(2,[22,10])]},{rp_prefs:{goal:"masa",chartRange:"1a"}}));abre(app,PB);
-      expect(aviso()).toBe("Solo una sesión en el último año. Elige un periodo más largo para ver lo anterior.");await cierra(app);
+      expect(aviso()).toBe("Solo un entreno en el último año. Elige un periodo más largo para ver lo anterior.");await cierra(app);
       /* con una sesion en total no hay curva que elegir */
-      ir(app,masa({[PB]:[reg(2,[22,10])]}));abre(app,PB);expect(bot(app,s)).toHaveLength(0);expect(aviso()).toBe("Registra otra sesión y aparecerá la curva.");await cierra(app);});
+      ir(app,masa({[PB]:[reg(2,[22,10])]}));abre(app,PB);expect(bot(app,s)).toHaveLength(0);expect(aviso()).toBe("Registra otro entreno y aparecerá la curva.");await cierra(app);});
     test("la ficha y el peso corporal comparten el periodo: elegir en una cambia la otra, y lo tecleado en el peso no se pierde",async app=>{
       ir(app,masa(L(),{rp_bw:BW()}),"cuerpo");const p="#bwcurva";
       expect([marcado(app,p),puntos(app,p),fechas(app,p)]).toEqual(["true,false,false",7,[dia(60),dia(0)]]);

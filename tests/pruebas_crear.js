@@ -226,7 +226,7 @@
       await listo(app);await di(app,"rutina",propon(rutina("Completa",CUERPO().filter(x=>x.ejercicio!=="remo_maquina").concat(ej("pull-up",{series:3})),{dias:["domingo"],a_proposito:true})));await aplica(app);
       const [k]=nueva(app),[id]=propios(app),h=app.leer("rp_history"),f=new Date(),L=app.leer("rp_logs");f.setDate(f.getDate()-1);
       /* a medias hoy: no se pierde lo hecho */
-      amedias(app,k,{hack_squat:[{w:40,reps:8}]});let antes=rp();toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(tarjeta(app)).toContain("Después cambió la sesión de hoy");
+      amedias(app,k,{hack_squat:[{w:40,reps:8}]});let antes=rp();toca(app,"Deshacer");expect(cambio(antes)).toEqual([]);expect(tarjeta(app)).toContain("Después cambió el entreno de hoy");
       app.w.localStorage.removeItem("rp_session");h.unshift({date:F.fecha(1).split("-").reverse().join("/"),iso:f.toISOString(),key:k,name:"Completa",sets:3,ids:["hack_squat",id]});app.w.jset("rp_history",h);L[id]=[{date:F.fecha(1),sets:[{reps:5}]}];app.w.jset("rp_logs",L);
       app.$("#entMas").click();toca(app,"Deshacer");expect(nueva(app)).toEqual([]);expect(app.ev("ROUTINES['"+k+"'].name")).toBe("Completa");expect(app.ev("Object.keys(ROUTINES)").indexOf(k)).toBe(-1);
       expect(app.ev("[EX['"+id+"'].name,EX['"+id+"'].del]")).toEqual(["Dominadas",true]);expect(app.leer("rp_plan")[6]).not.toBe(k);});

@@ -276,11 +276,16 @@
        nueva es la de v35 menos esas, contadas aqui sobre el historial del juego */
     o.constancia=o.constancia.replace(/^(\d+) de (\d+) (.*?) \d+ % (Según tu plan semanal\.)/,(_,v,p,q,s)=>{const {total,med}=deFuerza28(app);
       expect(total).toBe(+v);expect(med).toBeGreaterThan(0);
-      return (v-med)+" de "+p+" "+q+" "+Math.round(100*(v-med)/p)+" % "+s+" "+med+" sesiones a medias se pintan abajo, pero no cuentan.";});
+      return (v-med)+" de "+p+" "+q+" "+Math.round(100*(v-med)/p)+" % "+s+" Y "+med+" que quedaron a medias: están en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios.";});
+    /* HU-103: una sola palabra, «entrenos», y detras de los de fuerza, cuantos quedaron a medias */
+    Object.keys(o).forEach(k=>{o[k]=o[k].replace(/sesiones/g,"entrenos").replace(/sesión/g,"entreno");});
+    const conMedias=(t,desde)=>{const {total,med}=deFuerza(app,desde);expect(t).toContain(total+" entrenos de fuerza");return med?t.replace(" de fuerza"," de fuerza, "+med+" a medias"):t;};
+    o.mes=conMedias(o.mes,AHORA.slice(0,8)+"01");
+    {const {total,med}=deFuerza(app,"");expect(o.historial).toContain(" · "+total+" de fuerza");if(med)o.historial=o.historial.replace(" de fuerza"," de fuerza, "+med+" a medias");}
     return o;}
   /* las de fuerza de los 28 dias hasta AHORA, y las que se quedaron por debajo del 60 % */
-  function deFuerza28(app){const desde=new Date(Date.parse(AHORA)-27*864e5).toISOString().slice(0,10),
-      l=app.leer("rp_history").filter(h=>app.ev("GYMKEYS").indexOf(h.key)>=0&&h.iso.slice(0,10)>=desde);
+  function deFuerza28(app){return deFuerza(app,new Date(Date.parse(AHORA)-27*864e5).toISOString().slice(0,10));}
+  function deFuerza(app,desde){const l=app.leer("rp_history").filter(h=>app.ev("GYMKEYS").indexOf(h.key)>=0&&h.iso.slice(0,10)>=desde);
     return {total:l.length,med:l.filter(h=>h.exDone/h.exTotal<0.6).length};}
   /* los records de prFeed, uno a uno: los mismos que en v35, con coma, «+1 rep»
      y, a 0 kg, las reps («+1 reps a 0 kg» paso a «12 reps»). HU-42: la serie dice
@@ -314,7 +319,7 @@
     cae("medidas",/ \S+ \(cm\) \[.*$/,"");
     cae("constancia",/ Según tu plan semanal\./," En 28 días, según tu plan semanal.");
     cae("postura",/^(\d+ de 28 días) Aquí .*$/,"Postura y cuello Cuenta la frecuencia, no la carga $1");
-    cae("mes",/^(\S+ hasta hoy) (\d+ sesi\S+) ([+−]\d+)/,(_,t,n,d)=>t+" "+(d==="+0"?"igual que":d+" que")+" en septiembre "+n+" "+n+" "+d);
+    cae("mes",/^(\S+ hasta hoy) (\d+ entren\S+) ([+−]\d+)/,(_,t,n,d)=>{const m=/(\d+) a medias\./.exec(o.mes),f=/(\d+) entrenos de fuerza/.exec(o.mes)[1],l=(+f<parseInt(n,10)?[f+" de fuerza"]:[]).concat(m?[m[1]+" a medias"]:[]);return t+" "+(l.length?l.join(", ")+" · ":"")+(d==="+0"?"igual que":d+" que")+" en septiembre "+n+" "+n+" "+d;});
     x.historial=o.historial;x.records=o.records;
     return x;}
   /* compara la pantalla con la referencia, salvo los bloques que se digan */
@@ -332,8 +337,8 @@
     const FORM=/^(Registrar medidas|Corregir las medidas de hoy)( \S+ \(cm\)){5} Guardar medidas de hoy /,curva=/\[([^\]]+)\]/.exec(viejo.medidas)[1];
     expect(v.medidas).toMatch(FORM);expect(v.medidas).toContain("["+curva+" |");v.medidas=v.medidas.replace(FORM,"").replace(/ \[[^\]]+\]/g,"");
     /* la constancia va en una fila que se abre: su cifra, y dentro lo de siempre */
-    const [,hechos,de,pct]=/^(\d+) de (\d+) .*? (\d+ %)/.exec(b.constancia),fila=salud?"Constancia Últimos 28 días "+hechos+" de "+de+" entrenos "
-      :new RegExp("^Esta semana 28 días: "+pct+" de tu plan \\d de \\d entrenos ").exec(v.constancia)[0];
+    const [,hechos,de,pct]=/^(\d+) de (\d+) .*? (\d+ %)/.exec(b.constancia),med=deFuerza28(app).med,fila=salud?"Constancia Últimos 28 días · "+med+" a medias "+hechos+" de "+de+" entrenos "
+      :new RegExp("^Esta semana 28 días: "+pct+" de tu plan · "+med+" a medias \\d de \\d entrenos ").exec(v.constancia)[0];
     expect(v.constancia.indexOf(fila)).toBe(0);v.constancia=v.constancia.slice(fila.length);
     /* la sobrecarga dice ademas el cambio de cada uno de los que cuenta */
     if(salvo.indexOf("sobrecarga")<0){const l=v.sobrecarga.slice(b.sobrecarga.length);v.sobrecarga=v.sobrecarga.slice(0,b.sobrecarga.length);
@@ -366,14 +371,14 @@
     if(salvo.indexOf("estancado")<0){const e=viejo.estancado;expect(!!e).toBe(!!r.calculos.st.length);
       if(e){const [,exp,filas,cons]=/^(.*? ocho semanas\.) (.*) (Elige tú: .*)$/.exec(e);
         expect(ah).toContain(exp);expect(ah).toContain("En los estancados, elige tú: "+cons.slice(10));
-        filas.replace(/ \(3 semanas\)/g,"").split(/(?<=Una serie más(?: Cambiar)?) (?!Cambiar)/).forEach(f=>{const n=/^(.*? \d+ sesiones) (.*)$/.exec(f);
+        filas.replace(/ \(3 semanas\)/g,"").split(/(?<=Una serie más(?: Cambiar)?) (?!Cambiar)/).forEach(f=>{const n=/^(.*? \d+ entrenos) (.*)$/.exec(f);
           
           /* v52: donde hay una molestia anotada, lo mismo sin «Una serie más» */
-          const x=r.calculos.st.find(y=>n[1]===y.name+" "+y.sesiones+" sesiones"),Z=app.ev("ZONAS"),P=Object.keys(app.w.loadPain()),
+          const x=r.calculos.st.find(y=>n[1]===y.name+" "+y.sesiones+" entrenos"),Z=app.ev("ZONAS"),P=Object.keys(app.w.loadPain()),
             frena=Z[x.id].p.some(m=>app.ev("dueleEn")(m,P))||P.some(q=>Z[q].p.some(z=>app.ev("zonasEj")(x.id).indexOf(z)>=0));
           if(frena)expect(ah).not.toContain(n[1]+" "+n[2]);
           expect(ah.replace(" "+exp,"")).toContain(n[1]+" "+(frena?n[2].replace(" Una serie más",""):n[2]));});
-        const sitio=r.calculos.st.map(x=>ah.indexOf(x.name+" "+x.sesiones+" sesi"));expect(sitio.indexOf(-1)).toBe(-1);expect(sitio).toEqual(sitio.slice().sort((x,y)=>x-y));}}
+        const sitio=r.calculos.st.map(x=>ah.indexOf(x.name+" "+x.sesiones+" entren"));expect(sitio.indexOf(-1)).toBe(-1);expect(sitio).toEqual(sitio.slice().sort((x,y)=>x-y));}}
     const cuentan=o=>Object.keys(o).filter(k=>salvo.indexOf(k)<0).sort();
     expect(cuentan(v)).toEqual(cuentan(b));
     /* con lo mirado aparte: los musculos y, si lo hay, el estancado */
@@ -436,7 +441,7 @@
         stReps.forEach(x=>expect({id:x.id,sinPeso:sinPeso(x.id,3)}).toEqual({id:x.id,sinPeso:true}));
         /* y su fila dice la marca en reps; las de e1RM, como antes */
         const radar=r.visible.ahora||"";
-        c.st.forEach(x=>expect(radar).toContain(x.name+" "+(x.m==="reps"?x.mejor+" reps · ":"")+x.sesiones+" sesiones"));
+        c.st.forEach(x=>expect(radar).toContain(x.name+" "+(x.m==="reps"?x.mejor+" reps · ":"")+x.sesiones+" entrenos"));
         app.sembrar(F.vacio);});});
   });
 
@@ -788,12 +793,12 @@
         limpio(app,salud([sesion("salud_fuerza_b","2026-10-14","08:00",{dur:35}),sesion("postura_movilidad","2026-10-13","08:00",{dur:20}),
           sesion(FA,"2026-10-12","08:00",{dur:40}),sesion("salud_equilibrio","2026-10-11","18:00",{dur:33})]));
         app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 2 de 3 sesiones · 95 de 150 minutos");
+        expect(hero(app)).toBe("Esta semana: 2 de 3 entrenos · 95 de 150 minutos");
         const w=app.w.weekStats();expect([w.hechas,w.goal]).toEqual([2,3]);
         /* la de postura da 20 minutos y ninguna sesion: se dice. No hay boton */
         const s=()=>app.$$("#progBody .heroP .hsub").map(texto);
         expect(s()).toHaveLength(2);
-        expect(s()[0]).toBe("Postura y cuello suman minutos, pero no sesiones.");
+        expect(s()[0]).toBe("Postura y cuello suman minutos; la meta cuenta los entrenos de fuerza.");
         expect(s()[1]).toContain("150 minutos de actividad moderada a la semana");
         /* estas aclaraciones van plegadas; las cifras, no */
         expect(app.$("#progBody .heroP details .hsub").closest("details").open).toBe(false);expect(app.$("#progBody .hsem").closest("details")).toBe(null);
@@ -808,7 +813,7 @@
       /* las 00:05 del lunes 12 en Madrid son las 22:05 del domingo en UTC */
       await app.enZona(ZONA,()=>{
         limpio(app,salud([sesion(FA,"2026-10-11","21:30",{dur:40})]));app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 0 de 150 minutos");
+        expect(hero(app)).toBe("Esta semana: 0 de 3 entrenos · 0 de 150 minutos");
         expect(texto(app.$("#progBody .heroP button"))).toBe("Empezar la de hoy");},"2026-10-11T22:05:00Z");
       app.reiniciarMemoria();});
     test("la semana dice lo que no cuadraría: a medias suma minutos y no sesión; sin duración, al revés",async app=>{
@@ -816,27 +821,28 @@
         /* a mano en el calendario no hay duracion; datos viejos pueden traerla rota */
         limpio(app,salud([sesion("salud_fuerza_b","2026-10-14","08:00",{exDone:3,dur:12}),sesion(FA,"2026-10-12","08:00",{dur:0})]));
         app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 1 de 3 sesiones · 12 de 150 minutos");
+        expect(hero(app)).toBe("Esta semana: 1 de 3 entrenos · 1 a medias · 12 de 150 minutos");
         const s=()=>app.$$("#progBody .heroP .hsub").map(texto);
-        expect(s().slice(0,2)).toEqual(["1 sesión a medias suma minutos, pero no para la meta.","1 sesión no tiene la duración anotada."]);
+        const REGLA="Para la meta cuenta un entreno desde el 60 % de sus ejercicios.";
+        expect(s().slice(0,2)).toEqual([REGLA+" Los minutos suman siempre.","1 entreno no tiene la duración anotada."]);
         const rota=sesion(FA,"2026-10-12","08:00");delete rota.dur;
         limpio(app,salud([sesion("salud_fuerza_b","2026-10-14","08:00",{dur:"x"}),sesion("cuello_rostro","2026-10-13","08:00",{dur:-5}),rota]));
         app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 2 de 3 sesiones · 0 de 150 minutos");
-        expect(s()[0]).toBe("3 sesiones no tienen la duración anotada.");
+        expect(hero(app)).toBe("Esta semana: 2 de 3 entrenos · 0 de 150 minutos");
+        expect(s()[0]).toBe("3 entrenos no tienen la duración anotada.");
         /* a medias y ademas sin duracion (2 de 12 series y «Finalizar y guardar»):
            no suma minutos, asi que no se dice que los sume */
         const corta=(dia,dur)=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:dur});
         limpio(app,salud([corta("2026-10-13",0)]));app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 0 de 150 minutos");
-        expect(s().slice(0,-1)).toEqual(["1 sesión no tiene la duración anotada."]);
-        /* de dos a medias, solo se cuenta la que tiene duracion */
+        expect(hero(app)).toBe("Esta semana: 0 de 3 entrenos · 1 a medias · 0 de 150 minutos");
+        expect(s().slice(0,-1)).toEqual([REGLA,"1 entreno no tiene la duración anotada."]);
+        /* de dos a medias, una con duracion: esos minutos si se dicen */
         limpio(app,salud([corta("2026-10-14",9),corta("2026-10-13",0)]));app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 9 de 150 minutos");
-        expect(s().slice(0,-1)).toEqual(["1 sesión a medias suma minutos, pero no para la meta.","1 sesión no tiene la duración anotada."]);
+        expect(hero(app)).toBe("Esta semana: 0 de 3 entrenos · 2 a medias · 9 de 150 minutos");
+        expect(s().slice(0,-1)).toEqual([REGLA+" Los minutos suman siempre.","1 entreno no tiene la duración anotada."]);
         /* un plan de un dia: en singular */
         limpio(app,Object.assign(salud([]),{rp_plan:plan(FA,null,null,null,null,null,null)}));app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 0 de 1 sesión · 0 de 150 minutos");},MIE);
+        expect(hero(app)).toBe("Esta semana: 0 de 1 entreno · 0 de 150 minutos");},MIE);
       app.reiniciarMemoria();});
 
     test("dos mitades de la misma rutina el mismo día cuentan juntas, y Progreso no dice que no cuentan",async app=>{
@@ -845,12 +851,12 @@
         const mitad=(dia,hora,l)=>sesion(FA,dia,hora,{exDone:l.length,exTotal:ids.length,exBase:ids.length,exBaseDone:l.length,ids:l,dur:12});
         const s=()=>app.$$("#progBody .heroP .hsub").map(texto).join(" ");
         limpio(app,salud([mitad("2026-10-13","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(m))]));app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 1 de 3 sesiones · 24 de 150 minutos");
-        expect(s()).not.toContain("a medias");
+        expect(hero(app)).toBe("Esta semana: 1 de 3 entrenos · 24 de 150 minutos");
+        expect(s()).not.toMatch(/a medias|60 %/);
         /* en dias distintos no se juntan: ahi si se dice */
         limpio(app,salud([mitad("2026-10-12","08:00",ids.slice(0,m)),mitad("2026-10-13","18:00",ids.slice(0,m))]));app.w.renderProgress();
-        expect(hero(app)).toBe("Esta semana: 0 de 3 sesiones · 24 de 150 minutos");
-        expect(s()).toContain("2 sesiones a medias suman minutos, pero no para la meta.");},MIE);
+        expect(hero(app)).toBe("Esta semana: 0 de 3 entrenos · 2 a medias · 24 de 150 minutos");
+        expect(s()).toContain("Para la meta cuenta un entreno desde el 60 % de sus ejercicios. Los minutos suman siempre.");},MIE);
       app.reiniciarMemoria();});
     test("Medidas: menos con su signo, y sin cambio dice «igual»",app=>{
       limpio(app,{rp_medidas:[{date:"2026-09-14",cintura:92,cadera:100,brazo:30},{date:"2026-10-12",cintura:91.5,cadera:100,brazo:31}]});app.progreso("cuerpo");
@@ -861,7 +867,7 @@
         const corta=dia=>sesion(FA,dia,"08:00",{exDone:2,exTotal:12,dur:9}),ct=()=>texto(app.$("#progBody .heat").closest(".pgfila"));
         limpio(app,salud([corta("2026-10-13"),sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
         expect(app.w.adherence().done).toBe(1);
-        expect(ct()).toContain("1 sesión a medias se pinta abajo, pero no cuenta.");
+        expect(ct()).toContain("Y 1 que quedó a medias: está en el mapa y en tu progreso. Para la semana cuenta un entreno desde el 60 % de sus ejercicios.");
         limpio(app,salud([sesion(FA,"2026-10-12","08:00",{dur:30})]));app.w.renderProgress();
         expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");
         const b=app.w.routineBuckets(FA),ids=b.ent.concat(b.se).map(x=>x.id),m=Math.floor(ids.length/2);
@@ -870,7 +876,9 @@
         expect(app.w.adherence().done).toBe(1);expect(ct()).not.toContain("a medias");
         /* dos enteras el mismo dia son dos, como en Inicio; y la de hace mas de 28 dias no se nombra */
         limpio(app,salud([sesion(FA,"2026-10-13","08:00"),sesion(FA,"2026-10-13","18:00"),corta("2026-09-01")]));app.w.renderProgress();
-        expect([app.w.adherence().done,app.w.weekStats().hechas]).toEqual([2,2]);expect(ct()).not.toContain("a medias");},MIE);
+        expect([app.w.adherence().done,app.w.weekStats().hechas]).toEqual([2,2]);
+        /* HU-103: solo la cuenta el historial, que es de siempre */
+        const [c28,siempre]=ct().split("Tu historial");expect(c28).not.toMatch(/a medias|60 %/);expect(siempre).toContain("3 entrenos · 3 de fuerza, 1 a medias");},MIE);
       app.reiniciarMemoria();});
     test("con «Otra rutina hoy» elegida, «Empezar la de hoy» de Progreso abre esa y no la del plan",async app=>{
       const hoy=app.w.today();
@@ -883,7 +891,7 @@
       await app.enZona(ZONA,()=>{
         const D=salud([sesion(FA,"2026-10-13","08:00"),sesion("salud_fuerza_b","2026-10-13","18:00")]);
         D.rp_streak={count:1,best:1,last:"2026-10-13",total:1};limpio(app,D);
-        expect(app.w.progHistorial({sem:app.w.weekStats(),logs:{},rows:app.w.histRows()})).toContain("2 sesiones · 2 de fuerza");},MIE);
+        expect(app.w.progHistorial({sem:app.w.weekStats(),logs:{},rows:app.w.histRows()})).toContain("2 entrenos · 2 de fuerza");},MIE);
       app.reiniciarMemoria();});
 
     /* ---- palabras normales ---- */
@@ -1086,7 +1094,7 @@
       /* una serie en cada una de las cuatro sesiones, todas en las cuatro
          semanas que cuenta la media (la mas vieja, hace 20 dias) */
       expect(t).toContain("Tu punto débil: Pecho 1 de 14 series/semana.");
-      expect(t).not.toMatch(/(^|[^\d,])1 (récords|días|pesajes|ejercicios|series|sesiones|semanas|puntos|reps|entrenos)(?! de)/);
+      expect(t).not.toMatch(/(^|[^\d,])1 (récords|días|pesajes|ejercicios|series|semanas|puntos|reps|entrenos)(?! de)/);
       /* un punto de subida: 100 → 101 */
       const w=app.w,orig=w.strengthIdx;let n=0;
       w.strengthIdx=function(cut){n++;return {idx:cut?100:101,n:2};};

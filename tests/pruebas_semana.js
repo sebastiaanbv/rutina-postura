@@ -227,7 +227,7 @@
       expect(app.texto("#todayCard .kick")).toBe("Sin cerrar desde las 07:50");
       boton(app,"#todayCard","Guardar").click();
       expect(hoja(app)).toBe(true);
-      expect(app.texto("#finTitle")).toBe("Resumen de la sesión");
+      expect(app.texto("#finTitle")).toBe("Resumen del entreno");
       expect(app.texto("#finBody .finhead")).toContain("· 52 min");
       expect(app.leer("rp_history")).toEqual([]);
       suelta(app);boton(app,"#finBody","Finalizar y guardar").click();
@@ -265,7 +265,7 @@
         expect(app.w.sessStats(K).dur).toBe(67);
         boton(app,"#todayCard","Guardar").click();suelta(app);
         boton(app,"#finBody","Descartar sin guardar").click();
-        boton(app,"#finBody","Descartar sesión").click();
+        boton(app,"#finBody","Descartar entreno").click();
         await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
         expect(app.leer("rp_session")).toBe(null);
         expect(tarjeta(app)).not.toContain("Sin cerrar");
@@ -276,7 +276,7 @@
       S.rp_checks={[AYER]:{[K]:{caminadora:true}}};
       await alas(app,"23:58",()=>{deLaSesion(app,S);app.w.openRoutine(K);app.w.openFinish();expect(hoja(app)).toBe(true);},AYER);
       await alas(app,"00:03",async()=>{app.sembrar(Object.assign({},S,{rp_checks:{[AYER]:{[K]:{caminadora:true}},[DIA]:{[K]:otro}}}));
-        app.w.pideDescartar();suelta(app);boton(app,"#finBody","Descartar sesión").click();
+        app.w.pideDescartar();suelta(app);boton(app,"#finBody","Descartar entreno").click();
         await app.hasta(()=>!hoja(app),3000,"que se cierre la hoja");
         expect(app.leer("rp_session")).toBe(null);
         expect([(app.leer("rp_checks")[AYER]||{})[K],app.leer("rp_checks")[DIA][K]]).toEqual([undefined,otro]);

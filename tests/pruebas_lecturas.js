@@ -155,11 +155,11 @@
       expect(app.w.effList("postura_completa")).toContain("reverse_fly");expect(EX.reverse_fly.load==null).toBe(true);expect(M.reverse_fly.delt_posterior).toBe(1);
       expect(app.w.plannedSets("delt_posterior")).toBe(app.w.dose("postura_completa","remo_inclinado").sets*.5);});
 
-    test("con un plan que ya cumple, el déficit es de sesiones no hechas y no hay botón",app=>{
+    test("con un plan que ya cumple, el déficit es de entrenos no hechos y no hay botón",app=>{
       limpio(app,()=>espalda(TIR,null,TIR));app.w.renderProgress();
       expect(app.w.plannedSets("espalda")>=app.ev("MUSCGOAL").espalda).toBe(true);
       expect(txt(debil(app))).toMatch(/^Tu punto débil: Espalda 0,3 de 16 series\/semana\./);
-      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de sesiones no hechas."]);expect(boton(app)).toBe(null);});
+      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de entrenos no hechos."]);expect(boton(app)).toBe(null);});
 
     test("no culpa a las sesiones si se hicieron todas: o faltan semanas, o la de hoy va a medias",app=>{
       const dice=x=>["Tu programa ya cubre Espalda; lo que falta viene "+x+"."],W=app.w;
@@ -176,10 +176,10 @@
       /* tres semanas enteras y la de hoy por empezar siguen sin ser cuatro */
       expect([todo([1,2,3])]).toEqual(dice("de que aún no hay cuatro semanas completas"));
       expect([todo([1,2,3,4,5,6])]).toEqual(dice("de que esta semana va a medias"));
-      expect([todo([1,2,3,4,5,6],[2,3])]).toEqual(dice("de sesiones no hechas"));
+      expect([todo([1,2,3,4,5,6],[2,3])]).toEqual(dice("de entrenos no hechos"));
       /* con todas las sesiones en el historial y menos series: la causa no son las sesiones */
-      expect([todo([1,2,3,4,5,6],[2,3],{recorte:30})]).toEqual(dice("de sesiones cortas o adaptadas"));
-      expect([todo([1,2,3,4,5,6],[2,3],{adaptada:true})]).toEqual(dice("de sesiones cortas o adaptadas"));
+      expect([todo([1,2,3,4,5,6],[2,3],{recorte:30})]).toEqual(dice("de entrenos cortos o adaptados"));
+      expect([todo([1,2,3,4,5,6],[2,3],{adaptada:true})]).toEqual(dice("de entrenos cortos o adaptados"));
       expect([todo([1,2,3,4,5,6],[2,3],{})]).toEqual(dice("de series que quedaron sin hacer"));});
 
     test("con un plan por debajo, el botón suma una serie a uno de ese músculo, con carga y del entrenamiento; un toque doble suma una sola",app=>{
@@ -221,7 +221,7 @@
       expect(app.w.plannedSets("espalda")).toBe(16.5);const sumadas=app.leer("rp_doses");expect(boton(app)).toBe(null);
       /* lo mismo, con cuatro semanas que mirar */
       limpio(app,()=>Object.assign(espalda(TIR),{rp_doses:sumadas}));app.w.renderProgress();expect(app.w.plannedSets("espalda")).toBe(16.5);
-      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de sesiones no hechas o de antes de sumar series."]);expect(boton(app)).toBe(null);});
+      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de entrenos no hechos o de antes de sumar series."]);expect(boton(app)).toBe(null);});
 
     test("con la semana de descarga: el plan se cuenta entero, no se ofrece sumar durante ella, y después se dice que parte del déficit es suyo",app=>{
       const viva={from:F.fecha(1),to:F.fecha(-5)},pasada={from:F.fecha(12),to:F.fecha(6)};
@@ -231,7 +231,7 @@
       expect(mas(app)).toHaveLength(1);expect(boton(app)).toBe(null);
       const s=app.w.dose(TIR,"jalon_pecho",true).sets;app.w.sumaSerie(TIR,"jalon_pecho");oye(app);expect(app.leer("rp_doses")).toEqual({[TIR]:{jalon_pecho:{sets:s+1}}});
       limpio(app,()=>Object.assign(espalda(TIR,null,TIR),{rp_deload:pasada}));app.w.renderProgress();
-      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de sesiones no hechas o de la semana de descarga."]);});
+      expect(mas(app)).toEqual(["Tu programa ya cubre Espalda; lo que falta viene de entrenos no hechos o de la semana de descarga."]);});
 
     test("no suma al que está probando una salida de «Estancado»: su serie temporal no se vuelve fija",app=>{
       const con=(id,n)=>()=>Object.assign(espalda(TIR),{rp_reset:{[id]:{accion:"serie",date:F.fecha(n)}}});

@@ -1464,7 +1464,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hverd{font-size:var(--t-base);line-height:1.4;margin:var(--s2) 0;font-weight:var(--w-semi)}
   .heroP .hverd{color:var(--hero-tx)}
   /* la semana en salud (HU-68): sus dos cifras, cada una con lo que falta */
-  .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
+  /* 34 %: dos columnas como mucho. En una tableta salian cuatro y «entrenos · 1 a medias» se partia */
+  .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(8em,34%),1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
   .hsem>div{grid-column:1/-1;font-weight:var(--w-semi)}
   .hsem b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.5px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
   .hsem .ovbar{display:block;margin:6px 0 4px;background:rgba(255,255,255,.14)} .hsem .ovbar i{background:var(--hero-accent)}
@@ -2299,7 +2300,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
 
 <div id="finov" class="hoja">
   <div class="ovcard" role="dialog" aria-modal="true" aria-labelledby="finTitle">
-    <div class="ovhead"><h2 class="t" id="finTitle">Resumen de la sesión</h2><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div class="ovhead"><h2 class="t" id="finTitle">Resumen del entreno</h2><div class="x" onclick="closeFinish()" role="button" tabindex="0" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="finBody" class="planbody"></div>
   </div>
 </div>

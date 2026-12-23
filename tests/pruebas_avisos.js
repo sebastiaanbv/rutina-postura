@@ -392,7 +392,7 @@
       await app.arrancar({__crudo:antes},"#retomar");
       expect(app.activa()).toBe("home");
       expect(app.$("#finov").classList.contains("show")).toBe(true);
-      expect(app.texto("#finTitle")).toBe("Entrenamiento sin cerrar");
+      expect(app.texto("#finTitle")).toBe("Entreno sin cerrar");
       expect(app.foto()).toEqual(antes);});
   });
 

@@ -640,8 +640,8 @@ const ENT_TIPOS={
       if(c.minutos!=null&&!iaEnRango(c.minutos,1,DURMAX,true))return entE("los minutos van de 1 a "+DURMAX);
       if(!x.l.length&&!(c.terminar&&sessActive(k)&&sessStats(k).exDone))return entE(c.terminar?"no hay ninguna sesión de "+k+" a medias hoy":"faltan los ejercicios");
       const log=entVieja()?{}:sessLog(k),n=x.l.filter(y=>!noHaces()[y.id]&&listaEntera(k).indexOf(y.id)<0&&!origenHoy(k,y.id)).map(y=>entNom(y.id));
-      return {t:"Sesión de hoy, "+entRut(k),l:x.l.map(y=>{const a=(log[y.id]||[]).length;return [entNom(y.id),a?a+" "+plural(a,"serie hecha","series hechas"):null,(a&&y.l.length?"más ":"")+entSerT(y.id,y.l)];}),
-        n:[entCierra(),n.length?n.join(" y ")+" se "+plural(n.length,"agrega","agregan")+" a la rutina.":"",c.terminar?"Y termina la sesión"+(c.minutos?", de "+c.minutos+" min":"")+".":""].filter(Boolean)};},
+      return {t:"Entreno de hoy, "+entRut(k),l:x.l.map(y=>{const a=(log[y.id]||[]).length;return [entNom(y.id),a?a+" "+plural(a,"serie hecha","series hechas"):null,(a&&y.l.length?"más ":"")+entSerT(y.id,y.l)];}),
+        n:[entCierra(),n.length?n.join(" y ")+" se "+plural(n.length,"agrega","agregan")+" a la rutina.":"",c.terminar?"Y termina el entreno"+(c.minutos?", de "+c.minutos+" min":"")+".":""].filter(Boolean)};},
     h:c=>entSerieHoy(c.rutina,entEjs(c.ejercicios).l,c.terminar,c.minutos)},
   corregir_series:{d:"Deja las series de un ejercicio de un día (también hoy) tal como se dan: corrige, añade o quita. Vacía lo borra de ese día.",
     p:{dia:ENT_DIA,rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_SER,hora:ENT_HORA},
@@ -650,7 +650,7 @@ const ENT_TIPOS={
       const id=c.ejercicio_id,l=x.l[0].l,b=c.series.length?entSerT(id,l):"—",a=q.antes.length?entSerT(id,q.antes):q.visto?"hecho, sin cifras":"—";
       if(a===b)return entE(b==="—"?"ese día no hay nada de "+id:"ya está así");
       if(b==="—"&&q.solo)return entE("es lo único de esa sesión: usa borrar_sesion");
-      return {t:"Corregir "+entRut(c.rutina)+", "+entCual(q.D),l:[[entNom(id),a,b]],n:q.viva&&q.D!==today()?["Esa sesión quedó abierta: se guarda con lo que tiene."]:[]};},
+      return {t:"Corregir "+entRut(c.rutina)+", "+entCual(q.D),l:[[entNom(id),a,b]],n:q.viva&&q.D!==today()?["Ese entreno quedó abierto: se guarda con lo que tiene."]:[]};},
     h:entCorrige},
   borrar_sesion:{d:"Borra una sesión guardada entera, con sus series.",p:{dia:ENT_DIA,rutina:ENT_RUT,hora:ENT_HORA},
     v(c){const m=entOtroDia(c);if(m)return entE(m);const D=fechaDe(c.dia),u=entUna(D,c.rutina,c.hora);
@@ -893,7 +893,7 @@ function entAd(c){const k=c.rutina,o=entHayR(k)&&entOcupa(k),l=c.ajustes;
    como quedo: registrar otra sesion despues no estorba, corregir esa misma si, y
    entonces dice que cambio y no hace nada */
 const ENT_FUERA=/^rp_(weekgoal|ui_|corrupto_|lastexport|schema)/,ENT_LEVE={rp_session:["stepi","paso","lastAt","pausas"]},
-  ENT_CLAVE={rp_logs:"las series",rp_logged:"las series",rp_history:"el calendario",rp_session:"la sesión de hoy",rp_plan:"tu semana",rp_prefs:"los ajustes",rp_rem:"los recordatorios",rp_bw:"tu peso",rp_medidas:"tus medidas",rp_act:"las actividades",
+  ENT_CLAVE={rp_logs:"las series",rp_logged:"las series",rp_history:"el calendario",rp_session:"el entreno de hoy",rp_plan:"tu semana",rp_prefs:"los ajustes",rp_rem:"los recordatorios",rp_bw:"tu peso",rp_medidas:"tus medidas",rp_act:"las actividades",
     rp_doses:"las series de una rutina",rp_swaps:"los cambios de una rutina",rp_extras:"lo agregado a una rutina",rp_excluidos:"los que no haces",rp_deload:"la descarga",rp_theme:"el tema",rp_hoy:"lo de hoy",rp_semana:"un día de tu semana",rp_notes:"una nota",rp_pain:"una molestia",rp_checks:"lo marcado hoy",rp_rutinas:"una rutina",rp_custom:"un ejercicio tuyo"};
 const entHuella=v=>{const t=v===undefined?"":JSON.stringify(v);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+"."+t.length;};
 function entFoto(){const o={};Object.keys(localStorage).forEach(k=>{if(k.indexOf("rp_")===0&&!ENT_FUERA.test(k))o[k]=localStorage.getItem(k);});return o;}
@@ -969,7 +969,7 @@ function entMemoria(s){s=s||loadSess();sessionLog={};sessionLogKey=null;sessSalt
 function entSueltas(){const k=sessionLogKey,c=curRoutine,s=loadSess(),hay=()=>{const s=loadSess(),d=s&&s.key===k?s.log:{};return sesSuelta===k&&enMemoria(k)&&Object.keys(sessionLog).some(id=>JSON.stringify(sessionLog[id])!==JSON.stringify(d[id]||[]));};
   if(!hay())return "";
   if(!s||s.key===k&&s.date===today())entCallado(()=>{try{curRoutine=k;return touchSess(null);}finally{curRoutine=c;}});
-  return hay()?"En la sesión de "+entRut(k)+" hay series que no cupieron en el teléfono y solo están en pantalla: si se cambia algo ahora, se pierden. Libera espacio sin cerrar la app y vuelve a intentarlo.":"";}
+  return hay()?"En el entreno de "+entRut(k)+" hay series que no cupieron en el teléfono y solo están en pantalla: si se cambia algo ahora, se pierden. Libera espacio sin cerrar la app y vuelve a intentarlo.":"";}
 /* todo como en la foto F, tambien lo que entonces no existia. s: la sesion de entonces, por si
    en el telefono no vuelve a caber. Devuelve "" o, si algo no volvio, lo que hay que decir */
 function entVuelve(F,s){Object.keys(entFoto()).forEach(k=>{if(!(k in F))F[k]=null;});const m=volverA(F)[0];mergeCustom();entMemoria(m&&s);
@@ -1288,7 +1288,7 @@ function entModelo(id){if(!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});en
    completa; lo demas se envia tal cual */
 function entIdeas(){const v=(document.querySelector(".view.active")||{}).id,k=(v==="routine"||v==="guided")&&ROUTINES[curRoutine];
   return k?["Hoy solo tengo 30 minutos","Ya hice estas series: ","Agrega un ejercicio: "]
-    :v==="history"?[calSel>today()?"Pasa a otro día lo que toca "+paraDia(calSel)+": ":"Registra lo que hice "+(calSel?entCual(calSel):"ayer")+": ","Mueve una sesión de día: ","¿Cómo van mis últimas semanas?"]
+    :v==="history"?[calSel>today()?"Pasa a otro día lo que toca "+paraDia(calSel)+": ":"Registra lo que hice "+(calSel?entCual(calSel):"ayer")+": ","Mueve un entreno de día: ","¿Cómo van mis últimas semanas?"]
     :v==="progress"?["¿Cómo voy?","¿Qué músculo me falta trabajar?","Hoy pesé: "]
     :v==="settings"?["Cambia los días de mi semana: ","Estos son mis aparatos: ","¿Qué tengo configurado?"]
     :["¿Qué me toca hoy y por qué?","Registra lo que hice ayer: ","Ármame una rutina: "];}
@@ -1506,7 +1506,7 @@ const crEquil=l=>l.some(k=>hayRutina(k)&&effList(k,SIEMPRE).some(id=>patronDe(id
 /* mas dias de fuerza de los que viene completando, con un mes de historia: lo que hizo, o "". Si no hizo
    ninguna es que vuelve, y eso es otra cosa */
 function crFlojo(p0,p){const n=x=>x.filter(esFuerza).length,q=n(p0)*4,d=adherence().done;
-  return d&&n(p)*4>q&&d<q*PLAN_HECHO&&histRows().some(r=>r.date<dOffset(27))?"en 4 semanas hiciste "+fmtC(d)+" de "+q+" sesiones. Más días no ayudan si no los completas":"";}
+  return d&&n(p)*4>q&&d<q*PLAN_HECHO&&histRows().some(r=>r.date<dOffset(27))?"en 4 semanas hiciste "+fmtC(d)+" de "+q+" entrenos. Más días no ayudan si no los completas":"";}
 /* el grupo en el que sale: el que diga o, si no, por donde entrena y con que */
 const crGrupo=c=>GROUPS.some(g=>grupoDe(g)===c.grupo)?c.grupo:Array.isArray(c.aparatos)?c.aparatos.some(q=>q!=="banco"&&CR_OCUPA.indexOf(q)>=0)?"Gimnasio":"Casa":goalPref()==="salud"||loadPrefs().material==="casa"?"Casa":"Gimnasio";
 const crNo=(c,l)=>[l.some(r=>r.minutos!=null&&!crBien(r.minutos))?"la app arma sesiones de 5 a "+CR_MAX+" minutos: dile por qué más no conviene y propón menos":"",
@@ -1631,7 +1631,7 @@ function crBoton(x){const c=x.c[0],h=x.c.length===1&&/^(crear|rehacer)_/.test(c.
   return k&&hayRutina(k)?` <button type="button" class="minibtn" onclick="crVer('${k}','${esEj(id)?id:""}')">Ver la rutina</button>`:"";}
 function crVer(k,id){if(entDoble())return;alVolver=()=>{if(hayRutina(k)){openRoutine(k);if(id)veFila(id);}};history.back();}
 /* a medias hoy no se deshace: se perderia lo hecho */
-function crEnUso(c){const h=crHechos(c),s=loadSess();return s&&(h.r.indexOf(s.key)>=0&&!!sessStats(s.key,s.date).exDone||h.e.some(id=>(sessLog(s.key)[id]||[]).length))?"la sesión de hoy":"";}
+function crEnUso(c){const h=crHechos(c),s=loadSess();return s&&(h.r.indexOf(s.key)>=0&&!!sessStats(s.key,s.date).exDone||h.e.some(id=>(sessLog(s.key)[id]||[]).length))?"el entreno de hoy":"";}
 /* deshacer lo que ya se uso: deja de salir, pero el calendario conserva su nombre */
 function crGuarda(c){const h=crHechos(c),H=loadHist(),L=loadLogs(),R=rutinasGuardadas(),C=loadCustom(),r=h.r.filter(k=>H.some(x=>x.key===k)).map(k=>[k,R[k]]),
     e=h.e.filter(id=>(L[id]||[]).length||H.some(x=>(x.ids||[]).indexOf(id)>=0)).map(id=>[id,C[id]]);
