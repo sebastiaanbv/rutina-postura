@@ -761,8 +761,10 @@
       finally{app.frame.style.width="400px";}
       app.reiniciarMemoria();});
     test("cada X dice qué serie borra",app=>{abrir(app);
-      expect(app.$$("#guided .sets .del").map(d=>d.getAttribute("aria-label"))).toEqual(["Borrar serie 1","Borrar serie 2","Borrar serie 3"]);
-      app.$$("#guided .sets .del").forEach(d=>{expect(d.getAttribute("role")).toBe("button");expect(d.getAttribute("tabindex")).toBe("0");});
+      /* la casilla de la que falta no lleva X: solo su sitio, sin verse (HU-128) */
+      expect(app.$$("#guided .sets .porhacer .del").map(d=>[d.textContent,d.getAttribute("role"),d.getAttribute("tabindex"),app.w.getComputedStyle(d).visibility])).toEqual([["",null,null,"hidden"]]);
+      expect(app.$$("#guided .sets .setline .del").map(d=>d.getAttribute("aria-label"))).toEqual(["Borrar serie 1","Borrar serie 2","Borrar serie 3"]);
+      app.$$("#guided .sets .setline .del").forEach(d=>{expect(d.getAttribute("role")).toBe("button");expect(d.getAttribute("tabindex")).toBe("0");});
       app.reiniciarMemoria();});
     test("el aviso se anuncia, habla como la app y usa el rojo destructivo en los dos temas",app=>{
       const raiz=app.doc.documentElement,tema=raiz.getAttribute("data-theme");

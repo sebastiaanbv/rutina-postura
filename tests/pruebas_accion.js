@@ -57,15 +57,17 @@
     /* revision de la v59: el segundo toque en «Aplicar» caia en «Cerrar», y se iba sin ver «Hecho» ni «Deshacer» */
     const guardado=()=>JSON.stringify(Object.keys(localStorage).filter(k=>/^(rp_|ia_)/.test(k)&&k!=="rp_ui_racha").sort().map(k=>[k,localStorage.getItem(k)])),
       dedo=(app,x,y,n)=>{const el=app.doc.elementFromPoint(x,y);if(el)el.dispatchEvent(new app.w.MouseEvent("click",{bubbles:true,cancelable:true,clientX:x,clientY:y,detail:n||1}));return el;};
+    /* ms despues: se espera lo justo para que la hoja acabe de cerrarse o de pintarse y se atrasa lo demas en los relojes de la app */
+    const luego=async(app,ms)=>{const n=Math.min(ms,120);await app.espera(n);app.quieto();app.ev("[sordoT,hojaT,entToque]=[sordoT,hojaT,entToque].map(v=>v-"+(ms-n)+");if(toque)toque.t-="+(ms-n)+";if(pieEn)pieEn.t-="+(ms-n));};
     [[360,740,130],[320,640,200],[390,844,100],[820,1180,100],[1440,900,100]].forEach(T=>test.pintado("dos toques seguidos en «Aplicar», también un segundo después: sigue abierta, con «Hecho» y «Deshacer», y el segundo no hace nada ("+T[0]+" px al "+T[2]+" %)",async app=>{
       const mal=[];await aCada(app,[T],async q=>{
         for(const [n,abre] of HOJAS.slice(1,3))for(const [ms,dx] of [[800,.5],[2000,.08],[2000,.92]].concat(/^390/.test(q)?[[120,.5],[800,.92]]:[])){siembra(app,dueno());app.w.show("home");oye(app);await abre(app);await app.espera(30);app.quieto();oye(app);
           const h=app.$("#planov"),b=app.$("#arCard .acc .btn"),r=b.getBoundingClientRect(),x=r.left+r.width*dx,y=r.top+r.height/2,p=q+n+" a los "+ms+" ms, al "+dx*100+" %: ";
-          dedo(app,x,y);await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");app.quieto();const g=guardado();await app.espera(ms);const en=dedo(app,x,y,2);await app.espera(40);
+          dedo(app,x,y);await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");app.quieto();const g=guardado();await luego(app,ms);const en=dedo(app,x,y,2);await app.espera(40);
           if(!h.classList.contains("show")){mal.push(p+"se cerró");continue;}
           if(guardado()!==g)mal.push(p+"cambió algo en "+(en&&txt(en)));if(queda(app)!=="Hecho|Deshacer")mal.push(p+"queda «"+queda(app)+"»");
           /* y «Deshacer», tocado dos veces, deshace una y se queda a decirlo */
-          if(ms===800&&dx===.5){oye(app);const d=app.$("#arCard .ordpie .btn").getBoundingClientRect(),u=d.left+d.width/2,v=d.top+d.height/2;dedo(app,u,v);await app.espera(ms);dedo(app,u,v,2);await app.espera(40);if(!h.classList.contains("show")||queda(app)!=="Deshecho")mal.push(p+"tras deshacer, «"+queda(app)+"» "+h.className);}
+          if(ms===800&&dx===.5){oye(app);const d=app.$("#arCard .ordpie .btn").getBoundingClientRect(),u=d.left+d.width/2,v=d.top+d.height/2;dedo(app,u,v);await luego(app,ms);dedo(app,u,v,2);await app.espera(40);if(!h.classList.contains("show")||queda(app)!=="Deshecho")mal.push(p+"tras deshacer, «"+queda(app)+"» "+h.className);}
           await cierra(app,"planov");}});
       app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);}));
     [[360,740,130],[390,844,100],[1440,900,100]].forEach(T=>test.pintado("dos toques seguidos en «Armar» no aplican lo que sale debajo del dedo, y en «Guardar» no tocan lo que queda al cerrarse ("+T[0]+" px al "+T[2]+" %)",async app=>{
@@ -73,7 +75,7 @@
         for(const [n,abre,id,re] of [HOJAS[0]].concat(HOJAS.slice(3,10)))for(const ms of [120,800]){siembra(app,dueno());app.w.show("home");oye(app);await abre(app);await app.espera(30);
           if(n==="nueva rutina")app.$("#planBody input").value="Prueba";if(n==="crear un ejercicio"){app.$("#cx_name").value="Press inventado";app.ev("cx.m='pecho'");}app.quieto();oye(app);
           const h=app.$("#"+id),b=[...h.querySelectorAll(".btn")].find(x=>re.test(txt(x))),p=q+n+" a los "+ms+" ms: ";if(!b){mal.push(p+"no está el botón");continue;}const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-          dedo(app,x,y);await app.espera(ms);app.quieto();const f=()=>guardado()+[...app.$$(".view.active,.hoja.show")].map(v=>v.id).join()+txt(app.$("#toast"))+app.$("#toast").classList.contains("show"),g=f(),en=dedo(app,x,y,2);await app.espera(5);
+          dedo(app,x,y);await luego(app,ms);const f=()=>guardado()+[...app.$$(".view.active,.hoja.show")].map(v=>v.id).join()+txt(app.$("#toast"))+app.$("#toast").classList.contains("show"),g=f(),en=dedo(app,x,y,2);await app.espera(5);
           if(f()!==g)mal.push(p+"el segundo hizo algo en «"+(en&&txt(en).slice(0,40))+"»");
           await cierra(app,id);await cierra(app,"planov");await cierra(app,"swapov");}});
       app.reiniciarMemoria();app.sembrar({});expect(mal).toEqual([]);}));

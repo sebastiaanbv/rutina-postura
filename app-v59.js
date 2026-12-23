@@ -6035,8 +6035,9 @@ function cambieDeBanda(id){const s=loadSess(),u=lastLog(id),antes=bandaDesde(id)
 function serieExtra(){gAdjSets(1);curW=null;curReps=null;renderStep();}
 /* HU-125: el sitio de las series que faltan, desde la primera: la lista crecia con cada una y la figura
    encogia. Por dentro van como la suya, con lo que toca ahora sin verse: asi miden lo que medira ella. Tambien
-   la ultima, aunque no se llegue a ver llena: «Serie 1 de 4» con tres casillas parecia un fallo (HU-128) */
-function huecosHTML(s,n){const t=steps.filter(x=>x.id===s.id).length;let h="";for(let i=n;i<t;i++)h+=`<div class="porhacer" aria-hidden="true"><span class="n">${i+1}</span><span class="v">${valorSerie({w:curW,reps:curReps,a:conAyuda(s.id)?curW:null},s.id)}</span><span class="del"></span></div>`;return h;}
+   la ultima, aunque no se llegue a ver llena: «Serie 1 de 4» con tres casillas parecia un fallo (HU-128). Sin peso
+   elegido o en 0, con uno cualquiera: la que llegue puede traerlo, y con los kg la linea se parte en dos */
+function huecosHTML(s,n){const t=steps.filter(x=>x.id===s.id).length;let h="";for(let i=n;i<t;i++)h+=`<div class="porhacer" aria-hidden="true"><span class="n">${i+1}</span><span class="v">${valorSerie({w:s.load===true?curW||20:curW,reps:curReps,a:conAyuda(s.id)?curW:null},s.id)}</span><span class="del"></span></div>`;return h;}
 /* keep: repintar el mismo paso sin volver a la propuesta (cambiar el salto) */
 let ejPintado=null;   /* el ejercicio del ultimo paso pintado */
 let prop=null;   /* lo que la app propuso en el: lo que nadie toco se puede rehacer */
