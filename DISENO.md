@@ -742,6 +742,9 @@ Si cambia uno, se repasa el otro.
     así empieza por «Ojo:», y también sumar a un músculo del que no hace lo que su plan ya pone (HU-105): avisa, no
     lo impide, porque lo pide la persona. Hecho, «Ver la rutina» junto a «Deshacer»; si fue un ejercicio, baja hasta su
     fila y la resalta con el destello de la recién marcada (`veFila`, HU-95).
+  - **Pasarse un minuto no es fallar** (HU-119, `crTope`): hasta dos minutos o el 5 % de más sobre lo que pidió, la
+    tarjeta sale y lo dice («Dura 31 min, no los 30 que pediste»). Devolverla costaba otra llamada, y con una semana
+    volvían todas las rutinas por una.
   - **Lo que se hace a mano, también aquí** (HU-96): pasar un entreno a otro día solo esa vez, el nombre, el
     orden, el original y el borrado de una rutina, con quién se turna un puesto, el nombre, los pasos y el
     dibujo de un ejercicio propio o borrarlo, y descartar la sesión a medias. Lo que no puede está en

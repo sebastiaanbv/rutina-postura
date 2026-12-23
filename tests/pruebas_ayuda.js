@@ -75,6 +75,7 @@
       const b=app.$$("#guided .logrow .stepper .sq").map(x=>x.getAttribute("aria-label"));expect(b.slice(0,2)).toEqual(["Menos ayuda","Más ayuda"]);
       app.$$("#guided .logrow .stepper .sq").forEach(x=>{const r=x.getBoundingClientRect();expect([x.getAttribute("aria-label"),r.width>=44&&r.height>=44]).toEqual([x.getAttribute("aria-label"),true]);});
       await registra(app);expect(guardadas(app)[0][1]).toBe(null);expect("a" in app.leer("rp_session").log[U][0]).toBe(false);salta(app);
+      app.$("#lw").click();{const i=app.$("#numin");expect([i.getAttribute("aria-label"),i.getBoundingClientRect().height>=44]).toEqual(["Kilos de ayuda",true]);i.blur();}   /* medía 38: HU-119 */
       escribe(app,"20");expect(app.$("#lw").getAttribute("aria-label")).toMatch(/^Ayuda: 20 kg/);await registra(app);
       expect(guardadas(app)[1].slice(0,2)).toEqual([0,20]);expect(app.texto("#guided .nextup")).toMatch(/· 20 kg de ayuda × \d+$/);salta(app);
       const l=app.$$("#guided .sets .setline .v").map(txt);expect(l[1]).toMatch(/^20 kg de ayuda × \d+$/);expect(l[0]).toMatch(/^\d+ reps$/);

@@ -800,7 +800,7 @@ const BIB_DICE=[
   [/^(maquina (de |para )?)?(el |la )?pecho\b/,"pecho:empuje_h"],[/^(maquina (de |para )?)?(el |la )?espalda\b/,"espalda:traccion_h",/pared|piso/],
   [/^(maquina (de |para )?)?(el |los )?brazos?\b/,"biceps:aisla_biceps|triceps:aisla_triceps"],[/^(maquina (de |para )?)?(la |las )?piernas?\b/,"cuadriceps:rodilla|isquios:aisla_isquios|gluteo:aisla_gluteo"]];
 /* el aparato: el que se nombra y, si no, el que va con ese gesto */
-const BIB_CON=[[/\bbanda (caminadora|sin fin|trotadora)\b/,"maquina"],[/\b(bandas?|ligas?|cauchos?|elasticos?)\b/,"banda"],[/mancuerna|\bpesas?\b|kettlebell|\bdiscos?\b/,"mancuerna"],[/\b(maquina|smith|multipower)\b/,"maquina"],[/\bpoleas?\b|\bcables?\b/,"polea"],[/\bbarra fija\b|\bparalelas\b/,"pullbar"],[/\bbarra\b/,"barra"],
+const BIB_CON=[[/\bbanda (caminadora|sin fin|trotadora)\b/,"maquina"],[/\b(bandas?|ligas?|cauchos?|elasticos?)\b/,"banda"],[/mancuerna|\bpesas?\b|kettlebell|\bdiscos?\b/,"mancuerna"],[/\b(maquina|smith|multipower)\b/,"maquina"],[/\bpoleas?\b|\bcables?\b/,"polea"],[/\bbarra fija\b|\bparalelas\b/,"pullbar"],[/\bbarra\b/,"barra"],[/\bremo (al|hasta el) (cuello|menton)\b|\bremo vertical\b/,"barra"],
   [/\bsilla\b/,"silla"],[/\bpared\b/,"wall"],[/\b(hammer|pendulo|hack|jaca|prensa|contractora|deck)\b/,"maquina",/curl/],[/\bjalon|\bcruces?\b|pull ?down|crossover/,"polea"],[/dominada/,"pullbar"]];
 /* deduceEj(nombre,{zona,eq,casa}): lo que el nombre dice de un ejercicio, con los campos de uno
    de BIB. entre: los musculos entre los que no se aclara ([]: ninguno en particular), o null

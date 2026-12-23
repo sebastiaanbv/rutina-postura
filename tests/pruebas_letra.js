@@ -546,11 +546,11 @@
 W.openEditor(k,null,true);ve(q+"editor "+k);}DIAS(q);}
         for(const [an,pct] of [[320,160],[320,200],[360,160],[360,200]]){const q=an+"/"+pct+" ";await telefono(app,an,pct);W.show("home");W.renderHome();ve(q+"inicio");
           for(const k of ["gym_empuje","gym_pierna","postura_movilidad","salud_fuerza_a","salud_equilibrio","cuello_rostro"]){W.show("home");W.openRoutine(k,true);ve(q+k);W.openEditor(k,null,true);ve(q+"editor "+k);}
-          DIAS(q);W.show("settings");W.verAjuste(null);ve(q+"ajustes",app.$("#setBody"));for(const t of app.$$("#setBody .ajfila[data-t]").map(f=>f.dataset.t)){W.verAjuste(t);ve(q+"ajuste "+t,app.$("#setBody"));}W.verAjuste(null);
-          tab(app,"progress");for(const v of ["resumen","ejercicios","cuerpo"]){app.progreso(v);app.$$("#progBody details").forEach(d=>{d.open=true;});await app.espera(20);ve(q+"progreso "+v,app.$("#progBody"));}
+          DIAS(q);ve(q+"calendario",app.$("#history .bar"));W.show("settings");W.verAjuste(null);ve(q+"ajustes",app.$("#setBody"));for(const t of app.$$("#setBody .ajfila[data-t]").map(f=>f.dataset.t)){W.verAjuste(t);ve(q+"ajuste "+t,app.$("#setBody"));}W.verAjuste(null);
+          tab(app,"progress");for(const v of ["resumen","ejercicios","cuerpo"]){app.progreso(v);app.$$("#progBody details").forEach(d=>{d.open=true;});await app.espera(20);ve(q+"progreso "+v);}
           if(!app.$("#swapov.show")){W.show("home");W.openRoutine("gym_empuje",true);suelta();W.openAddEx("gym_empuje");}   /* una vez: cerrarla en cada medida gasta el historial, y Chrome lo frena */
-          for(const b of ["press","elevaciones","desplazamiento","contractora"]){app.$("#addq").value=b;W.addExList("gym_empuje");ve(q+"agregar "+b,app.$("#swapBody"));}
-          for(const t of ["Semana de descanso puesta","Serie borrada","Elevaciones laterales fuera de la rutina"]){
+          ve(q+"agregar",app.$("#swapBody"));for(const b of ["press","elevaciones","desplazamiento","contractora","encogimientos","hiperextension","diafragmatica"]){app.$("#addq").value=b;W.addExList("gym_empuje");ve(q+"agregar "+b,app.$("#swapBody"));}
+          for(const t of ["Semana de descanso puesta","Serie borrada","Elevaciones laterales fuera de la rutina","Hiperextensión en banco romano fuera de la rutina"]){
             W.toast(W.ic("checkc","sm")+'<span class="tmsg">'+t+'</span><button type="button" class="tact">Deshacer</button>',9000,()=>{});ve(q+"aviso",app.$("#toast"));
             const a=app.$("#toast").getBoundingClientRect(),b=app.$("#toast .tact").getBoundingClientRect();if(b.right>a.right-8||b.bottom>a.bottom-8||a.right>an)mal.push(q+"«Deshacer» se sale del aviso");}
           W.toastFuera();}}
@@ -674,8 +674,21 @@ W.openEditor(k,null,true);ve(q+"editor "+k);}DIAS(q);}
        de botones, de cada boton, de cada cifra (o su campo) y de "Registrar
        serie" */
     function forma(app){const caja=e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.width,b.height];},f=app.$("#guided .logrow");
-      return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(caja),caja(app.$("#guided .gbtn.go"))];}
+      /* del campo, el sitio que ocupa en la fila: con sus margenes, que son negativos (HU-119) */
+      const sitio=e=>{const c=caja(e),s=app.w.getComputedStyle(e),a=parseFloat(s.marginTop),b=parseFloat(s.marginBottom);return [c[0],c[1]-a,c[2],c[3]+a+b];};
+      return [caja(f),...[...f.querySelectorAll(".stepper .row,.sq,.row>b,.numin")].map(sitio),caja(app.$("#guided .gbtn.go"))];}
     const misma=(a,b)=>a.length===b.length&&a.every((x,i)=>x.every((v,j)=>Math.abs(v-b[i][j])<.5));
+    /* HU-119: medía 38. El sitio que la fila le reserva no cambia: crece hacia el aire de arriba y de abajo */
+    test("el campo abierto del peso y de las reps mide 44 px o más de alto y no pisa ni el rótulo ni los botones (HU-119)",async app=>{
+      const mal=[],W=app.w;
+      try{W.openRoutine("gym_pierna");W.startRoutine("prensa_inclinada");
+        for(const an of [320,375,412,430])for(const pct of [100,130,200])for(const k of ["w","r"]){await telefono(app,an,pct);W.renderStep(true);W.editNum(k);
+          const i=app.$("#numin"),c=i.getBoundingClientRect(),st=i.closest(".stepper"),l=st.querySelector(".lab").getBoundingClientRect(),que=an+"/"+pct+" "+k;
+          if(c.height<44)mal.push(que+": "+c.height.toFixed(1)+" de alto");
+          st.querySelectorAll(".sq").forEach(b=>{const q=b.getBoundingClientRect();if(q.left<c.right&&q.right>c.left&&q.top<c.bottom&&q.bottom>c.top)mal.push(que+": pisa un botón");});
+          if(l.left<c.right&&l.right>c.left&&l.bottom>c.top+1&&l.top<c.bottom)mal.push(que+": pisa el rótulo");i.blur();}}
+      finally{deVuelta(app);app.reiniciarMemoria();}
+      expect(mal).toEqual([]);});
     test("el stepper del peso: botones de 48 px y la cifra encima o con 4 px de aire, de 320 a 430 px y hasta el 130 %",async app=>{
       /* una cifra de cada largo: bajo 10 kg ("7.5"), de 10 a 100 ("57.5") y
          desde 100 ("142.5"); y tambien mientras se escribe el peso o las

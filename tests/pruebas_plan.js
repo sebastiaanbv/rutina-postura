@@ -994,6 +994,15 @@
         /* y se deshace desde uno sin nada propio */
         app.w.ponSemana(nada([30].map(dia).concat("2026-11-02","2026-11-04","2026-11-06")));cal(app,"2026-11-03");pulsa(app,"#calDay button","Volver a mi semana");expect(app.leer("rp_semana")).toEqual(nada([19,21,23].map(dia)));});
       app.reiniciarMemoria();});
+    /* HU-119: quitado del hero, el botón pasaba al siguiente vacío: «Empezar Empuje» en el índice de fuerza */
+    test("en una semana de descanso, Progreso sin datos no manda a entrenar; en cualquier otra, sí",async app=>{
+      const ve=app=>{const r=[];for(const v of ["resumen","ejercicios","cuerpo"]){app.w.show("progress");app.w.renderProgress();app.progreso(v);r.push(...app.$$("#progBody button").map(txt).filter(t=>/^(Empezar|Continuar)/.test(t)));}return r;};
+      for(const [PL,g] of [[P,{goal:"masa",material:"gimnasio"}],[PC,{goal:"salud",material:"casa"}]])await en(app,13,()=>{
+        pon(app,D(PL,[],{rp_prefs:g}));expect(ve(app).length>0).toBe(true);
+        pon(app,D(PL,[],{rp_prefs:g,rp_semana:nada([12,13,14,16].map(dia))}));expect([meta(app),ve(app)]).toEqual(["Semana de descanso",[]]);
+        /* la que ya se empezó se puede seguir */
+        const k=(PL===P?GYM:CASA)[0];app.w.openRoutine(k);app.w.toggleCheck(app.w.effList(k)[0],0);expect(ve(app)[0]).toBe("Continuar la de hoy");});
+      app.reiniciarMemoria();});
     test("Inicio, Progreso, la pantalla de fin y el entrenador dicen «semana de descanso», nunca «de 0»",async app=>{
       await app.w.entCarga();
       for(const g of ["masa","salud"])await en(app,15,async()=>{const PL=g==="masa"?P:PC,ks=g==="masa"?GYM:CASA;
