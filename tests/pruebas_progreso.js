@@ -355,7 +355,12 @@
       if(e){const [,exp,filas,cons]=/^(.*? ocho semanas\.) (.*) (Elige tú: .*)$/.exec(e);
         expect(ah).toContain(exp);expect(ah).toContain("En los estancados, elige tú: "+cons.slice(10));
         filas.replace(/ \(3 semanas\)/g,"").split(/(?<=Una serie más(?: Cambiar)?) (?!Cambiar)/).forEach(f=>{const n=/^(.*? \d+ sesiones) (.*)$/.exec(f);
-          expect(ah.replace(" "+exp,"")).toContain(n[1]+" "+n[2]);});
+          
+          /* v52: donde hay una molestia anotada, lo mismo sin «Una serie más» */
+          const x=r.calculos.st.find(y=>n[1]===y.name+" "+y.sesiones+" sesiones"),Z=app.ev("ZONAS"),P=Object.keys(app.w.loadPain()),
+            frena=Z[x.id].p.some(m=>app.ev("dueleEn")(m,P))||P.some(q=>Z[q].p.some(z=>app.ev("zonasEj")(x.id).indexOf(z)>=0));
+          if(frena)expect(ah).not.toContain(n[1]+" "+n[2]);
+          expect(ah.replace(" "+exp,"")).toContain(n[1]+" "+(frena?n[2].replace(" Una serie más",""):n[2]));});
         const sitio=r.calculos.st.map(x=>ah.indexOf(x.name+" "+x.sesiones+" sesi"));expect(sitio.indexOf(-1)).toBe(-1);expect(sitio).toEqual(sitio.slice().sort((x,y)=>x-y));}}
     const cuentan=o=>Object.keys(o).filter(k=>salvo.indexOf(k)<0).sort();
     expect(cuentan(v)).toEqual(cuentan(b));
