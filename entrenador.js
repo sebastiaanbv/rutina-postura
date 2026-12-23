@@ -1717,9 +1717,7 @@ function entAtras(cid,id){if(entDoble())return;const r=entDeshace(cid),x=[arX].c
   if(x){x.err=r.e||"";if(!r.e){x.e="atras";entNovedad(x,"deshizo");}else entGuardaCharla();}
   if(entS.panel)entS.perr=r.e?{id:cid,t:r.e}:null;
   entPinta();if(!entS.panel&&id)entFoco(id);}
-function entFoco(id){const c=$("ent_"+id);if(!c)return;c.focus({preventScroll:true});
-  /* «Aplicar» se toca desde cualquier altura: que se vea que quedo hecho, y su Deshacer */
-  const h=c.closest("#planBody")&&c.querySelector(".entest");if(h)aLaVista(h,true);}
+function entFoco(id){const c=$("ent_"+id);if(c)c.focus({preventScroll:true});}
 /* una cifra no se separa de su unidad al cambiar de linea */
 const entJunto=t=>esc(t).replace(/ (?=(×|kg|c\/u|reps|min|cm|s)(?![\wáéíóúñ]))/g,"\u00a0").replace(/× (?=\d)/g,"×\u00a0");
 function entCardHTML(x){const n=x.c.length,p=x.e==="pend",hoy=x.dia===today(),cu=(x.cu||[]).concat(p&&!hoy?[]:entSemT(x)),

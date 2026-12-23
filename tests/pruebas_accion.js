@@ -52,7 +52,8 @@
     test.pintado("se aplica sin bajar a leerlo todo, y lo que queda a la vista es «Hecho» con su Deshacer",async app=>{
       await aCada(app,[[360,740,130]],async()=>{siembra(app,dueno());app.w.show("home");app.w.openNueva();await app.w.armaAbre();oye(app);app.w.arHaz();await app.espera(30);app.quieto();const c=app.$("#planov .ovcard");c.scrollTop=0;expect(c.scrollHeight>c.clientHeight*1.5).toBe(true);
         toca(app,app.$("#arCard .acc .btn"));await app.hasta(()=>app.$("#arCard .entest"),3000,"que quede hecho");await app.espera(60);
-        const k=c.getBoundingClientRect();for(const y of [0,.5,1]){c.scrollTop=y*(c.scrollHeight-c.clientHeight);[app.$("#arCard .entest"),app.$("#arCard .ordpie .btn")].forEach(e=>{const r=e.getBoundingClientRect(),en=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);expect([y,txt(e),r.top>=k.top&&r.bottom<=k.bottom+1,e.contains(en)]).toEqual([y,txt(e),true,true]);});}await cierra(app,"planov");});
+        const k=c.getBoundingClientRect();expect(c.scrollTop).toBe(0);   /* y no mueve lo que se estaba leyendo */
+        for(const y of [0,.5,1]){c.scrollTop=y*(c.scrollHeight-c.clientHeight);[app.$("#arCard .entest"),app.$("#arCard .ordpie .btn")].forEach(e=>{const r=e.getBoundingClientRect(),en=app.doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);expect([y,txt(e),r.top>=k.top&&r.bottom<=k.bottom+1,e.contains(en)]).toEqual([y,txt(e),true,true]);});}await cierra(app,"planov");});
       app.reiniciarMemoria();app.sembrar({});});
     /* revision de la v59: el segundo toque en «Aplicar» caia en «Cerrar», y se iba sin ver «Hecho» ni «Deshacer» */
     const guardado=()=>JSON.stringify(Object.keys(localStorage).filter(k=>/^(rp_|ia_)/.test(k)&&k!=="rp_ui_racha").sort().map(k=>[k,localStorage.getItem(k)])),
