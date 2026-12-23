@@ -78,7 +78,7 @@
     test("a medio describir, con claves inventadas, con kilos o lesiones, o que no cuadra: vuelve al modelo con lo que falta",async app=>{
       await listo(app);const mal=async(o,re,n)=>{const r=await prueba(app,uno("",Object.assign({},RARO,{rutina:"gym_empuje",aparato:"polea"},o,n==null?{}:{nombre:n})));expect([JSON.stringify(o),re.test(r),r]).toEqual([JSON.stringify(o),true,r]);};
       await mal({musculo:null,pasos:["Uno solo."],medida:"kilos"},/falta el músculo principal, cómo se mide, de 2 a 6 pasos/);await mal({biblioteca:"remo-de-foca-supremo"},/no está en la biblioteca/);
-      await mal({pasos:["Toma 20 kg.","Sube."]},/sin kilos/);await mal({},/sin kilos/,"Remo de foca a 30 kilos");await mal({pasos:["Bueno para la hernia.","Sube."]},/ni lesiones/);
+      await mal({pasos:["Toma 20 kg.","Sube."]},/sin kilos/);await mal({pasos:["Pon un disco de 20 por lado.","Sube."]},/sin kilos/);await mal({},/sin kilos/,"Remo de foca a 30 kilos");await mal({pasos:["Bueno para la hernia.","Sube."]},/ni lesiones/);
       await mal({funcion:"aisla_biceps"},/el músculo principal es biceps/);await mal({series:12},/de 1 a 6 series/);await mal({segundos:30},/va por repeticiones/);await mal({rutina:"gym_brazos"},/esa rutina no existe/);await mal({aparato:"cohete"},/un aparato que exista/);
       await mal({},/falta el nombre/,"");await mal({rutina:null,como:"alternativa",con:"remo_maquina"},/en qué rutina/);await mal({como:"alternativa",con:"hack_squat"},/no está en esa rutina/);
       await mal({como:"reemplazo",con:"press_banca_db"},/no hace lo mismo que Press de pecho/);});

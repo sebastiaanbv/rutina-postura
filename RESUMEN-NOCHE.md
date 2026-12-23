@@ -6,7 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
-| v59 · Sin trabas | en revisión | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
+| v59 · Sin trabas | publicada | «Que la app la arme» con una molestia anotada · «Editar rutina» (tocar un ejercicio, y «Dejarla en 60 min») · Calendario → «Añadir series» · un ejercicio tuyo sin animación |
 | v58 · A tu medida | publicada | «Nueva rutina» → «Que la app la arme» · la propuesta de una serie que hiciste al límite · la app con la letra al doble |
 | v57 · Con cabeza | publicada | Calendario → un día que viene → «Descansar toda la semana» · «¿Menos tiempo?» · la propuesta de peso · Progreso → «Estancado» |
 | v56 · A prueba de todo | publicada | Calendario → un entreno a medias · Inicio → «Tu semana» · «Agregar ejercicio» con una molestia anotada |
@@ -39,8 +39,8 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 - **Un día ligero no le baja la carga al pesado.** El mismo ejercicio en dos rutinas conserva la de cada una, y la app dice de dónde sale el número.
 - **El entrenador contesta lo que se le pregunta** (cuánto pesa la barra, cómo calentar) sin inventar tu carga, y puede recordar lo que le aceptes: «Lo que sé de ti», en «Cambios», para verlo, corregirlo o borrarlo.
 - **Las variantes corrientes traen animación.** La de su gesto, y dice «Parecida a…» cuando no es la suya. También en ejercicios que ya habías creado: te la ofrece.
-- **A mano también.** Series, repeticiones y descanso se cambian en «Editar rutina», y «Dejarla en 60 min» acorta para siempre una rutina larga, viéndolo antes.
-- **Detalles:** los avisos ya no tapan los botones de la serie, los nombres largos se leen enteros, y armar otra semana reemplaza las rutinas armadas que nunca usaste.
+- **A mano también.** Series, repeticiones y descanso se cambian en «Editar rutina», y «Dejarla en 60 min» acorta para siempre una rutina larga, viéndolo antes: quita primero lo que le sobra a tu semana.
+- **Detalles:** los avisos ya no tapan los botones de la serie, los nombres largos se leen enteros, armar otra semana reemplaza las rutinas armadas que nunca usaste, y contarle al entrenador una operación de hace años cuida solo esa zona, no todo el cuerpo.
 
 **Tus datos** entran igual. «Lo que sé de ti» se guarda solo en el teléfono: no va en la copia, y se le envía a Claude solo si usas el entrenador.
 

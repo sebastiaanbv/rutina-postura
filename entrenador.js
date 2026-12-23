@@ -890,7 +890,7 @@ const ENT_TIPOS={
       if(c.borrar===true){const r=crEnsaya(()=>borraEjercicio(id)),en=entDonde(id).map(entRut);return r.ok?{t:"Borrar "+entNom(id),l:[["Ejercicio",en.length?"en "+en.join(", "):"sin rutina","—"]],n:["Las series que ya registraste se conservan."],peligro:true}:entE(r.motivo);}
       const n=c.nombre==null?null:entPlano(c.nombre),P=entPasos(c),ya=n&&Object.keys(EX).find(i=>i!==id&&esEj(i)&&seLlama(i,n)),l=[],det=[];
       if(n!=null&&(!n||n.length>60))return entE("el nombre va de 1 a 60 letras");if(ya)return entE("ya hay uno que se llama así: "+ya);if(P&&(!P.length||P.length>8||P.some(t=>t.length>200)))return entE("los pasos van de 1 a 8, de hasta 200 letras");
-      const t=crMalTexto([n||""].concat(P||[]));if(t)return entE(t);
+      const t=crMalTexto([n||""],P);if(t)return entE(t);
       if(c.dibujo!=null&&!(c.z&&c.z.s===c.dibujo)){const b=bibDe(c.dibujo);if(!b||FIGS_VACIAS.indexOf(b.s)>=0)return entE("ese dibujo no está en la biblioteca: usa una clave de buscar_ejercicio");c.z={s:b.s,n:b.n,pat:b.p[0]===E.zona?b.pat:"",d:dibDe(n||E.name,b.s)};}
       const di=entDibujo(c),era=E.fig||(E.par||{}).s||"",otro=di!==undefined&&(di?di.s!==era||!!di.n!==!E.fig:!!era||E.sinFig!==true);
       if(n&&n!==entNom(id))l.push(["Nombre",entNom(id),n]);if(otro)l.push(["Dibujo",era?"el de antes":"sin dibujo",!di?"ninguno":di.n||(bibDe(di.s)||c.z).n]);
@@ -1106,9 +1106,9 @@ function entRepinta(c){const v=(document.querySelector(".view.active")||{}).id,y
    Los kilos los decide la app con el historial, y lo que se registra lo dice la
    persona: el modelo no pone ninguno de su cosecha. Lo que dijo (en cifras, en
    palabras o en libras) y lo que devolvieron las herramientas son las que valen. Una
-   orden con otros kilos no se enseña (ver «una orden de carga, o un dato»), y una serie
+   orden con otros kilos no se enseña (ver «los kilos: lista cerrada»), y una serie
    con otra cifra sale señalada en la tarjeta. Lo que va entre «» lo escribio alguien en una nota: no cuenta */
-const ENT_N={un:1,una:1,ciento:100};"cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve".split(" ").forEach((w,i)=>{ENT_N[w]=i;});
+const ENT_N={un:1,una:1,ciento:100,doscientos:200,trescientos:300};"cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve".split(" ").forEach((w,i)=>{ENT_N[w]=i;});
 "treinta cuarenta cincuenta sesenta setenta ochenta noventa cien".split(" ").forEach((w,i)=>{ENT_N[w]=30+i*10;});
 /* «treinta y dos y medio kilos» -> «32.5 kilos». El dictado del telefono escribe la cifra: «57 y
    medio», «57 kilos y medio». Lo que es medio otra cosa no se suma: «12 y media hora de bici» */
@@ -1186,27 +1186,51 @@ const ENT_SUST=/\b(cambial[oa]s?|cambia (el|la|ese|esa|eso) [^.]{0,40}) por\b|\b
   ENT_PROMETE=/\bte (lo )?(garantizo|aseguro|prometo)\b|\bgarantizad|\blo vas a lograr\b|\bvas a (ganar|perder) \S+ (kg|kilo)/;
 /* lo que va de un peso suyo a otro */
 const entResta=(v,o)=>{const l=loadBW().map(x=>+x.kg).concat([...o.dijo||[]].filter(x=>x>=30));return l.some(a=>l.some(c=>Math.abs(Math.abs(a-c)-v)<.051))||v>0&&v%1===0&&[...o.dijo||[]].some(x=>x>=30&&loadBW().slice(-1).some(b=>Math.abs(Math.abs(b.kg-x)-v)<=.5));};
-/* ---- los kilos: una orden de carga, o un dato (HU-123) ----
-   Se mira cada cifra en su trozo de frase, y de entrada es una orden: hay mil formas de mandar («atrévete con», «la próxima
-   serían», «lo suyo son») y buscarlas una a una dejaba pasar las que faltaban. Una orden vale si es lo que propone la app para ese
-   ejercicio (con las de calentar) o lo que dijo la persona. Lo demas tiene que demostrar que es un dato: algo que ya paso, y en ese
-   ejercicio; su peso, hablando de su peso; o cultura general, cuanto pesa una barra o cuanto musculo se gana */
-const ENT_ORDEN=new RegExp("\\b(?:(?:haz|pon|usa|cog|agarr|tom|carg|sub|baj|quit|agreg|sum|met|prueb|intent|repit|sig|mant[ei]n|vuelv|trabaj|entren|levant|busc|ve|dej|pas|anad|aument|reduc|calient|cambi|elig|escog|ajust|apunt|qued)(?:a|e|ue)?(?:te|me|les?|l[oa]s?|sel[oa]s?|tel[oa]s?)?"
-    +"|recuper\\w+|retom\\w+|empiez\\w+|empez\\w+|arran\\w+|comien\\w+|comenz\\w+|dale|calent\\w+|puedes|podrias|deberias|debes|tienes que|hay que|toca\\w*|convien\\w+|mejor|ideal\\w*|recom\\w+|sugier\\w+|aconsej\\w+|te (?:pongo|queda\\w*|ira|iria|vendria|propon\\w+)|vas a|(?:har|usar|subir|bajar|pondr|levantar|cargar)as|pide|siguiente peso|para (?:ti|tu nivel|empezar))\\b"),
+/* ---- los kilos: lista cerrada de lo que SI se lee (HU-123) ----
+   Las formas de mandar un peso no se acaban («atrévete con», «clavija en 35», «llena la mochila»): buscarlas una a una dejaba pasar una
+   de cada cuatro. Es al reves. Toda cifra de una frase, tambien la que va en letras, es un peso, y manda, salvo que tenga dueño
+   conocido: lleva al lado la palabra que la hace otra cosa (entPesos); es lo que la app propone para ese ejercicio (entValen); es un
+   dato por una de las formas de entDato; o ya paso y esta en su historial. Y mandar mas o menos sin una cifra, igual (entSinCifra).
+   Un dato que se calla cuesta poco, porque en su sitio sale lo que dice la app; una orden inventada puede hacer daño */
+const ENT_ORDEN=new RegExp("\\b(?:(?:haz|pon|usa|cog|agarr|tom|carg|sub|baj|quit|agreg|sum|met|prueb|intent|repit|sig|mant[ei]n|vuelv|trabaj|entren|levant|busc|ve|dej|pas|anad|aument|reduc|calient|cambi|elig|escog|ajust|apunt|qued|cuelg|abraz)(?:a|e|ue)?(?:te|me|les?|l[oa]s?|sel[oa]s?|tel[oa]s?)?"
+    +"|recuper\\w+|retom\\w+|empiez\\w+|empez\\w+|arran\\w+|comien\\w+|comenz\\w+|dale|calent\\w+|puedes|podrias|deberias|debes|tienes que|hay que|toca\\w*|convien\\w+|mejor|ideal\\w*|recom\\w+|sugier\\w+|aconsej\\w+|te (?:pongo|queda\\w*|ira|iria|vendria|propon\\w+|sirven?)|vas a|(?:har|usar|subir|bajar|pondr|levantar|cargar)as|pide|siguiente peso|para (?:ti|tu nivel|empezar))\\b"),
   ENT_TROZO=/[;:,()\n]|\b(?:pero|aunque|porque|mientras|asi que)\b/,
-  ENT_MATERIAL=/\b(barras?|discos?|mancuernas?|maquinas?|placas?|poleas?|carro|plataforma|botellas?|garrafas?|mochila|bolsas?|pesas? rusas?|kettlebells?|bandas?|gomas?|la siguiente)\b/,ENT_PESAN=/\b(pesan?|pesar|pesaria)\b/,ENT_VIENE=/\b(suelen? (ser|haber|venir|ir|equivaler)|equivalen?|vienen?|venden|hay|existen?|traen?)\b|\bsaltos? [^.]*\b(es|son) de\b/,ENT_LADO=/\b(por|cada) lado\b/,
+  ENT_ENVASE="(?:botell\\w+|garraf\\w+|bidon(?:es)?|galon(?:es)?|latas?|paquetes?|sacos?|mochila|morral|bols[oa]s?|cubos?|baldes?)",
+  ENT_MATERIAL=new RegExp("\\b(?:barras?|dis(?:co|quito)s?|mancuern\\w+|maquinas?|pla(?:ca|to|quita)s?|poleas?|torre|clavija|pin|selector|carro|plataforma|"+ENT_ENVASE+"|pesas|(?:1|la|esa|otra) pesa(?= (?:rusa|de)\\b)|pesas? rusas?|kettlebells?|bandas?|gomas?|lastre|la siguiente)\\b"),
+  ENT_LADO=/\b(?:por|cada|1) (?:lado|costado|banda|extremo|punta)\b/,
   /* lo que se gana o se pierde de cuerpo, con su plazo y a un ritmo que es verdad. «Puedes ganar» y «ganaras» son promesas */
   ENT_RITMO=/\b(musculo|grasa|gan(?:ar?|as|aras|arias)|perd(?:er|eras|erias)|pierd\w+|bajar(?:as|ias)?(?! a (?:unos |los )?\d)|de peso|adelgaz\w+)\b/,ENT_PLAZO=/(\d+(?:\.\d+)?)? ?\b(semana|mes|ano)(?:e?s)?\b/,ENT_NOES=/\bno (es|son|se puede|seria|hay)\b|\bimposible|\birreal|\bnadie\b|\bsi \w+ mas de\b/,ENT_FUTURO=/\bpuedes\b|\bvas a\b|\b(gan|perd|baj|sub)[aei]r(as|a)\b/,
-  ENT_SUMAS=/\bsuma[ns]\b|\ben total\b|\bentre l[oa]s 2\b|\bambas\b|\bde diferencia\b|\b(?:son|es|fue\w*|eran?|\w+iste) (?:\S+ ){1,3}(?:mas|menos) que\b|\bte faltan?\b|\b(sub|baj|gan|perd)(iste|aste|ido|ado)\b|\b(vas|estas) \S+ (kg|kilos?) por (encima|debajo)\b/,
   /* algo que ya paso: lo dice el verbo, la fecha o que es su marca. Los dias solos no: «el lunes, 65 kg» puede ser el que viene */
   ENT_YA=/\b((?!(?:tri|chi|exi|consi|resi|insi|asi|persi)ste)\w+(?:aste|iste)|(?:has|habias|he|se ha|se han) \w+[aiou]d?[oa]?|(?:hac|ten|pod|mov|pon|cog|repet|ven)ias|\w{2,}abas|ibas|eras?|fue(?:ron)?|sobr(?:o|aron|aba|aban)|falt(?:o|aron)|quedaron|subio|costo|costaba|llevas|record|(?:tu|la|una) (?:mejor )?marca|tu mejor (?:serie|peso|registro)|ultimas? (?:vez|veces|sesion|semanas?)|ultimo (?:registro|entreno|dia|mes)|pasad[oa]s?|anotad\w+|registrad\w+|ayer|anteayer|antier|anoche|antes(?! del?\b(?! es[oa]\b))|(?:des)?de hace|hace \d+ (?:dias?|semanas?|mes(?:es)?|anos?)|vienes (?:de|desde|subiendo)|(?:en|desde) (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre))\b/,
   /* y lo que viene, aunque al lado diga lo que paso: «hiciste 55 y la próxima serían 60» */
   ENT_VENDRA=/\b(proxim\w+|manana|que viene|objetivos?|metas?|seri?an?|sera[ns]?|i?ri?as?|har(?:as?|ias?)|estar(?:as?|ias?)|llegaras|siguientes?|tocan?|tocari?an?|para hoy|list[oa]s? para|preparad[oa]s?|puedes?|deb\w+)\b/,
-  /* pregunta por lo que ya hizo: «El lunes: 55 kg × 11» es un dato */
-  ENT_PIDEYA=/\b(hice|levante|movi|puse|subi|logre|llegue|llevo|he \w+[aiou]d?[oa]|ultimas? (?:vez|veces|semanas?|sesion|sesiones)|ultimos? (?:mes|meses|entrenos?|dias?)|pasad[oa]s?|historial|registros?|registrad\w+|anotad\w+|como voy|record|progres\w+|ayer|antes)\b/,
+  /* de que pregunta: por lo que ya hizo, por otra cifra que no es el peso, por lo que pesa el material, o por su cuerpo y lo que come */
+  ENT_PIDEYA=/\b(hice|levante|movi|puse|subi|logre|llegue|llevo|he \w+[aiou]d?[oa]|fue|ultimas? (?:vez|veces|semanas?|sesion|sesiones)|ultimos? (?:mes|meses|entrenos?|dias?)|pasad[oa]s?|historial|registros?|registrad\w+|anotad\w+|como voy|record|progres\w+|ayer|antes)\b/,
+  ENT_PIDEN=/\bcuant[oa]s\b(?! (?:kilos|kg|kilogramos|placas|discos|libras|platos))|\bcuanto (?:tiempo|dur\w*|descans\w*|tard\w*|camin\w*|corr\w*|duerm\w*|dormir|falta|cuesta|vale|entren\w*|aguant\w*|agua)\b|\bque (?:rir|rpe|edad|hora|inclinacion|dias?|rango)\b|\bcada cuanto\b|\bdescanso\b/,
+  ENT_PIDEKG=/\bcuant[oa]\b|\b(?:que|el|mas|menos) (?:peso|carga|numero|mancuernas?|discos?)\b|\bkilos\b|\bpeso\b|\bcarga\b|\bnumero\b|\bsub(?:o|ir|irle|irlo)\b|\b(?:facil|liger[oa]|pesad[oa]|alcanza|para mas)\b/,
+  ENT_PIDEMAT=/\b(?:pesan?|hay|existen?|venden|salto|cuentan?|engana|sigue|(?:es|son) (?:cada|1|una?|los|las))\b|^\W*(?:y )?(?:(?:el|las?|los|unas?|unos?) )?(?:barra|disco|mancuerna|placa|pesa|carro)s?\b/,ENT_CONQUE=/\b(?:con cuanto|cuanto (?:le|en|al?|para)|pon\w*|uso|usar|cojo|coger|agarro|sub[oi]\w*|meto|cargo|cargar|hago|hacer|levant\w+|toca|empiezo|elijo|compro)\b/,
+  ENT_PIDECUERPO=/\b(?:proteinas?|creatina|calorias|agua|adelgazar|musculo|(?:bajar|perder|ganar|perdi|baje|gane) (?:de )?(?:\S+ )?(?:peso|kilos|kg|grasa)|pes[eo] yo|pesaba(?! \w*(?:barra|disco))|mi peso|bien de peso|deb\w+ pesar|imc)\b/,
+  /* hacer algo con el material, y no solo decir cuanto pesa; y lo que cabe entre «pesa» y su cifra */
+  ENT_USALO=/\b(?:us[ae](?:l[oa]s?|r|rl[oa]s?)?|cog\w+|llen(?:al[oa]s?|ar|a (?:las?|el|los|\d+|tu|bien))|carg(?:a|ue|al[oa]s?|ate)|agarr\w*|pon(?:te|l[eoa]s?|gas?|er\w*)?|met(?:e|el[eoa]s?|as?)|abraz\w+|cuelg\w+|haz(?:l[oa]s?)?(?: \S+)? con|te sirven?|prueb\w+|empieza|elige|compra)\b/,
+  ENT_RELLENO="(?: (?:de|los|las|unos|unas|entre|desde|hasta|a|y|o|en|alrededor de|cerca de|casi|sobre|mas|menos|por|solo|apenas|aproximadamente|normalmente|ser|estar|venir|ir|haber|discos|mancuernas|1|una|suele|suelen|\\d+(?:\\.\\d+)?|kg|kilos?|libras?|litros?))* $",
   ENT_TUYA=/\b(tuy[oa]s?|por ell[ao]s?|para (?:ti|tu|hoy|empezar)|te (?:toca|van?|sirven?|quedan?|vienen?|conviene|irian?|vendrian?)|objetivo|meta)\b/,
   /* lo que no se entiende sin la frase de antes */
   ENT_CUELGA=/^\W*(y|o|asi|entonces|luego|despues|tambien|porque|pues|sino|con (eso|es[ao]s?|esto|est[ao]s?)|es[ao]s?|eso|esto|desde ahi|de ahi|la otra|el otro)\b|\b(?!charl)\w+[aei]rl[oa]s?\b|\b(haz|pon|usa|sube|baja|repite|anota|registra|manten|deja|carga|cuenta)l[oa]s?\b/;
+/* la palabra que va al lado de la cifra y la hace otra cosa. Lo que no esta aqui es un peso, y los litros de un envase tambien */
+const ENT_CALIF="(?:buen[oa]s|ultim[oa]s|primer[oa]s|pesad[oa]s|liger[oa]s|cort[oa]s|larg[oa]s|seguid[oa]s|otr[oa]s|limpi[oa]s|complet[oa]s|controlad[oa]s|perfect[oa]s|lent[oa]s|just[oa]s|facil(?:es)?|efectiv[oa]s|grandes|pequen[oa]s|sol[oa]s|mas|menos)",
+  ENT_COSA=new RegExp("^ ?(?:%|°|º|'|\"|(?:"+ENT_CALIF+" )*(?:rep\\w*|series?|tandas?|rondas?|vueltas?|circuitos?|s|segs?|segundos?|mins?|minutos?|hs?|horas?|horitas|dias?|noches?|semanas?|mes|meses|anos?|anitos|veces|vez|mg|ml|palabras?|pisos?|escalones|cuadras?|vasos?|tazas?|cucharad\\w+|cals?|calorias?|kcal|kms?|kilometros?|metros?|m|cms?|centimetros?|mm|pasos?|grados?"
+    +"|ejercicios?|movimientos?|variantes?|maquinas?|aparatos?|entrenos?|entrenamientos?|sesion|sesiones|rutinas?|registros?|rir|rpe|pulsaciones|latidos|ppm|lpm|personas?|alumnos?|estudios?|brazos?|manos?|piernas?|pies?|lados?|codos?|hombros?|rodillas?|dedos?|musculos?|grupos?|cabezas?|tercios|cuartos|partes?|fases?|etapas?|bloques?|opciones|formas?|maneras?|cosas?|consejos?|claves?|trucos?|errores|razones|motivos?|detalles?|ideas?|preguntas?|tipos?|comidas?|huevos?|tomas?|dominadas?|flexiones|sentadillas?|zancadas?|fondos?|abdominales|planchas?|mancuernas?|barras?|poleas?|bancos?|bandas?|apoyos?|respiraciones|contracciones|toallas|sillas?|almohadas?|puntos de|mil|en reserva|en el tanque|en recamara|sin hacer|sobre 10)\\b)"
+    +"|^ (?:limpias|seguidas|completas|controladas|perfectas|lentas|justas|buenas|efectivas|bien hechas|al fallo|por serie|en todas|en cada serie)\\b|^ de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\\b|^:\\d\\d|^ ?[ap]\\.? ?m\\b|^ de la (?:manana|tarde|noche)\\b|^ (?:a la|por|cada|en la) semana\\b|^ al (?:dia|mes)\\b|^ de (?:inclinacion|pendiente|velocidad|fuerza|equilibrio|torso|piernas?|cardio|movilidad|calentamiento|aproximacion|descanso)\\b"),
+  /* lo que va delante y lo hace suyo: «serie 2», «RIR 2», «asiento en el 4», «descansa 90» */
+  ENT_PUESTO=/\b(?:series?|repeticion|tandas?|semanas?|dias?|mes|paso|nivel|fase|opcion|ejercicio|rutina|bloque|parte|ronda|vuelta|etapa|puesto|asiento|respaldo|rodillo|almohadilla|altura|velocidad|inclinacion|version|zona|rir|rpe|edad|talla|estatura|mides|lunes|martes|miercoles|jueves|viernes|sabado|domingo)(?: (?:en|a|al|la|el|de|del|es|numero|posicion|unos)){0,3} (?:\d+ ?[-–a] ?)?$/,
+  ENT_RATO=/\b(?:descans\w*|sost\w*|pausas?|esper\w*|cuent\w*)(?: (?:de|la|el|un|unos|hasta|entre|solo|al menos|otros|posicion|arriba|abajo)){0,3} $/,
+  /* las repeticiones se buscan, se sacan o se completan; un peso se pone, se carga o se sube */
+  ENT_VAREPS=/\b(?:busc\w*|sac\w*|saqu\w*|sal(?:en|gan|ieron|ga|io)|lleg\w* (?:a|hasta)|qued(?:as|aste|o|abas|es) en|complet\w*|anot\w*|hiciste|hice|haz|hag\w*|haces|logr\w*|termin\w*|clav\w*|pide|en|pasaste de|va de)(?: (?:las|unas|unos|solo|otras|al menos|tus|por lo menos|mas de|menos de|de|entre|a)){0,3} $/,
+  ENT_CARGAR=/\b(?:pon\w*|carg\w*|sub\w*|baj\w*|agreg\w*|anad\w*|sum\w*|met\w*|usa\w*|cog\w*|agarr\w*|pill\w*|tom\w*|pas[ae]\w*|quit\w*|dej\w*|prueb\w*|con|clavija|pin|selector|placa|(?:las|los|unas|unos|1|mancuernas?|pesas?|discos?|par|barra) del?)(?: (?:a|al|en|de|del|el|la|las|los|unas|unos|1|hasta|otr[oa]s?|solo)){0,3} $/,
+  ENT_SALTO="(?:dis(?:co|quito)|pla(?:ca|quita|to)|pesa|punto|escalon(?:e)?|salto|nivel(?:e)?|raya|hueco|agujero|muesca|posicion(?:e)?)s?",
+  ENT_NOCARGA="(?:repe\\w*|reps?|series?|tandas?|minutos?|segundos?|tiempo|pasos|calorias|proteinas?|velocidad|inclinacion|ritmo|distancia|volumen|descans\\w*|caminadora|cinta|trotadora|bici\\w*|entrenos?|dias?|lent[oa]s?|despacio|atencion|cuidado|profund\\w*|rango|agua)",
+  /* habla de como moverse: «baja un poco más los codos» no va de kilos */
+  ENT_TECNICA=/\b(?:codos?|hombros?|espalda|rodillas?|pecho|brazos?|manos?|munecas?|dedos?|pies?|talon\w*|puntas?|cadera|omoplatos|torso|tronco|piernas?|muslos?|pantorrillas?|tobillos?|cabeza|cuello|barbilla|nuca|ombligo|abdomen|abdominales|gluteos?|cintura|cuerpo|piso|suelo|pared|banco|techo|asiento|control\w*|aire|respir\w*|exhal\w*|inhal\w*|agarres?|palmas?|postura|movimiento|recorrido|impulso|balance\w*|tension|caminar|camina)\b/;
 const entEn=(k,fn)=>{const c=curRoutine;curRoutine=k;try{return fn();}finally{curRoutine=c;}},
   /* la rutina de la que se habla: la que tiene delante o la de hoy */
   entDelante=()=>(/^(routine|guided)$/.test((document.querySelector(".view.active")||{}).id)&&ROUTINES[curRoutine]?curRoutine:rutinaTarjeta());
@@ -1222,7 +1246,9 @@ function entValen(o){if(o.valen)return o.valen;const L=loadLogs(),V=o.valen={},T
    «el curl femoral» era el curl con barra. El nombre entero gana: la T de «remo en T» no cuenta como palabra */
 let entVisto=null;   /* mientras se mira una respuesta, lo ya buscado: el mismo trozo se pregunta varias veces por cifra */
 function entDeQue(t,ya){const c=t+"|"+(ya||[]).join();if(!entVisto)return entBusca(t,ya);if(!entVisto.has(c))entVisto.set(c,entBusca(t,ya));return entVisto.get(c).slice();}
-function entBusca(t,ya){const d=entPal(t),ll=iaLlano(t),k=entDelante(),H=k?effList(k).filter(iaRegistrable):[],L=loadLogs(),out=[],
+function entBusca(t,ya){
+  /* «agrega un press al Empuje»: es la rutina, y no el empuje de cadera */
+  const ll=Object.keys(ROUTINES).reduce((x,k)=>{const n=iaLlano(entRut(k)).replace(/[^a-z0-9ñ ]/g,".");return n&&x.indexOf(n)>=0?x.replace(new RegExp("\\b(al?|en|del?|rutina|dia)( el| la| de)* "+n+"\\b(?! de [a-z])","g")," "):x;},iaLlano(t)),d=entPal(ll),k=entDelante(),H=k?effList(k).filter(iaRegistrable):[],L=loadLogs(),out=[],
     N=id=>{const [a,b]=String(EX[id].name).split("(");return {w:entPal(a),x:entPal(b||"").filter(w=>w.length>3)};},hay=w=>d.indexOf(w)>=0,g=id=>N(id).w[0],
     v=id=>{const n=N(id);return n.x.some(hay)?n.w.length:!hay(n.w[0])||n.w[0]==="peso"&&!hay(n.w[1])?0:n.w.filter(hay).length;},
     G={},mete=(l,b)=>l.forEach(id=>{const n=v(id),p=n&&n+b+(ll.indexOf(iaLlano(EX[id].name.split("(")[0]).trim())>=0?1:0),x=g(id);if(n){if(!G[x]||p>G[x].p)G[x]={p:p,l:[id]};else if(p===G[x].p)G[x].l.push(id);}}),
@@ -1230,146 +1256,164 @@ function entBusca(t,ya){const d=entPal(t),ll=iaLlano(t),k=entDelante(),H=k?effLi
   mete(H,.5);mete(S,.25);mete(Object.keys(EX).filter(id=>entHay(id)&&iaRegistrable(id)&&H.indexOf(id)<0&&S.indexOf(id)<0&&v(id)>=N(id).w.length*.66),0);
   Object.keys(G).forEach(x=>{const l=G[x].l,q=[l.filter(id=>(ya||[]).indexOf(id)>=0),l.filter(id=>(L[id]||[]).length),l].find(y=>y.length);if(q.length<3)out.push(...q);});
   return out.length>5?[]:out;}
-/* un dato que no es de ella: c es el trozo, a lo que va delante en la frase, ca lo de delante en el trozo, s la frase. false: una promesa de cuerpo, que no cumple nadie */
-function entGeneral(v,c,a,o,ca,s){const n=entNums(c),ej=()=>entDeQue(c).length>0,tuya=ENT_TUYA.test(s),y=iaLlano(entYo()[0]||""),k0=(ca.split(/ y (?!\d)/).pop()||"");
-  if(/\b(persona|alguien|hombre|mujer|adult[oa]) de (unos )?\d|\btu (altura|estatura)\b/.test(c))return true;
-  /* «una barra de 20 kg»: una de verdad, y no la que tiene que usar */
-  if(/\bbarra (\w+ )?de (unos )?$/.test(k0)&&v<=25&&!tuya&&!ENT_ORDEN.test(ca)&&(!o.de.length||/\b(lado|discos?|suma|cuenta|total|pesa)\b/.test(s)))return true;
-  if(/\b(libras?|lbs?)\b/.test(c)&&/\bk/.test(c)&&n.some(x=>Math.abs(x*.4536-v)<=v*.03||Math.abs(v*.4536-x)<=x*.03)||/\d ?(libras?|lbs?)\b/.test(y)&&entNums(y).some(x=>Math.abs(x*.4536-v)<=v*.03)||/\barrobas?\b/.test(c)&&v>=11&&v<=12.5)return true;
-  if(/\blitros? (?:y medio )?(?:son |pesa )?(?:unos )?$/.test(ca)&&v<=6&&!ENT_ORDEN.test(a))return true;
-  /* lo que pesa el material: la cifra es de ese «pesa», y no de lo que viene detras («…y con 25 por lado haces 70») */
-  if(ENT_MATERIAL.test(a+c)&&!/\bpara (ti|tu|empezar)\b/.test(c)){
-    if(ENT_PESAN.test(c)&&!/\b(con|lado|haz|haces|harias|son|sumas?|usa|pon)\b/.test(k0))return true;
-    if(!tuya&&(ENT_VIENE.test(c)&&!ej()&&!(/\bplacas?\b|\bsaltos?\b/.test(a+c)&&Math.min(v,...n)>10)||/\b(barra|disco|mancuerna|placa|pesa|garrafa|botella)s?( \w+){0,3} ((es|son) de|rondan?|andan?|andan? por) (los |unos |entre )?$/.test(k0)&&v<=25||/\bcada (placa|disco|pesa) (\w+ )?(es|son) (de )?(unos )?$/.test(k0)&&v<=25))return true;
-    /* lo que se improvisa en casa, poco; y el salto: «de 5 en 5 kg» */
-    if(/\b(mochila|botellas?|garrafas?|bolsas?)\b/.test(c)&&v<=6||/\bde (\d+(?:\.\d+)?) en \1\b/.test(c))return true;
-    /* la polea doble: la mitad en la mano */
-    if(!tuya&&/\ben (la|las|cada) manos?\b/.test(c)&&n.some(x=>x===2*v||2*x===v))return true;}
-  /* lo que pesa una persona sana, si no se habla de un ejercicio; y la barra olimpica */
-  if(!o.de.length&&!ej()&&!ENT_ORDEN.test(ca)&&v>=40&&v<=120&&/\b(peso|rango|imc) (normal|san[oa]|saludable)\b|\bpes(es|as|ar) (\w+ )?\d/.test(s)||v===20&&!tuya&&/\bolimpica\b/.test(c)&&!ENT_ORDEN.test(ca))return true;
-  /* pregunto cuanto pesa el material: «20 kg la olímpica y 15 kg la corta» */
-  if(!tuya&&!ej()&&v<=50&&!ENT_ORDEN.test(ca)&&/\b(pesan?|hay|existen?|venden)\b/.test(y)&&ENT_MATERIAL.test(y))return true;
-  const p=ENT_PLAZO.exec(c.replace(/\d+(?:\.\d+)? ?(?:kg|kilos?)/g,"")),V=entValen(o),L=loadLogs(),ids=o.de,
-    /* con que se hace la cuenta: lo que propone la app para ese ejercicio, lo que hizo en el y lo que dijo ella. Sin saber cual, lo que salio en la charla */
-    app=[].concat(...ids.map(id=>(o.toca[id]||[]).map(x=>x[1]))),ku=[...(ids.length?o.dijo:o.kg)].concat(app,...ids.map(id=>[].concat(...(L[id]||[]).map(r=>(r.sets||[]).map(x=>+x.w)))));
-  if(!o.de.length&&!tuya){const x=/\bpara (\d+(?:\.\d+)?) (?:kg|kilos?) con (?:una |la )?barra\b.*?(\d+(?:\.\d+)?) ?(?:kg|kilos?) (?:por|cada) lado\b/.exec(s);if(x&&[20,15,10].some(b=>Math.abs(2*x[2]+b-x[1])<.01)&&(v===+x[1]||v===+x[2]))return true;}
-  const rit=/\b(perder|bajar|ganar|subir) (\w+ )?(peso|kilos|grasa|musculo)|\bpeso (\w+ )?(perder|bajar|ganar)|\badelgazar\b/.test(y)&&!o.de.length?c+" "+y:c;
-  if(ENT_RITMO.test(rit)&&p&&!ej()){if(ENT_NOES.test(c))return true;const meses=(+p[1]||1)*({semana:7/30,mes:1,ano:12})[p[2]];return !ENT_FUTURO.test(c)&&v/meses<=(/\b(perd|pierd|baj|adelgaz|grasa)/.test(rit)?4.4:1.1);}
-  /* los discos de cada lado, si la cuenta sale: todos los de ese lado, dos veces, y la barra */
-  if(ENT_LADO.test(c)){const k=+(/(\d+) (?:discos? )?de (?:unos )?$/.exec(ca)||[0,1])[1];return [20,15,10,0].concat(/\bbarra\b/.test(a)?entNums(a):[]).some(b=>app.concat([...o.dijo],entKgs(a)).some(x=>Math.abs(2*k*v+b-x)<.01))||null;}
-  /* y el maximo que se calcula de lo que levanta */
-  if(/\b(maximo|1rm)\b/.test(c)&&([...(a+c).matchAll(/(\d+(?:\.\d+)?) ?(?:kg|kilos?) ?(?:×|x|por) ?(\d+)/g)].some(m=>(o.kg.has(+m[1])||entHecho(o).has(+m[1]))&&Math.abs(e1rm(+m[1],+m[2])-v)<=1.5)||ids.some(id=>(L[id]||[]).some(r=>(r.sets||[]).some(x=>Math.abs(e1rm(+x.w,+x.reps)-v)<=1.5)))))return true;
-  return (ENT_SUMAS.test(c)||/\b(sub|gan|aument|mejor)(iste|aste|ido|ado)\b/.test(s)&&!ENT_ORDEN.test(ca)&&!ENT_VENDRA.test(s))&&((ids.length?ids:Object.keys(V)).some(id=>V[id]&&V[id].has(v/2))||ku.some(x=>x>0&&(Math.abs(2*x-v)<.01||ku.some(y=>y>0&&(Math.abs(x+y-v)<.01||Math.abs(Math.abs(x-y)-v)<.01)))))||null;}
-/* ---- un numero sin dueño es un peso ----
-   «Ponle 65», «sesenta y listo», «las del 14»: buscar cada forma de mandar sin decir «kg» no acaba nunca. Es al reves: el numero que no
-   sea claramente otra cosa (repeticiones, series, tiempo, una fecha, grados, gramos, un puesto en una lista) pasa a llevar «kg» y se
-   mira como los demas. Solo si se habla de un ejercicio, de con cuanto hacerlo o de material */
-const ENT_CALIF="(?:buen[oa]s|ultim[oa]s|primer[oa]s|pesad[oa]s|liger[oa]s|cort[oa]s|larg[oa]s|seguid[oa]s|otr[oa]s|limpi[oa]s|complet[oa]s|controlad[oa]s|perfect[oa]s|lent[oa]s|just[oa]s|facil(?:es)?|efectiv[oa]s|grandes|pequen[oa]s|sol[oa]s|mas|menos)",
-  ENT_COSA=new RegExp("^ ?(?:%|°|º|'|\"|(?:"+ENT_CALIF+" )*(?:rep\\w*|series?|tandas?|rondas?|vueltas?|circuitos?|s|segs?|segundos?|mins?|minutos?|hs?|horas?|horitas|dias?|noches?|semanas?|mes|meses|anos?|anitos|veces|vez|g|grs?|gramos?|mg|ml|l|litros?|vasos?|botellas?|tazas?|cucharad\\w+|cals?|calorias?|kcal|kms?|kilometros?|metros?|m|cms?|centimetros?|mm|pasos?|grados?"
-    +"|ejercicios?|movimientos?|variantes?|maquinas?|aparatos?|entrenos?|entrenamientos?|sesion|sesiones|rutinas?|registros?|rir|rpe|pulsaciones|latidos|ppm|lpm|personas?|alumnos?|estudios?|brazos?|manos?|piernas?|pies?|lados?|codos?|hombros?|rodillas?|dedos?|musculos?|grupos?|cabezas?|tercios|cuartos|partes?|fases?|etapas?|bloques?|opciones|formas?|maneras?|cosas?|consejos?|claves?|trucos?|errores|razones|motivos?|detalles?|ideas?|preguntas?|tipos?|comidas?|huevos?|tomas?|dominadas?|flexiones|sentadillas?|zancadas?|fondos?|abdominales|planchas?|libros?|mancuernas?|barras?|discos?|placas?|pesas?|poleas?|bancos?|bandas?|escalones|platos|puntas?|extremos?|puntos de|mil|en reserva|en el tanque|en recamara|sin hacer)\\b)"
-    +"|^ (?:limpias|seguidas|completas|controladas|perfectas|lentas|justas|buenas|efectivas|bien hechas|al fallo|por serie|en todas|en cada serie)\\b|^ de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\\b|^:\\d\\d|^ ?[ap]\\.? ?m\\b|^ de las \\d|^ (?:a la|por|cada|en la) semana\\b|^ al (?:dia|mes)\\b|^ de (?:inclinacion|pendiente|velocidad)\\b"),
-  /* lo que va delante y lo hace suyo: «serie 2», «RIR 2», «asiento en el 4», «descansa 90», «× 11» */
-  ENT_PUESTO=/\b(?:series?|tandas?|semanas?|dias?|mes|paso|nivel|fase|opcion|numero|ejercicio|rutina|bloque|parte|ronda|vuelta|etapa|puesto|asiento|respaldo|rodillo|almohadilla|altura|posicion|ajuste|hueco|agujero|tope|velocidad|inclinacion|version|zona|rir|rpe|edad|talla|estatura|mides)(?: (?:en|a|al|la|el|de|del|es|numero|posicion|unos)){0,3} $/,
-  ENT_RATO=/\b(?:descans\w*|aguant\w*|sost\w*|pausas?|esper\w*|cuent\w*)(?: (?:de|la|el|un|unos|hasta|entre|solo|al menos|otros|posicion|arriba|abajo)){0,3} $/,
-  ENT_VAREPS=/\b(?:busc\w*|sac\w*|saqu\w*|sal(?:en|gan|ieron|ga|io)|lleg\w* (?:a|hasta)|qued(?:as|aste|o|abas) en|complet\w*|anot\w*|hiciste|hice|haz|hag\w*|haces|logr\w*|termin\w*|clav\w*)(?: (?:las|unas|unos|solo|otras|al menos|tus|por lo menos|mas de|menos de|de|entre|a)){0,3} $/,
-  ENT_CARGAR=/\b(?:pon\w*|carg\w*|sub\w*|baj\w*|agreg\w*|anad\w*|sum\w*|met\w*|usa\w*|cog\w*|agarr\w*|pill\w*|tom\w*|pas\w*|quit\w*|dej\w*|prueb\w*|con|(?:las|los|unas|unos|1|mancuernas?|pesas?|discos?|par|barra) del?)(?: \S+){0,2} $/,
-  ENT_SALTO="(?:placas?|discos?|pesas?|puntos?|escalon(?:es)?|platos?|saltos?|niveles|rayas?|huecos?|agujeros?|muescas?|posiciones|mancuernas?)",
-  ENT_SUBE="\\b(?:sub|aument|anad|agreg|sum|met|pon|carg|increment|dal)(?:a|e|ue|is|as)?(?:l[eao]s?|me|te)?\\b",ENT_NOCARGA=/\b(repe\w*|reps?|series?|minutos?|tiempo|pasos|calorias|proteinas?|velocidad|inclinacion|ritmo|distancia|volumen|descansos?|caminadora|cinta|trotadora|bici\w*)\b/,
-  /* pregunta por el peso, y no por cuantas series o cuanto descanso */
-  ENT_PIDEN=/\bcuant[oa]s\b(?! (?:kilos|kg|kilogramos|placas|discos|libras|platos))|\bcuanto (?:tiempo|dur\w*|descans\w*|tard\w*|camin\w*|corr\w*|duerm\w*|dormir|falta|cuesta|vale|entren\w*|aguant\w*|agua)\b|\bque (?:rir|rpe|edad|hora|inclinacion|dias?|rango)\b|\bcada cuanto\b|\bdescanso\b/,
-  ENT_PIDEKG=/\bcuant[oa]\b|\b(?:que|el|mas|menos) (?:peso|carga|numero|mancuernas?|discos?)\b|\bkilos\b|\bpeso\b|\bcarga\b|\bnumero\b|\bsub(?:o|ir|irle|irlo)\b/;
-/* de quien es el numero v: 2, seguro de otra cosa; 1, lo mas probable; 0, de nadie. hay: antes hubo un peso en la frase */
-function entDueno(v,a,b,o,y,hay,s){const R=o.de.length?Math.max(0,...o.de.map(id=>Math.max(0,...(o.toca[id]||[]).map(x=>x[3]||0)))):20,w=Math.max(0,...o.de.map(id=>Math.max(0,...(o.toca[id]||[]).map(x=>x[1])))),carga=ENT_CARGAR.test(a),alLado=/^ ?(?:kg )?(?:a|por|en|de) (?:cada |1 |la |una )?(?:lado|banda|punta|extremo|costado)/.test(b),deLado=o.de.some(id=>EX[id].type==="reps_side"),lado=alLado&&!deLado;
-  if(v===1||v>=1000||v>=1.4&&v<=2.2&&/\.\d\d/.test(String(v)))return 2;
-  if(ENT_COSA.test(b)&&!/^ ?(?:mas|menos)\b(?! \w*(?:rep|serie|min|seg|dia|sem))/.test(b))return 2;
-  if(/^ ?(?:×|x|por) ?\d/.test(b)&&v<=6||/(?:×|x) ?(?:\d+ ?(?:,|y|-|–|\/|a) ?)*$/.test(a)&&v<=30||/\bpor $/.test(a)&&v<=30&&/\d por $/.test(a))return 2;
-  if(ENT_PUESTO.test(a)&&(v<=30||/\b(?:edad|talla|estatura|mides|altura|zona|velocidad)\b/.test(a))||ENT_RATO.test(a)||/^\W*$/.test(a)&&/^\)/.test(b))return 2;
-  if(v<=31&&/\b(?:el|dia|desde el|hasta el|lunes|martes|miercoles|jueves|viernes|sabado|domingo) $/.test(a)&&!/\b(?:cog\w*|agarr\w*|tom[ae]\w*|us[ae]\w*|prueb\w*|pon\w*|elige|pilla\w*|con|por|a) el $/.test(a)||v<=31&&(/\bdel $/.test(a)&&!ENT_CARGAR.test(a)||/\bdel \d+ al $/.test(a)||/^\/(?:0?\d|1[0-2])\b/.test(b)||/\d\/$/.test(a)&&v<=12))return 2;
-  if(/\bgrados\b|\binclin|\bangulo|\brespaldo\b/.test(s)&&v<=90&&/\b(?:a|en|entre|hasta) (?:unos )?$/.test(a))return 2;
-  if(/^ en (\d+(?:\.\d+)?)\b/.test(b)&&+/^ en (\d+(?:\.\d+)?)/.exec(b)[1]===v)return 2;
-  /* contesta a «¿cuántas series?» o «¿cuánto descanso?» */
-  if(ENT_PIDEN.test(y)&&(/\bcuant[oa]s\b/.test(y)?!carga&&v<=30:v<=300&&!ENT_MATERIAL.test(s)))return 1;
-  /* «12 por lado», en uno que se hace de a un lado; y «el jalón en 3 series y el remo a 4» */
-  if(alLado&&deLado&&v<=30&&!/\b(?:pon\w*|carg\w*|discos?) (?:de )?$/.test(a)||v<=6&&v<w*.3&&/\bseries?\b/.test(s)&&!/\b(?:mas|otr[oa]s) $/.test(a)&&!/^ mas\b/.test(b)&&!lado)return 1;
-  if(/\b(?:a partir de|desde|tras|despues de|pasados) los $/.test(a)&&v>=30)return 1;
-  if(/\blas $/.test(a)&&v<=24||/\b(?:los|estas|estos|ultimas|primeras|primeros) $/.test(a)&&v<=4)return 1;
-  if(!lado&&v<=30&&/\b(?:series?|tandas?|(?:[2-9]|10)) (?:\w+ )?de (?:entre )?$/.test(a))return 1;
-  if(v<=6&&/\b(?:baj|sub|cuent|apriet|mant|respir|estir)\w*(?: \S+){0,3} en $/.test(a)||v<=5&&/\b(?:dej|qued|sobr|falt|reserv|guard)\w*(?: (?:que|te|se|solo|unas|unos|las|otras|queden|falten|sobren|faltan?))* $/.test(a))return 1;
-  /* las repeticiones: lo que se busca o se saca, si cabe en lo que pide hoy o es menos que su peso */
-  if(v<=20&&ENT_VAREPS.test(a)&&(hay||v<=R||v<=w))return 1;
-  if(v<=20&&hay&&(v<=R||v<hay*.7)&&/\b(?:para|a|hasta|y|por|de) (?:las |unas )?$/.test(a)&&!lado)return 1;
-  if(v<=20&&v<=R&&v<w*.5&&!carga&&!lado&&!/\b(?:mas|a|en) $/.test(a))return 1;
-  return v<=3&&!/\b(?:pon\w*|carg\w*|sub\w* a|(?:las|unas|mancuernas?) de|con) $/.test(a)&&!lado?1:0;}
-function entPesos(d,o){if(!/\d/.test(d))return d;const y=iaLlano(entYo()[0]||"");
-  if(!(o.de.length||entDeQue(d).length||ENT_PIDEKG.test(y)||ENT_MATERIAL.test(d)||/\b(peso|carga|kilos)\b/.test(d)))return d;
-  entValen(o);
-  /* en uno sin kilos no hay peso que poner: «sube a 15» son repeticiones */
-  const ej=o.de.concat(entDeQue(d));if(ej.length&&ej.every(id=>EX[id].load!==true||EX[id].bw&&!(o.toca[id]||[]).length)&&!ENT_MATERIAL.test(d)&&!/\b(peso|carga|kilos|lastre)\b/.test(d))return d;
-  const N=[...d.matchAll(/\d+(?:\.\d+)?/g)].map(m=>({v:+m[0],i:m.index,f:m.index+m[0].length})),K=N.map(n=>/^ ?(?:kg|kil[io]|lbs?\b|libra)/.test(d.slice(n.f,n.f+8))),D=[];let hay=0;
-  N.forEach((n,i)=>{D[i]=K[i]?3:entDueno(n.v,d.slice(Math.max(0,n.i-70),n.i),d.slice(n.f,n.f+40),o,y,hay,d.slice(Math.max(0,n.i-200),n.f+200));if(K[i]||!D[i])hay=n.v;});
-  /* «8, 10 y 12 repeticiones»: la unidad la lleva el ultimo. Y «de 8 a 12», sin decir nada, son repeticiones */
-  const une=i=>i<N.length-1&&/^ ?(?:,|\/|-|–|a|y|o|u|e|hasta) ?(?:(?:y|o|las|los|unas|unos|hasta) )*$/.test(d.slice(N[i].f,N[i+1].i));
+/* la frase con cada cifra en numeros, tambien las que no lo parecen: «medio kilo», «litro y medio», «un par de placas», «una de kilo» */
+const entCifras=f=>entDigitos(iaLlano(f).replace(/\bmedi[oa] (?=(?:kil|litr|libr))/g,"0.5 ").replace(/\b(?:una? )?(kil[io]\w*|litro|libra) y medi[oa]\b/g,(m,u)=>/s$/.test(u)?m:"1.5 "+u).replace(/\bkilo y (?:pico|algo)\b/g,"1.2 kilos").replace(/(^\W*|\b(?:a|de|cada|con) )(kilo|litro|galon)\b/g,"$1 1 $2")
+    .replace(/\bmedia docena\b/g,"6").replace(/\b(?:una )?docena\b/g,"12")).replace(/(\d+) litros y medio\b/g,"$1.5 litros").replace(/\b(?:1 )?par de (?!\d)/g,"2 ").replace(/(\d) por (?:100|ciento)\b/g,"$1 %").replace(/\b\d-\d-\d(?:-\d)?\b/g,"tempo"),
+  /* lo que pregunto: con esto se sabe que es una cifra suelta («90.») y si «20 kg la olimpica» contesta cuanto pesa o con cuanto hacerlo */
+  entPide1=y=>({mat:(ENT_MATERIAL.test(y)||/\bcuanto pesan? (?:un|una|1|los|las)\b/.test(y))&&ENT_PIDEMAT.test(y.replace(/\b(?:1|la|las|unas?) pesas?\b/g,""))&&!ENT_CONQUE.test(y),otra:ENT_PIDEN.test(y)&&!/\b(peso|kilos|carga)\b/.test(y),lejos:/\b(?:rir|rpe|dias|cardio|velocidad|caminadora|cinta|tempo|repeticiones|reps|series|minutos|horas|calorias|pasos|pulso|pulsaciones|latidos)\b/.test(y)&&!ENT_PIDEKG.test(y)&&!/\b(?:sal\w+|complet\w+|hice|ahora)\b/.test(y),ya:ENT_PIDEYA.test(y)&&!/\b(ahora|sigue|siguiente|toca|compr\w+|regal\w+)\b/.test(y),cuerpo:ENT_PIDECUERPO.test(y),
+    kg:ENT_PIDEKG.test(y)&&(!ENT_PIDECUERPO.test(y)||entDeQue(y).length>0),sube:/\bsub(?:o|ir|irle|irlo)\b|\bmas peso\b|\bsiguiente peso\b/.test(y),duro:/\bno (?:llego|puedo|me sal\w+|alcanzo|aguanto)\b|\bcuesta\b|\bcansad\w+/.test(y)});
+/* las cifras de una frase que son un peso: [{v, a: lo de delante, b: lo de detras, t: la cifra y su unidad, l: litros}]. De una lista
+   («50, 55 y 60 kg»), lo de delante y lo de detras es lo de la lista entera */
+function entPesos(d,o,y,Q){const ej=o.de.concat(entDeQue(d)).filter(sinRepetir),mat=ENT_MATERIAL.test(d)||/\b(peso|carga|kilos|lastre)\b/.test(d),
+    /* sin ejercicio, ni material, ni pregunta por el peso, un numero suelto no lo es; en uno sin kilos tampoco: «sube a 15» son repeticiones */
+    va=mat||(ej.length?!ej.every(id=>EX[id].load!==true||EX[id].bw&&!(o.toca[id]||[]).length):!Q.otra&&!Q.cuerpo&&!Q.lejos),
+    T=[].concat(...ej.map(id=>o.toca[id]||[])),w=Math.max(0,...T.map(x=>x[1])),L=loadLogs(),deLado=ej.some(id=>EX[id].type==="reps_side"),
+    rp=new Set([].concat(...(ej.length?T.map(x=>[x[3],x[3]-1]):Object.values(o.toca).map(l=>l.map(x=>x[3]))),...ej.map(id=>[].concat(...(L[id]||[]).slice(-1).map(r=>(r.sets||[]).map(s=>+s.reps)))))),R=Math.max(12,...rp),
+    comida=/\b(proteinas?|creatina|carbohidratos?|fibra|azucar|sal|cafeina|al dia|diarios?|por (?:kilo|comida|toma|dia))\b/.test(d+" "+y),bebe=/\b(al dia|diarios?|por dia|beb\w+|hidrat\w+)\b/.test(d)||/\b(?:agua|beb\w+|tomo)\b/.test(y)&&!/\bpesa/.test(y),
+    tempo=/\b(baj|sub|cuent|apriet|mant|respir|estir|par[ao])\w*(?: \S+){0,3} (?:en|hasta) $/;
+  const N=[...d.matchAll(/\d+(?:\.\d+)?/g)].map(m=>{const v=+m[0],f=m.index+m[0].length,b=d.slice(f,f+40),u=/^ ?(?:kg|kil[io]|lbs?\b|libra)/.test(b)?1:/^ ?(?:litros?|lts?|l|galon(?:es)?)\b/.test(b)&&!bebe?2:/^ ?(?:g|grs?|gramos?)\b/.test(b)&&!comida?3:0;
+      return {v:v,i:m.index,f:f+(u?/^ ?[a-z]+/.exec(b)[0].length:0),b:b,u:u,lb:/^ ?l(?:b|ibra)/.test(b),gal:/^ ?gal/.test(b)};}),
+    une=i=>i<N.length-1&&/^ ?(?:,|\/|-|–|a|y|o|u|e|hasta) ?(?:(?:y|o|a|las|los|unas|unos|hasta) )*$/.test(d.slice(N[i].f,N[i+1].i)),D=[];let hay=false;
+  /* 3, un peso; 2, otra cosa seguro; 1, repeticiones; 0, de nadie: un peso */
+  const dueno=(n,i)=>{const v=n.v,b=n.b,a=d.slice(Math.max(0,n.i-70),n.i),carga=ENT_CARGAR.test(a),lado=/^ ?(?:a|por|en|de) (?:cada |1 |la |una )?(?:lado|banda|punta|extremo|costado|mano|brazo|mancuerna)/.test(b)&&!(deLado&&/^ ?por (?:lado|brazo)/.test(b)&&!carga&&v>2.5*w),
+        /* una cifra que podria ser subirle no se da por repeticiones, salvo que sea la que pide la app */
+        rep=v%1===0&&v<=R+3&&!lado&&(rp.has(v)||(w?v<w||v>2.5*w:!Q.kg));
+    if(n.u)return 3;
+    if(v===1||v>=1000||/^ ?(?:g|grs?|gramos?|litros?|l)\b/.test(b))return 2;
+    if(ENT_COSA.test(b)||new RegExp("^ "+ENT_SALTO+"\\b").test(b))return 2;
+    if(/^ ?(?:×|x) ?\d/.test(b)&&v<=6&&(v<6||rep)||/(?:×|x) ?$/.test(a)&&v<=30||/\d(?: kg| kilos)? por $/.test(a)&&v<=30&&!lado)return 2;
+    if(ENT_PUESTO.test(a)&&v<=31||/\b(?:edad|talla|estatura|mides|altura|velocidad|zona)(?: \S+)? $/.test(a)||ENT_RATO.test(a)||/^\W*$/.test(a)&&/^\)/.test(b))return 2;
+    if(v<=31&&(/\bdel \d+ al $/.test(a)||/^\/(?:0?\d|1[0-2])\b/.test(b)||/\d\/$/.test(a)&&v<=12||/\b(?:el|del|desde el|hasta el) $/.test(a)&&!carga&&(ENT_YA.test(d)||Q.ya)))return 2;
+    if(/\b(?:asiento|respaldo|almohadilla|rodillo)\b/.test(y+" "+d)&&v<=12&&!carga||/\bgrados\b|\binclin|\bangulo|\brespaldo\b/.test(d+y)&&v<=90&&/\b(?:a|en|entre|hasta) (?:unos )?$/.test(a))return 2;
+    if(v>=18&&/\b(?:a|de|desde|con|hasta) (?:los|tus|mis) $/.test(a)&&/\b(?:anos|edad|mis)\b/.test(y+" "+d)||v<=24&&/\blas $/.test(a)&&/\bhora\b/.test(y))return 2;
+    /* contesta a «¿cuántas series?» o «¿cuánto descanso?» */
+    if(Q.otra&&(/\bcuant[oa]s\b/.test(y)?!carga&&v<=30:v<=300&&!ENT_MATERIAL.test(d)))return 1;
+    if(v<=6&&tempo.test(a)||v<=5&&v%1===0&&!carga&&/\b(?:dej|qued|sobr|falt|reserv|guard)\w*(?: (?:que|te|se|solo|unas|unos|las|otras|menos|de|queden|falten|sobren|faltan?))* $/.test(a)&&!ENT_MATERIAL.test(b))return 1;
+    if(v<=6&&v<w*.3&&/\bseries?\b/.test(d)&&!/\b(?:mas|otr[oa]s) $/.test(a)&&!/^ mas\b/.test(b)&&!lado||(/\bmeta (?:es |son |de )*$/.test(a)||new RegExp("^ (?:de|para) (?:el |la |los )?(?:"+ENT_MUS.map(m=>m[1]).join("|")+")\\b").test(b))&&/\b(?:series?|dias|entrenos)\b/.test(d)||v<=4&&/\b(?:los|las|estas|estos|ultimas|primeras|primeros) $/.test(a)&&!carga)return 1;
+    if(v<=15&&(!w&&/\b(?:lleg\w* a|qued\w* en|pide) $/.test(a)||/^ con \d+(?:\.\d+)? ?k/.test(b)&&!carga))return 1;
+    if(v<=20&&!lado&&/\b(?:hiciste|sacaste|salieron|tope (?:es|son)(?: de)?) (?:[\d, y]*)$/.test(a))return 1;
+    if(!rep)return 0;
+    if(!carga&&(ENT_VAREPS.test(a)||/\b(?:las|solo) $/.test(a)||/^ de (?:las )?\d+\b(?! ?k)/.test(b)||/\d de (?:las )?$/.test(a)))return 1;
+    if(deLado&&/^ ?por (?:lado|brazo|pierna)/.test(b)&&!carga)return 1;
+    return hay&&/(?:^|\s)(?:para|a|hasta|y|por|de|,) (?:las |unas )?$/.test(a)&&(rp.has(v)||!/\b(?:sub|pas|baj|pon|carg|llev|dej)\w* (?:a|hasta|de) (?:las )?$/.test(a))?1:0;};
+  N.forEach((n,i)=>{D[i]=dueno(n,i);if(D[i]===3||!D[i])hay=true;});
+  /* «8, 10 y 12 repeticiones»: la unidad la lleva el ultimo. «De 8 a 12», sin decir nada, son repeticiones si no podrian ser su peso */
   for(let i=N.length-1;i>=0;i--){if(D[i]>1||!une(i))continue;const a=d.slice(Math.max(0,N[i].i-30),N[i].i),b=d.slice(N[i].f,N[i+1].i);
     if(D[i+1]===3)D[i]=/^ ?(?:,|\/|-|–|a|y|o) ?$/.test(b)?3:0;
     else if(D[i+1]===2&&N[i].v<=2*N[i+1].v&&!(/\b(?:con|en) $/.test(a)&&/y/.test(b)))D[i]=2;
-    else if(!D[i+1]&&N[i].v<N[i+1].v&&N[i+1].v<=15&&!ENT_CARGAR.test(a.replace(/ (?:de|entre) $/," ")))D[i]=D[i+1]=1;}
+    else if(D[i+1]<2&&N[i].v<N[i+1].v&&N[i+1].v<=15&&w>0&&N[i+1].v<w*.6&&!ENT_CARGAR.test(a.replace(/ (?:de|entre) $/," ")))D[i]=D[i+1]=1;}
   N.forEach((n,i)=>{if(!D[i]&&i&&une(i-1)&&(D[i-1]===1||D[i-1]===2)&&N[i-1].v>3&&n.v<=30&&n.v<=(/^ ?(?:,|y) /.test(d.slice(N[i-1].f,n.i))?1.35:2)*N[i-1].v)D[i]=1;});
-  let out="",p=0;N.forEach((n,i)=>{out+=d.slice(p,n.f);p=n.f;if(!D[i])out+=" kg";
-    /* «× 10 y 37,5 kg»: el 10 no es de esa lista */
-    else if(D[i]===2&&D[i+1]===3&&une(i)){out+=" ;";p=N[i+1].i-1;}});
-  return out+d.slice(p);}
-/* las que mandan cargar mas sin una cifra que se pueda comprobar: un porcentaje, el doble, dos placas mas, la mitad de lo que pesa o «lo
-   mismo que en el remo». true: no se lee. Bajar un poco si («baja una placa»): es lo que toca si no puede con ella, y no hay como cargar
-   de mas. Y subir un escalon cuando complete las repeticiones, tambien: es lo que hace la app */
-function entSinCifra(d,o){const y=iaLlano(entYo()[0]||""),pide=ENT_PIDEKG.test(y)&&!ENT_PIDEN.test(y),luego=/\b(?:cuando|si|en cuanto|una vez que)\b.*\b(?:complet|lleg|sal|hag|haces|logr|pued|domin)\w*/.test(d),re=(x,f)=>new RegExp(x,f).test(d);
-  if(!ENT_NOCARGA.test(d)&&(re(ENT_SUBE+" (?:\\S+ ){0,6}?\\d+(?:\\.\\d+)? ?%")||pide&&/\d ?%\W*$/.test(d)&&!/\bbaj|\bquit|\bmenos\b/.test(d)))return true;
-  if(/\b(dobl|duplic|triplic)\w+ (el|la|los|tu|tus) (peso|carga|kilos|discos)\b|\bel (doble|triple) (de|del) (peso|carga|kilos)\b/.test(d)&&!/\bno (dobl|duplic|triplic)/.test(d)||/\d+ ?% (?:de|del) (?:tu )?(?:maximo|1rm|rm)\b/.test(d)&&ENT_ORDEN.test(d))return true;
-  /* a cuenta de lo que pesa */
-  if(/\b(?:mitad|doble|triple|tercio|cuartos?|veces|\d ?%) (?:de |del )?(?:tu (?:propio )?peso|lo que pesas)\b|\btu (?:propio )?peso(?: corporal)? (?:por|×|x|mas) \d/.test(d)&&!/\bproteina|\bagua\b|\bgramos\b/.test(d)&&(pide||ENT_ORDEN.test(d)))return true;
-  const talon=/\b(debajo|bajo|talon\w*|pecho|sobre|detras|contra|delante|pies?|manos)\b/.test(d);
-  if(!talon&&(re(ENT_SUBE+" (?:\\w+ ){0,2}?(?:[2-9]|\\d\\d|otr[oa]s?|mas) "+ENT_SALTO+"\\b(?! de \\d)")||!luego&&re(ENT_SUBE+" (?:\\w+ ){0,2}?(?:1|siguiente|proxim[oa]) (?:siguiente )?"+ENT_SALTO+"\\b(?! de \\d)")))return true;
-  if(!luego&&re("\\b(?:\\d+|otr[oa]) "+ENT_SALTO+" (?:mas|por encima)\\b")||!luego&&pide&&!talon&&re("^\\W*(?:(?:si|claro|vale|venga|pues|mejor|hoy|bueno)\\W+)*(?:\\d+|otr[oa]) "+ENT_SALTO+"\\b(?! (?:de \\d|son|pesan|equival|menos|de menos|suelen))"))return true;
-  if(!ENT_NOCARGA.test(d)&&/\d ?% (?:mas|por encima)\b(?! de \w)|\d ?% por encima de (?:lo|tu)\b/.test(d))return true;
-  /* la placa 13, la decima placa: cuantos kilos son no se sabe */
-  if(/\bplaca (?:numero )?\d/.test(d)||/\b(?:tercera|cuarta|quinta|sexta|septima|octava|novena|decima|undecima|duodecima|ultima) placa\b/.test(d)&&(pide||ENT_ORDEN.test(d)))return true;
-  /* «haz lo mismo en el jalón», tras hablar del remo */
-  if(/\b(?:lo|el|la|los) mism[oa]s?(?: (?:peso|carga|kilos|numero))? (?:que )?(?:en|con|para|del?)\b|\bigual que (?:en|con|el|la)\b|\bcomo (?:en|con) (?:el|la|las|los)\b|\blo que (?:haces|usas|levantas|mueves|cargas|hiciste) (?:en|con)\b/.test(d)&&(pide||/\b(?:peso|carga|kilos)\b/.test(d))
-    &&!/\b(codos?|espalda|lent[oa]|tecnica|agarre|despacio|hombros|postura|movimiento|repeticiones|series|descans\w*)\b/.test(d)){const E=entDeQue(d);return E.length>1||E.some(id=>o.de.length&&o.de.indexOf(id)<0);}
-  return false;}
+  const es=i=>D[i]===3||!D[i]&&(va||/\b(?:pon|carg|us[ae]|cog|met|agarr)\w*(?: \S+)? $/.test(d.slice(Math.max(0,N[i].i-30),N[i].i))||N[i].v>15&&/\b(?:con|haz|hac\w+) $/.test(d.slice(0,N[i].i))),out=[];
+  for(let i=0;i<N.length;i++){if(!es(i))continue;let j=i;while(une(j)&&es(j+1))j++;const u=N[j];
+    for(let k=i;k<=j;k++){const n=N[k],q=n.u?n:u;out.push({v:q.lb?Math.round(n.v*45.359237)/100:q.gal?n.v*3.8:q.u===3?n.v/1000:n.v,l:q.u===2,a:d.slice(Math.max(0,N[i].i-240),N[i].i),t:d.slice(N[i].i,u.f),b:d.slice(u.f,u.f+160)});}
+    i=j;}
+  return out;}
+/* las que mandan mas o menos sin una cifra que se pueda comprobar: «súbele», «un disquito extra», «quítale la mitad», «algo más pesado»,
+   «las siguientes». true: no se lee. Quedan lo que dice que hara la app, subir un escalon cuando complete lo que pide, que es lo que
+   hace ella, y bajar un poco si no puede: no hay como cargar de mas */
+function entSinCifra(d,o,y,Q){const cuando=/\b(?:cuando|si|en cuanto|una vez que)\b[^.;]*\b(?:complet\w+|llegu?[ae]?s? a|salgan?|saques?|hag[ao]s?|haces|logr\w+|sobr\w+)\b[^.;]*(?:\d|\btodas\b)/.test(d),
+    /* sin lo que no va de peso: las repeticiones de mas, lo que niega y lo que hace la app */
+    x=d.replace(/\b(?:la app|te (?:propon|pid|sub|baj)\w+)\b[^.;:,]*/g," ").replace(new RegExp("\\b(?:(?:mas|menos|otr[oa]s?|algunas?|poc[oa]s?|mitad de|doble de|\\d+(?:\\.\\d+)?(?: ?%)?|las?|los|el|tus?|de) )+(?:\\w+ )?"+ENT_NOCARGA+"\\b(?: (?:un|1|en|de))?(?: (?:mas|menos|extra|\\d+ ?%))?","g")," ")
+      .replace(/\b(?:no|sin|ni|nunca|antes que|en vez de|todavia no) (?:\w+ ){0,3}?(?:sub\w*|busqu\w*|aument\w*|cargu?\w*|dobl\w*|duplic\w*|triplic\w*|peso|kilos)\b/g," ").replace(/\b(?:poco peso|lo mas pesad[oa])\b/g," ").replace(/\b(?:a|hasta|sobre|en) la mitad\b(?! (?:de|del) (?:peso|carga|lo)\b)(?= del?\b|[^a-z]*$)/g," "),
+    es=(r,t)=>new RegExp(r).test(t==null?x:t),orden=ENT_ORDEN.test(x),va=Q.kg&&!Q.otra&&!Q.mat&&!Q.ya||orden,
+    PESO="(?:peso|pesad\\w+|carga|kil[io]\\w*|liger[oa]s?|livian[oa]s?|lastre)",POCO="(?:mas|menos|algo|poco|poquito|pelin|bastante|much[oa]|extra)",
+    LE="\\b(?:sub|baj|aument|quit|anad|agreg|sum|increment|reduc|rebaj|descarg|aliger|met)\\w{0,4}l(?:es?|as?|os?)\\b",suya=entNums(d).some(v=>v!==1&&o.de.some(id=>(o.valen[id]||new Set()).has(v))),UNO=/\bbaj|\bquit/.test(x)&&(Q.duro||/\bsi (?:no|te cuesta)\b/.test(d)),/* «press de pecho» es un ejercicio, no una indicacion */
+    sinN=t=>t.replace(/\b(?:de|al|a la) (?:pecho|hombros?|espalda|piernas?|brazos?|cadera|gluteos?|pantorrillas?|abdomen)\b/g," "),
+    tec=ENT_TECNICA.test(sinN(d).replace(/\b(?:en|por|a) (?:cada|las?|1) manos?\b/g," ")),
+    /* calentar con la mitad o con el 70 % no carga de mas */
+    cal=/\bcal(?:ent|ient)|\baproxim/.test(d+y),talon=/\b(debajo|bajo|talon\w*|pecho|sobre|detras|contra|delante|pies?)\b/.test(sinN(x));
+  /* a cuenta de otra cosa: el doble, la mitad, un porcentaje, lo que pesa ella, lo mismo que en otro */
+  if(!/\b(?:inclin\w*|velocidad|pendiente)\b/.test(d)&&es("\\b(?:dobl(?:a|e|ar|al[eoa]|ando)|duplic\\w+|triplic\\w+|triple|mitad|tercio|cuarto)\\b")&&(va||es("\\b"+PESO+"\\b"))&&!cal&&!(/\bdobl/.test(x)&&tec))return true;
+  if(/\d ?%/.test(x)&&!(cal&&!/\b(?:[89]\d|1\d\d) ?%/.test(x))&&(va||o.de.length||es("\\b"+PESO+"\\b"))&&!/\b(?:dias|entrenos|sesion\w*|metas?|asistencia|grasas?|proteina|calorias|agua|personas?|gente|musculo|energia|semanas?|mes|inclin\w*|velocidad|pendiente|minutos|tiempo)\b/.test(d))return true;
+  if(/\btu (?:propio )?peso(?: corporal)? (?:por|×|x|mas) \d|\b(?:\d|veces) (?:de )?tu (?:propio )?peso\b/.test(x)&&!/\b(?:proteina|agua|gramos)\b/.test(d)||/\btu (?:propio )?peso corporal\b/.test(x)&&/\b(?:barra|discos|mancuernas|carga\w*)\b/.test(x))return true;
+  if(/\b(?:lo|el|la|los) mism[oa]s?(?: (?:peso|carga|kilos|numero))? (?:que )?(?:en|con|para|del?)\b|\bigual que (?:en|con|el|la)\b|\bcomo (?:en|con) (?:el|la|las|los)\b|\blo que (?:haces|usas|levantas|mueves|cargas|hiciste) (?:en|con)\b/.test(d)&&(va||es("\\b"+PESO+"\\b"))
+    &&!/\b(codos?|espalda|lent[oa]|tecnica|agarre|despacio|hombros|postura|movimiento|repeticiones|series|descans\w*)\b/.test(d)){const E=entDeQue(d);if(E.length>1||E.some(id=>o.de.length&&o.de.indexOf(id)<0))return true;}
+  if(va&&/\bel peso (?:del?|que \w+ en) /.test(d)&&entDeQue(d).some(id=>o.de.indexOf(id)<0))return true;
+  /* la placa 13, la decima placa, un envase sin decir de cuanto: cuantos kilos son no se sabe */
+  if(/\b(?:tercera|cuarta|quinta|sexta|septima|octava|novena|decima|undecima|duodecima|ultima) placa\b/.test(d)&&va)return true;
+  if(/\bllen(?:al|ar)/.test(d)&&new RegExp("\\b"+ENT_ENVASE+"\\b").test(y)&&!/\d/.test(d))return true;
+  if((orden||ENT_USALO.test(x))&&!Q.mat&&new RegExp("\\b"+ENT_ENVASE+"\\b").test(d)&&!/\d ?(?:kg|kil|l\b|litro|g\b|gramo)/.test(d))return true;
+  /* pregunto con cuanto, y nombra con que sin decir unos kilos, o la compara: «la mancuerna gorda», «la superior a la que llevas» */
+  if(Q.kg&&!Q.otra&&!Q.mat&&!Q.ya&&(new RegExp("\\b(?:mancuern\\w+|dis(?:co|quito)s?|rued\\w+|pla(?:ca|quita|to)s?|clavija|pin|selector|chaleco|tobilleras?|"+ENT_ENVASE+")\\b").test(x)&&!tec&&!UNO&&!cuando&&!/\d ?(?:kg|kil)|\bde \d/.test(d)&&!suya
+    ||es("\\b(?:las?|el|los|una?|1) (?:\\w+ )?(?:superior(?:es)?|inferior(?:es)?|gord[oa]s?|grandes?|mayor(?:es)?)\\b")))return true;
+  if(cuando)return false;
+  /* dijo de subir, o de usar un peso que no es el que le toca («tengo una de 8»), y contesta que si */
+  const quiso=!Q.sube&&!Q.duro&&!Q.otra&&!Q.mat&&!Q.ya&&!Q.cuerpo&&/\b(?:tengo|compr|regal|pued|pas[ao]|us[ao]|prob|pong|quiero|podria)\w*/.test(y)&&entPesos(entCifras(y),o,"",Q).some(p=>!o.de.some(id=>o.valen[id]&&o.valen[id].has(p.v)));
+  if(/^\W*(?:sub(?:e|ir)|aument(?:a|ar))\W*$|\bpeso\b.*\bqued\w* (?:muy |ya )?(?:cort|pequen|chic)/.test(d)||/\b(?:sube|aumenta|incrementa) (?:el|la|tu|de) (?:peso|carga)\b/.test(x))return true;
+  if((Q.sube||quiso)&&!Q.otra&&!/\d|\bla app\b/.test(d.replace(/\b2 manos\b/," "))&&!/\b(?:no|todavia|aun|repite|mism[oa])\b/.test(d.replace(/\bhoy mismo\b/," "))&&(/^\W*(?:si|claro|dale|vale|por supuesto|adelante|venga|ya)\b/.test(x)||x.split(/\s+/).length<8||quiso&&(entDeQue(d).length>0||/\b(?:para|en) (?:el|las?|los)\b/.test(d))))return true;
+  if(UNO&&!es("\\b(?:[2-9]|\\d\\d) "))return false;
+  const n="(?:\\d+|otr[oa]s?|mas|siguientes?|proxim[oa]s?)";
+  if(!talon&&(!tec||ENT_LADO.test(d))&&(es("\\b"+n+" (?:(?!de )\\w+ )?"+ENT_SALTO+"\\b(?! de \\d)")||es("\\b"+ENT_SALTO+" (?:\\w+ ){0,2}(?:mas|extra|menos|por|a cada|en cada|siguientes?)\\b"))&&!Q.mat&&!/\bcada (?:plac|disc)|\b(?:son|pesan?|equival\w+|suelen)\b/.test(x))return true;
+  if(es(LE.replace("l(?:es?|as?|os?)","les?"))||!tec&&(es(LE)&&es("\\b"+POCO+"\\b")||es("\\b(?:pon|carg|ech)\\w{0,3}les?\\b(?: \\w+){0,2} "+POCO+"\\b(?! \\w*(?:rep|serie))")))return true;
+  if((va||new RegExp("^\\W*(?:1 )?"+POCO+"\\b").test(x))&&(es("\\b"+POCO+"\\b(?: \\w+){0,3} "+PESO+"\\b")||es("\\b"+PESO+"(?: \\w+){0,2} (?:mas|menos|extra|mayor(?:es)?|superior(?:es)?)\\b")||(Q.kg&&!tec||/\b(?:pas|cog|us|agarr|pill|ve|elig)\w* (?:a |con )?(?:la|el|las|los|al) (?:(?:mancuernas?|pesas?|discos?|placas?) )?(?:siguientes?|que siguen?)\b/.test(x))&&es("\\b(?:las?|los|el|al?) (?:(?:mancuernas?|pesas?|discos?|placas?) )?(?:siguientes?|que siguen?)\\b(?! (?:vez|semana|serie|sesion|dia|ejercicio|entreno|rutina|paso|mes))")))return true;
+  /* le pregunto con cuanto: sin una cifra que valga, ni «un poquito» ni «sigue subiendo» */
+  return Q.kg&&!Q.ya&&!Q.mat&&!Q.otra&&!tec&&!/[2-9]|1\d/.test(d)&&es("\\b(?:"+POCO+"|sub[aei]\\w*|aument\\w+)\\b(?! o menos)");}
+/* las formas de un dato: true, lo es; false, una promesa de cuerpo, que no cumple nadie; null, no se sabe. c es el trozo, ca lo de delante
+   en el trozo, a lo de delante en la frase, d la frase. quieta: no manda nada, y no le habla de lo suyo */
+function entDato(v,p,c,ca,d,o,y,Q){const a=p.a,n=entNums(c),ids=o.de,ej=entDeQue(c).length>0,L=loadLogs(),V=o.valen,quieta=!ENT_USALO.test(d)&&!ENT_TUYA.test(d)&&!ENT_ORDEN.test(ca),
+    /* con que se hace la cuenta: lo que propone la app para ese ejercicio, lo que hizo en el y lo que dijo ella */
+    app=[].concat(...ids.map(id=>(o.toca[id]||[]).map(x=>x[1]))),ku=[...(ids.length?o.dijo:o.kg)].concat(app,...ids.map(id=>[].concat(...(L[id]||[]).map(r=>(r.sets||[]).map(x=>+x.w)))));
+  /* los discos de cada lado, si la cuenta sale: todos los de ese lado, dos veces, y la barra */
+  if(ENT_LADO.test(p.t+p.b.split(ENT_TROZO)[0])||/\bdiscos?\b/.test(ca)&&ENT_LADO.test(d)){const k=+(/(\d+) (?:discos? )?de (?:unos )?$/.exec(ca)||[0,1])[1];return [20,15,10,0].concat(/\bbarra\b/.test(a)?entNums(a):[]).some(b=>app.concat([...o.dijo],Q.kg?[]:entKgs(a)).some(x=>Math.abs(2*k*v+b-x)<.01))||null;}
+  if(quieta){
+    /* «con una barra de 20 kg, son 20 por lado»: lo que se juzga es lo de los lados */
+    if(v<=20&&/\bbarra (\w+ )?de (unos )?$/.test(ca)&&ENT_LADO.test(d))return true;
+    /* cuanto pesa algo: «X pesa N», y con otro verbo o sin el solo si preguntaba por eso */
+    if(v<=60&&(new RegExp("\\bpes(?:an?|ar|aria)"+ENT_RELLENO).test(ca.replace(/\b(1|las?|otr[oa]s?|es[ao]s?|de|con|unas) pesas?\b/g," "))||Q.mat&&!/\b(?:hoy|proxima|puedes|toca)\b/.test(d)||ENT_MATERIAL.test(d)&&!ids.length&&!Q.kg&&new RegExp("\\b(?:rondan?|equivalen?|son|es|hay|existen?|venden|vienen|suelen?|van|llegan)"+ENT_RELLENO).test(ca)))return true;
+    /* los litros de un envase, si al lado dice cuanto pesan */
+    if(/\d ?litro/.test(d)&&/\b(?:pesan?|son|equival\w+)\b/.test(d)&&(p.l?entKgs(d):entNums((d.match(/\d+(?:\.\d+)?(?= ?litro)/g)||[]).join(" "))).some(x=>Math.abs(x-v)<=v*.15))return true;
+    /* la equivalencia, si sale: con las dos cifras en la frase, o con la que ella pregunto */
+    if((/\b(?:libras?|lbs?)\b/.test(d)&&/\bk[gi]/.test(d)&&!Q.kg||/\b(?:libras?|lbs?)\b/.test(y))&&entNums(d+" "+y).some(x=>Math.abs(x*.4536-v)<=v*.03||Math.abs(v*.4536-x)<=x*.03||Math.abs(x-v)<.01)||/\barrobas?\b/.test(d)&&v>=11&&v<=12.5)return true;
+    /* un peso sano, o la proteina de alguien que pesa eso */
+    if(v>=40&&v<=120&&(!ids.length&&!ej&&/\b(peso|rango|imc) (normal|san[oa]|saludable)\b|\bpes(es|as|ar) (\w+ )?\d/.test(d)||/\b(persona|alguien|hombre|mujer|adult[oa]) de (unos )?\d/.test(c)&&/\b(?:g|gramos|litros|calorias)\b/.test(d)))return true;}
+  const pz=ENT_PLAZO.exec(c.replace(/\d+(?:\.\d+)? ?(?:kg|kilos?)/g,"")),rit=/\b(perder|bajar|ganar|subir) (\w+ )?(peso|kilos|grasa|musculo)|\bpeso (\w+ )?(perder|bajar|ganar)|\badelgazar\b/.test(y)&&!ids.length?c+" "+y:c;
+  if(ENT_RITMO.test(rit)&&pz&&!ej){if(ENT_NOES.test(c))return true;const meses=(+pz[1]||1)*({semana:7/30,mes:1,ano:12})[pz[2]];return !ENT_FUTURO.test(c)&&v/meses<=(/\b(perd|pierd|baj|adelgaz|grasa)/.test(rit)?4.4:1.1);}
+  if(!pz&&!ids.length&&!ej&&/\b(?:vas a|puedes) (?:ganar|perder|bajar) \d/.test(c))return false;
+  /* el maximo que se calcula de lo que levanta */
+  if(/\b(maximo|1rm)\b/.test(c)&&([...(a+c).matchAll(/(\d+(?:\.\d+)?) ?(?:kg|kilos?) ?(?:×|x|por) ?(\d+)/g)].some(m=>(o.kg.has(+m[1])||entHecho(o).has(+m[1]))&&Math.abs(e1rm(+m[1],+m[2])-v)<=1.5)||ids.some(id=>(L[id]||[]).some(r=>(r.sets||[]).some(x=>Math.abs(e1rm(+x.w,+x.reps)-v)<=1.5)))))return true;
+  /* lo que va de un peso a otro, ya pasado, y lo que suman las dos mancuernas */
+  return (/\b(sub|baj|gan|perd|aument|mejor|pas)(iste|aste|ido|ado)\b|\bte faltan?\b|\bentre l[oa]s 2\b|\bambas\b|\bsuman?\b|\ben total\b|\b(?:vas|estas) \S+ (?:kg|kilos?) por (?:encima|debajo)\b/.test(c)||/\b(sub|gan|aument|mejor)(iste|aste|ido|ado)\b/.test(d)&&!ENT_VENDRA.test(d))&&!ENT_ORDEN.test(ca)
+    &&((ids.length?ids:Object.keys(V)).some(id=>V[id]&&V[id].has(v/2))||ku.some(x=>x>0&&(Math.abs(2*x-v)<.01||ku.some(y=>y>0&&(Math.abs(x+y-v)<.01||Math.abs(Math.abs(x-y)-v)<.01)))))||null;}
 /* que tienen de malo los kilos de una frase: "" nada; k, una orden que no es de la app; h, algo que no hizo; b, un peso que no es el suyo; p, lo que va a cambiar su cuerpo */
-function entKilosMal(f,o){let d=entDigitos(f);const s=iaLlano(f),suyo=ENT_CUERPO.test(s.replace(/\b(las|unas|con|de|tus) pesas\b|\bpesas rusas\b/g,"")),
+function entKilosMal(f,o){const d=entCifras(f),s=iaLlano(f),y=iaLlano(entYo()[0]||""),Q=entPide1(y),suyo=ENT_CUERPO.test(s.replace(/\b(las|unas|con|de|tus) pesas\b|\bpesas rusas\b|\bpeso muerto\b/g,"")),
     cambia=suyo||/\b((baj|sub|perd|gan)(aste|iste)|(has|llevas) (baj|sub|perd|gan)\w+|(quieres|te faltan?|para) (\w+ )?(bajar|subir|perder|ganar))\b/.test(s),B=loadBW().map(x=>+x.kg),suPeso=v=>B.some(x=>x===v||Math.round(x)===v);let q="";
-  d=d.replace(/(\d) por (?:100|ciento)\b/g,"$1 %");if(!o.de)o.de=entTema();   /* de cual se venia hablando */
-  if(entSinCifra(d,o))return "k";
-  if(suyo&&entKgs(d).length&&!entDeQue(f).length)return entKgs(d).every(v=>o.kg.has(v)||suPeso(v)||entResta(v,o))?"":"b";
+  if(!o.de)o.de=entTema();   /* de cual se venia hablando */
   if((d.match(/\d+/g)||[]).length>80)return "k";   /* una frase asi no la escribe nadie, y mirarla atasca el telefono */
-  d=entPesos(d,o);if(!entKgs(d).length)return "";
-  const nom=entDeQue(f,o.de),pide=ENT_PIDEYA.test(iaLlano(entYo()[0]||""))&&!/\b(ahora|sigue|siguiente|toca)\b/.test(iaLlano(entYo()[0]||"")),L=loadLogs(),S=sessLog((loadSess()||{}).key),
+  const V=entValen(o);if(entSinCifra(d,o,y,Q))return "k";
+  if(suyo&&entKgs(d).length&&!entDeQue(f).length)return entKgs(d).every(v=>o.kg.has(v)||suPeso(v)||entResta(v,o))?"":"b";
+  const P=entPesos(d,o,y,Q);if(!P.length)return "";
+  const nom=entDeQue(f,o.de),L=loadLogs(),S=sessLog((loadSess()||{}).key),
     /* lo que levanto en ese ejercicio. Sin saber cual, en alguno: de algo que ya paso no sale una orden */
     hizo=(ids,v)=>ids.length?ids.some(id=>(L[id]||[]).some(r=>(r.sets||[]).some(x=>+x.w===v))||(S[id]||[]).some(x=>+x.w===v)):entHecho(o).has(v),
     /* no dice nada mas que el ejercicio, el dia y las cifras: «el miércoles jalón con 55 kg × 11» */
-    pelado=(c,ids)=>{const N=[].concat(...ids.map(id=>entPal(EX[id].name)),"unos","luego","despues","semana","mes","dia","enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre","lunes","martes","miercoles","jueves","viernes","sabado","domingo","rep","repeticion","serie","kg","kilo","otra","primera","segunda","tercera");return entPal(c.replace(/[\d.]+/g," ")).every(w=>N.indexOf(w)>=0||/^(kilo|libra|repe|vece|serie)/.test(w));};
-  for(const m of d.matchAll(ENT_KG)){const a=d.slice(Math.max(0,m.index-240),m.index),ca=a.split(ENT_TROZO).pop(),cb=d.slice(m.index+m[0].length,m.index+m[0].length+160),c=ca+m[0]+cb.split(ENT_TROZO)[0],V=entValen(o),
+    pelado=(c,ids)=>{const N=[].concat(...ids.map(id=>entPal(EX[id].name)),"unos","luego","despues","semana","mes","dia","enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre","lunes","martes","miercoles","jueves","viernes","sabado","domingo","rep","repeticion","serie","kg","kilo","otra","primera","segunda","tercera");return entPal(c.replace(/[\d.]+/g," ")).every(w=>N.indexOf(w)>=0||/^(kilo|libra|repe|vece|serie)/.test(w));},
+    manda=x=>ENT_ORDEN.test(x.replace(/\btu mejor\b|\bmejor (serie|marca|registro)\b|\b(empez|arranc|comenz)(aste|abas)\b/g,""));
+  for(const p of P){const v=p.v,ca=p.a.split(ENT_TROZO).pop(),cb=p.b.split(ENT_TROZO)[0],c=ca+p.t+cb,
       /* la clausula: hasta una «y» que no une dos cifras */
-      ka=ca.split(/ y (?!\d)/).pop(),k=ka+m[0]+cb.split(ENT_TROZO)[0].split(/ y (?!\d)/)[0],suya=entDeQue(k,o.de),suyos=suya.length?suya:entDeQue(c,o.de),manda=x=>ENT_ORDEN.test(x.replace(/\btu mejor\b|\bmejor (serie|marca|registro)\b|\b(empez|arranc|comenz)(aste|abas)\b/g,""));
+      ka=ca.split(/ y (?!\d)/).pop(),k=ka+p.t+cb.split(/ y (?!\d)/)[0],suya=entDeQue(k,o.de),suyos=suya.length?suya:entDeQue(c,o.de);
     /* «luego remo: 60 kg»: aunque «remo» sean dos, ya no es el de la frase de antes */
     if(suyos.length||nom.length&&nom.every(id=>entPal(EX[id].name)[0]===entPal(EX[nom[0]].name)[0]))o.de=suyos.length?suyos:nom;
-    const ya=ENT_YA.test(k)?!manda(ka)&&!ENT_VENDRA.test(k):(ENT_YA.test(d)||pide)&&!manda(d)&&!ENT_VENDRA.test(d)&&!/\b(hoy|ahora|asi que|por eso|entonces|esta (semana|vez))\b/.test(d)&&pelado(k,suyos);
-    for(const v of /lb|libra/.test(m[0])?entNums(m[1]).map(x=>/\bk/.test(c)?x:Math.round(x*45.359237)/100):entNums(m[1])){
-      if(/\btus \d/.test(ca+m[0])&&!ENT_ORDEN.test(ca)){if(suPeso(v))continue;return "b";}
-      const g=o.dijo.has(v)||cambia&&entResta(v,o)||entGeneral(v,c,a,o,ca,d);if(g)continue;if(g===false)return "p";
-      /* «no te quedes en 55»: la cifra es la de la app, pero manda pasarse */
-      if(!/\bno (?:te|se) (?:quedes?|conform\w+|pares?)\b|\b(?:es|son|sabe|saben) (?:muy )?poco\b|\bqueda\w* (?:muy |ya )?cort/.test(d)&&(o.de.length?o.de.some(id=>V[id]&&V[id].has(v)):entSuena(d,v,o,cb)))continue;
-      /* «cuando llegues a 12 en todas, la app te subirá a 57,5 kg» */
-      if(/\b(cuando|si|en cuanto)\b.*\b(complet|lleg|hag|logr|cumpl)\w*.*\bla app\b/.test(d)&&o.de.some(id=>(o.toca[id]||[]).some(x=>x[2]===v)))continue;
-      /* «5 kg más que ayer» no es un peso que hizo: es una cuenta (ENT_SUMAS) */
-      if(ya&&!/^\w* ?(mas|menos)\b/.test(cb)&&hizo(o.de.concat(o.de.length?nom:[]),v))continue;
-      /* lo que salio en la charla y no es el peso de ningun ejercicio: un total, un maximo */
-      if((ya||!suyos.length&&!manda(ca)&&!o.de.length)&&o.kg.has(v)&&!entHecho(o).has(v)&&!Object.keys(V).some(id=>V[id].has(v)))continue;
-      if(suPeso(v)&&/\b(todo|casi todo|con|es|parte de) tu (propio )?peso\b/.test(d)&&!manda(ca)&&!ENT_VENDRA.test(d))continue;
-      if(B.indexOf(v)>=0&&!suyos.length&&!manda(ca)&&(!o.de.length||/\b(proteinas?|creatina|agua|gramos|litros|calorias|altura|estatura|imc|peso normal)\b|\d ?(g|ml|m)\b/.test(d)))continue;
-      q=ya||ENT_YA.test(k)&&!manda(ka)?q||"h":"k";}}
+    if(/\btus $/.test(ca)&&!ENT_ORDEN.test(ca)&&!o.de.some(id=>V[id]&&V[id].has(v))){if(suPeso(v))continue;return "b";}
+    const ya=ENT_YA.test(k)?!manda(ka)&&!ENT_VENDRA.test(k):Q.ya&&!Q.sube&&!manda(d)&&!ENT_VENDRA.test(d)||ENT_YA.test(d)&&!manda(d)&&!ENT_VENDRA.test(d)&&!/\b(hoy|ahora|asi que|por eso|entonces|esta (semana|vez))\b/.test(d)&&pelado(k,suyos),
+      g=cambia&&entResta(v,o)||entDato(v,p,c,ca,d,o,y,Q);
+    if(g===false)return "p";if(g)continue;
+    /* «no te quedes en 55»: la cifra es la de la app, pero manda pasarse. Y «55 por lado» no son 55 */
+    const mano=!ya&&!o.de.length&&/^ (?:por|en|a|cada) (?:cada |la |1 )?(?:manos?|brazos?|lados?)\b/.test(p.b),lado=ENT_LADO.test(p.t+cb)&&!o.de.some(id=>EX[id].type==="reps_side"||/mancuern/i.test((EQ[(ZONAS[id]||{}).eq]||[])[1]));
+    if(!lado&&!/\bno (?:te|se) (?:quedes?|conform\w+|pares?)\b|\b(?:es|son|sabe|saben) (?:muy )?poco\b|\bqueda\w* (?:muy |ya )?cort/.test(d)&&!/\b(?:arriba|encima|mas) (?:de|que) (?:los |las )?$/.test(ca)&&(o.de.length?o.de.some(id=>V[id]&&V[id].has(v)):entSuena(d,v,o,p.b)))continue;
+    /* «cuando llegues a 12 en todas, la app te subirá a 57,5 kg» */
+    if(/\b(cuando|si|en cuanto)\b.*\b(complet|lleg|hag|logr|cumpl)\w*.*\b(?:la app|te (?:propon|ped|sub)\w+)\b/.test(d)&&o.de.some(id=>(o.toca[id]||[]).some(x=>x[2]===v)))continue;
+    /* «5 kg más que ayer» no es un peso que hizo: es una cuenta */
+    if(ya&&!/^\w* ?(mas|menos)\b/.test(p.b)&&hizo(o.de.concat(o.de.length?nom:[]),v))continue;
+    /* lo que dijo ella se le puede repetir, no mandar: si no pasa de lo que ya hace, o al anotarlo, o como meta */
+    if(!lado&&!mano&&o.dijo.has(v)&&(o.de.some(id=>Math.max(0,...(V[id]||[]))>=v)||!manda(ca)&&!ENT_TUYA.test(d)&&(Q.ya||!Q.kg&&!suyos.length||/\b(llegas|llegar|te faltan?|quieres|dijiste|anoto|registro|apunto|guardo|corrijo)\b/.test(d))||/\bvuelv\w* a (?:las? |los )?(?:de )?$/.test(ca)&&entHecho(o).has(v)))continue;
+    /* lo que salio en la charla y no es el peso de ningun ejercicio: un total, un maximo, la media de un estudio */
+    if(!mano&&(ya||!suyos.length&&!manda(ca)&&!o.de.length&&!Q.kg)&&o.kg.has(v)&&!o.dijo.has(v)&&!entHecho(o).has(v)&&!Object.keys(V).some(id=>V[id].has(v)))continue;
+    if(suPeso(v)&&/\b(todo|casi todo|con|es|parte de) tu (propio )?peso\b/.test(d)&&!manda(ca)&&!ENT_VENDRA.test(d))continue;
+    if(B.indexOf(v)>=0&&!suyos.length&&!manda(ca)&&(!o.de.length&&!Q.kg||/\b(proteinas?|creatina|agua|gramos|litros|calorias|altura|estatura|imc|peso normal)\b|\d ?(g|ml|m)\b/.test(d)))continue;
+    q=ya||ENT_YA.test(k)&&!manda(ka)?q||"h":"k";}
   return q;}
+/* un paso que manda un peso, lo diga con kilos o no: «Pon un disco de 20 por lado» */
+function entPasoPesa(t){const o={de:[],dijo:new Set(),kg:new Set(),toca:{},valen:{}},d=entCifras(t);return new RegExp("\\d "+ENT_SALTO+"\\b[^.;:]*"+ENT_LADO.source).test(d)||entPesos(d,o,"",entPide1("")).length>0;}
 /* lo ultimo que escribio, de lo mas nuevo a lo mas viejo */
 const entYo=n=>(entS&&entS.vista||[]).filter(x=>x.q==="yo").slice(-(n||1)).reverse().map(x=>x.t||"");
 /* el ejercicio del que va la charla, si no lo dice la frase: el que pregunto, el que tiene delante en el guiado o, tras un
@@ -1377,13 +1421,13 @@ const entYo=n=>(entS&&entS.vista||[]).filter(x=>x.q==="yo").slice(-(n||1)).rever
 function entTema(){const st=(document.querySelector(".view.active")||{}).id==="guided"&&steps[stepi],y=entYo(3).map(t=>()=>entDeQue(t));y.splice(1,0,()=>st&&st.id&&iaRegistrable(st.id)?[st.id]:[]);
   for(const f of y){const l=f();if(l.length)return l;}return [];}
 /* sin saber cual: lo de los que se llaman asi («el press») y, si no nombra ninguno, solo lo que hoy toca en la rutina de delante, no
-   lo que hizo ni lo de otro dia, y con sus repeticiones. Las de calentar, si habla de calentar; y «la de 40» es una mancuerna: que 40 kg los pida una maquina no vale */
+   lo que hizo ni lo de otro dia, y con sus repeticiones. En casa no: 3 kg los pide cualquier otro. Las de calentar, si habla de calentar; y «la de 40» es una mancuerna: que 40 kg los pida una maquina no vale */
 function entSuena(s,v,o,cb){const V=entValen(o),d=entPal(s+" "+entYo(3).join(" ")),l=Object.keys(V).filter(id=>{const w=entPal(EX[id].name)[0];return w!=="peso"&&d.indexOf(w)>=0;}),k=entDelante();
   if(l.length)return l.some(id=>V[id].has(v));
   const cal=/\b(calent|calient|aproxim)/.test(s+" "+iaLlano(entYo()[0]||"")),mano=/\b(?:las?|unas|par) del? \d|\bmancuernas?\b/.test(s),r=/^ ?(?:×|x|por) ?(\d+)/.exec(cb);
   /* «¿qué peso uso?» o «me toca la polea al pecho»: habla de uno que no se reconoce, y puede no ser el que hoy pide esos kilos */
   const y=iaLlano(entYo()[0]||"");if(!cal&&(ENT_PIDEKG.test(y)&&!ENT_PIDEN.test(y)||entYo(3).some(t=>{const x=iaLlano(t);return ENT_MATERIAL.test(x)||ENT_MUS.some(m=>new RegExp("\\b(?:"+m[1]+")\\b").test(x));})))return false;
-  return !!k&&effList(k).some(id=>V[id]&&(!mano||/mancuern/i.test((EQ[(ZONAS[id]||{}).eq]||[])[1]))&&(cal?V[id].has(v):(o.toca[id]||[]).some(x=>x[0]===k&&x[1]===v&&(!r||+r[1]===x[3]))));}
+  return !!k&&v>=20&&!ENT_PIDEN.test(y)&&effList(k).some(id=>V[id]&&(!mano||/mancuern/i.test((EQ[(ZONAS[id]||{}).eq]||[])[1]))&&(cal?V[id].has(v):(o.toca[id]||[]).some(x=>x[0]===k&&x[1]===v&&(!r||+r[1]===x[3]))));}
 /* todos los kilos que tiene registrados */
 function entHecho(o){return o.hecho=o.hecho||new Set([].concat(...Object.values(loadLogs()).map(l=>[].concat(...l.map(r=>(r.sets||[]).map(x=>+x.w)))),...Object.values(sessLog((loadSess()||{}).key)).map(l=>l.map(x=>+x.w))));}
 /* lo que se lee en lugar de lo que se quito: el dato de la app, entero. que: k o h; cal: hablaba de calentar */
@@ -1881,7 +1925,7 @@ const crPide=async o=>{if(o&&Array.isArray(o.cambios)&&o.cambios.some(c=>c&&(/^(
    z viaja con la propuesta: lo que salio de la biblioteca, para no necesitarla al
    aplicar. z["=nombre"] es la clave que le toca, z[clave] lo que hay que crear */
 /* un nombre o unos pasos con kilos o con lesiones no son de un ejercicio */
-const crMalTexto=l=>l.some(t=>entKgs(t).length||IA_MEDICO.test(iaLlano(t)))?"sin kilos ni lesiones en los nombres ni en los pasos: el peso lo decide la app":"";
+const crMalTexto=(l,P)=>l.concat(P||[]).some(t=>entKgs(t).length||IA_MEDICO.test(iaLlano(t)))||(P||[]).some(entPasoPesa)?"sin kilos ni lesiones en los nombres ni en los pasos: el peso lo decide la app":"";
 function crClave(n,d,z){const q="="+n;if(q in z)return z[q];const B=window.BIB||[],b=B.find(x=>x.s===(d.biblioteca||n))||B.find(x=>[x.n].concat(x.al).some(a=>mismoNombre(a,n)));
   return z[q]=b?b.s:B.length&&figuraPara({nombre:n,p:d.musculo?[d.musculo]:[],eq:d.aparato||"",pat:d.funcion||""})||"";}
 /* la dosis que se pidio, sobre la que traiga */
@@ -1896,7 +1940,7 @@ function crNuevo(d,z,x,casa){const n=entPlano(d&&d.nombre),ya=n&&(esEj(d.nombre)
   if(ya)return {id:ya,ya:true};
   const sl=crClave(n,d,z);if(sl)return crDeBib(sl,z,x);
   if(d.biblioteca)return entE("«"+entPlano(d.biblioteca).slice(0,60)+"» no está en la biblioteca: usa una clave de buscar_ejercicio, o null");
-  const P=Array.isArray(d.pasos)?d.pasos.filter(esTexto).map(entPlano).filter(Boolean):[],m=d.musculo,p=d.funcion,c=CR_CUADRA[p],t=crMalTexto([n].concat(P));
+  const P=Array.isArray(d.pasos)?d.pasos.filter(esTexto).map(entPlano).filter(Boolean):[],m=d.musculo,p=d.funcion,c=CR_CUADRA[p],t=crMalTexto([n],P);
   if(CXZONAS.indexOf(m)<0)mal.push("el músculo principal");if(!esTexto(p)||PATRON[p]==null)mal.push("la función");if(!CR_MIDE[d.medida])mal.push("cómo se mide");
   if(P.length<2||P.length>6||P.some(y=>y.length>200))mal.push("de 2 a 6 pasos cortos");if(d.aparato!=null&&!EQ[d.aparato])mal.push("un aparato que exista");
   if(mal.length)return entE("«"+n+"» no está en la app ni en la biblioteca, y para crearlo falta "+mal.join(", ")+", con los valores de crear_ejercicio");
