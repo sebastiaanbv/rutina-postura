@@ -436,7 +436,7 @@
   });
 
   escenario("Pantalla completa · se usa el ancho (HU-84)",F.dueno,()=>{
-    const VISTAS=["home","history","progress","settings"];
+    const VISTAS=["home","history","progress","settings"],tope=w=>(w>=1800?1480:w>=1200?1320:1040)+.5;
     test("por debajo de 640 px la barra va abajo; desde ahí, a la izquierda, y nada queda debajo de ella ni se sale",async app=>{
       const mal=[];
       try{for(const [w,h] of [[390,844],[639,900],[640,900],[768,1024],[844,390],[1366,768]])for(const v of VISTAS){await pantalla(app,w,h);app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,v);app.quieto();
@@ -446,14 +446,14 @@
           else{if(n.left!==0||n.top!==0||Math.abs(n.height-h)>1||n.width>120)mal.push(que+": la barra no va a la izquierda");
             if(c.left<n.right-.5)mal.push(que+": la vista empieza en "+c.left+" y la barra acaba en "+n.right);
             app.$$("#nav .tab").forEach(t=>{const r=caja(t);if(r.height<44||r.top<0||r.bottom>h)mal.push(que+": «"+txt(t)+"» en "+r.top+"-"+r.bottom);});}
-          /* lo que se lee de corrido no pasa de 600 px; Calendario y Progreso, a dos columnas, de 1040 */
-          if(v!=="home"&&c.width>(v!=="settings"&&w>=860?1040.5:600.5))mal.push(que+": "+c.width+" px de ancho");}}
+          /* lo que se lee de corrido no pasa de 600 px; Calendario y Progreso, a dos columnas, de 1040, y de 1320 desde 1200 de pantalla (HU-130) */
+          if(v!=="home"&&c.width>(v!=="settings"&&w>=860?tope(w):600.5))mal.push(que+": "+c.width+" px de ancho");}}
       finally{deVuelta(app);tab(app,"home");}
       expect(mal).toEqual([]);});
-    test("en ancho, Inicio pone la semana al lado de hoy y la rutina reparte sus bloques en dos columnas, sin partir ninguno",async app=>{
+    test("en ancho, Inicio pone la semana al lado de hoy y la rutina reparte sus bloques en dos columnas, y en tres desde 1300 px, sin partir ninguno",async app=>{
       try{for(const [w,h] of [[1024,768],[1366,768]]){await pantalla(app,w,h);app.reiniciarMemoria();app.sembrar(F.dueno);tab(app,"home");app.quieto();
           const a=caja(app.$("#todayCard .today")),b=caja(app.$("#home .semcard"));expect([w,b.left>=a.right,b.top<a.bottom]).toEqual([w,true,true]);
-          app.w.openRoutine(K);app.quieto();const x=new Set(app.$$("#routine .exgroup").map(e=>Math.round(caja(e).left)));expect([w,x.size]).toEqual([w,2]);
+          app.w.openRoutine(K);app.quieto();const x=new Set(app.$$("#routine .exgroup").map(e=>Math.round(caja(e).left)));expect([w,x.size]).toEqual([w,w<1300?2:3]);
           app.$$("#routine .exgroup").forEach(e=>expect(e.getClientRects().length).toBe(1));expect(desborda(app)).toBe(0);}}
       finally{deVuelta(app);tab(app,"home");}});
     test("desde 860 px el Calendario pone el día al lado del mes y Progreso reparte sus tarjetas en dos columnas, sin partir ninguna ni cambiar el orden; por debajo, y en Ajustes, una",async app=>{
@@ -462,7 +462,7 @@
         for(const [w,h] of [[390,844],[844,390],[768,1024],[859,900],[860,900],[1366,768],[1920,1080]]){
           const dos=w>=860,di=(que,ok,x)=>{if(!ok)mal.push([quien,w+"x"+h,que,x].join(" "));};
           await pantalla(app,w,h);app.reiniciarMemoria();app.sembrar(semilla);
-          const ancho=v=>{const a=caja(app.$(".view.active")).width;di(v+": ancho",dos?a>740&&a<=1040.5:a<=600.5,a);di(v+": se sale",desborda(app)<=0,desborda(app));};
+          const ancho=v=>{const a=caja(app.$(".view.active")).width;di(v+": ancho",dos?a>740&&a>=Math.min(w-88,tope(w))-1&&a<=tope(w):a<=600.5,a);di(v+": se sale",desborda(app)<=0,desborda(app));};
           tab(app,"history");app.quieto();ancho("Calendario");
           const mes=caja(app.$("#histBody .calcell").closest("#histBody>*")),dia=caja(app.$("#calDay")),bot=caja(app.$("#calAct"));
           di("Calendario: el día",dos?dia.left>=mes.right&&Math.abs(dia.top-mes.top)<=8:dia.top>=mes.bottom&&Math.abs(dia.left-mes.left)<=2,[mes.right,mes.bottom,dia.left,dia.top].join());

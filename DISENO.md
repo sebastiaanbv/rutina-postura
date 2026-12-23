@@ -182,7 +182,16 @@ el margen que las aloja, para que las del pie no pisen las de la derecha.
 
 **Margen lateral:** `--gut` 16 px, **uno solo para toda la app**. Cualquier bloque de primer nivel mide 343 px en un móvil de 375. Si una pantalla mide distinto, es un error, no una variante. El título de sección empieza donde empieza su tarjeta: dentro de `.sect`, que ya trae el margen, no lo suma otra vez.
 
-**Ancho** (HU-84). En el teléfono, una columna y la barra abajo. Desde 640 px la barra pasa a la izquierda, a todo el alto; Inicio, la rutina y el guiado (este, solo en apaisado) usan hasta 1040 px en dos columnas, y lo que se lee de corrido se queda en una de 600. La rutina reparte sus bloques en dos columnas desde 800 px, sin partir ninguno. Calendario (el mes, y el día elegido a su lado) y Progreso (sus tres vistas) pasan a dos columnas y hasta 1040 px desde 860, que es donde las dos caben junto a la barra; por debajo, una de 600. Ajustes, siempre en una. Estas reglas van juntas al final del CSS.
+**Ancho** (HU-84). En el teléfono, una columna y la barra abajo. Desde 640 px la barra pasa a la izquierda, a todo el alto; Inicio, la rutina y el guiado (este, solo en apaisado) usan hasta 1040 px en dos columnas (más desde 1000 px de pantalla, abajo), y lo que se lee de corrido se queda en una de 600. La rutina reparte sus bloques en dos columnas desde 800 px, sin partir ninguno. Calendario (el mes, y el día elegido a su lado) y Progreso (sus tres vistas) pasan a dos columnas y hasta 1040 px desde 860, que es donde las dos caben junto a la barra; por debajo, una de 600. Ajustes, siempre en una. Estas reglas van juntas al final del CSS.
+
+**Desde 1000 px el ancho trae algo, no estira** (HU-130). Con 1040 px de tope la app era una isla: a 1440 quedaba vacía media pantalla en Inicio, en el Calendario y en la guía. El tope común (`--ancho`) sube a 1320 px desde 1200 de pantalla y a 1480 desde 1800, y lo ganado se llena con lo que en el teléfono está a un toque, nunca con letra ni botones más anchos (los dos de la rutina se quedan en 760):
+
+- **Inicio**: «Lo de hoy», los músculos que pide la rutina (tono por series: «Más color, más series.») y sus ejercicios con dibujo y dosis, en su orden, con visto en los hechos; tocar uno abre la rutina en él. Con el día hecho o de descanso es «Lo próximo», con su fecha; sin nada puesto no sale y quedan dos columnas (`renderLado`). Entre 1000 y 1199 px van dos columnas y la lista debajo, a lo ancho.
+- **Calendario**: cada día dice **el nombre** de lo hecho y, de hoy a cuatro semanas, el de lo que toca, a trazos; el descanso no se escribe, que sería medio mes. Al lado, el día elegido y **su semana**, de lunes a domingo, para moverse por ella. El lector oye también lo que toca.
+- **La guía** (apaisada y con 680 px de alto o más): la figura llena su columna, y entre el nombre y los controles, donde había un hueco de unos 400 px, van los músculos por los dos lados y los pasos, con la letra más grande que quepa. Sin dibujo, el cuerpo grande va a la izquierda y los pasos a la derecha. Lo pone y lo quita `ponLado` sin repintar la serie; si no cabe, se quedan los pasos solos, y si ni así, nada: siguen en «Cómo se hace». La cuenta del descanso crece, que se mira de lejos.
+- **La rutina** reparte sus bloques en tres columnas desde 1300 px.
+
+Lo decide `ancha()` en el JS, no solo el CSS: por debajo de 1000 px nada de esto se pinta, así que ni cuesta ni se oye dos veces, y ahí no cambia nada. Se descartó estirar la figura o las tarjetas a todo el ancho (más lejos y no más claro), y repetir Progreso dentro de Inicio: ya tiene su pestaña.
 
 **Radios:** `--r-sm` 12 · `--r-md` 16 · `--r-lg` 20 · `--r-xl` 24 · `--r-pill` 999. Las tarjetas van a `--r-lg`, las cajas internas y los azulejos a `--r-sm`, las superficies protagonistas a `--r-xl`. Ningún radio se escribe en px, salvo los cuadritos del mapa de 12 semanas y su leyenda (2 y 3 px); una prueba lo mira.
 
@@ -527,7 +536,7 @@ en la misma hoja.
 - **En el riel, con letra grande, «Empuje 2» se abrevia «Em2»**: se leía solo «2».
 
 ### Modo guiado
-Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`), y de una serie a otra **ni ella ni los − y + cambian de sitio** (HU-125, `fijaSerie`): hasta entonces cedía el de cada serie hecha, y a 390×844 bajaba de 310 a 216 px, con los botones 94 px más arriba al final que al empezar. El sitio de las series que faltan se guarda desde la primera, con su número y el borde a trazos (`.porhacer`, no se anuncia ni se toca), salvo las que la dejarían en menos de 150 px o a los pasos escritos sin lugar: esas, al llegar, empujan «Cambiar ejercicio» y «Más», que quedan a un desliz, y no lo de arriba. Con el teléfono tumbado, donde la figura va al lado, solo se quitan las que harían desplazar la página. Tocar la figura abre «Cómo se hace». **Sin dibujo, ahí van los pasos** (HU-95), junto al mapa más pequeño: con la letra más grande en que quepan todos; si no caben, sin el mapa; y si ni así, los primeros enteros y «Ver todo» (`cabenPasos`). Si el nombre es largo, cede esta caja y, en último caso, el anillo: la cuenta no queda bajo el botón (`cedenPasos`). En el teléfono **el anillo no sale hasta «Iniciar»** (HU-98): antes solo repite los segundos del botón, y su alto es de los pasos. Debajo de ellos, si caben enteros y el ejercicio lo tiene, «Ver video». Y «Cómo se hace», sin dibujo, empieza por los pasos y el video; el músculo y el porqué, después. **Con letra grande se compactan los controles, no la figura** (HU-98): cada cifra en su fila, entre su − y su + y con su nombre a la izquierda; la reserva, al lado de su pregunta; y «Más», si va solo, un icono arriba a la derecha. A 360×740 y al 130 % la figura pasa de 75 px de alto a unos 170, y todo sigue a la vista. En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha. Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
+Manda **la serie, y cabe en una pantalla** (HU-83). A 390×844 no hay que desplazar: pastilla con "Serie 2 de 4", nombre, la **figura en movimiento**, peso y reps, **una** línea de ayuda, «¿Cuántas más podías hacer?», «Cambiar ejercicio» y «Más», y la acción bajo el pulgar. La figura se queda con el alto que sobre (`.gver`), y de una serie a otra **ni ella ni los − y + cambian de sitio** (HU-125, `fijaSerie`): hasta entonces cedía el de cada serie hecha, y a 390×844 bajaba de 310 a 216 px, con los botones 94 px más arriba al final que al empezar. El sitio de las series que faltan se guarda desde la primera, con su número y el borde a trazos (`.porhacer`, no se anuncia ni se toca), salvo las que la dejarían en menos de 150 px o a los pasos escritos sin lugar: esas, al llegar, empujan «Cambiar ejercicio» y «Más», que quedan a un desliz, y no lo de arriba. Con el teléfono tumbado, donde la figura va al lado, solo se quitan las que harían desplazar la página. Tocar la figura abre «Cómo se hace». **Sin dibujo, ahí van los pasos** (HU-95), junto al mapa: con la letra más grande en que quepan todos, y el mapa con lo que sobre (§15); si no caben, sin el mapa; y si ni así, los primeros enteros y «Ver todo» (`cabenPasos`). Si el nombre es largo, cede esta caja y, en último caso, el anillo: la cuenta no queda bajo el botón (`cedenPasos`). En el teléfono **el anillo no sale hasta «Iniciar»** (HU-98): antes solo repite los segundos del botón, y su alto es de los pasos. Debajo de ellos, si caben enteros y el ejercicio lo tiene, «Ver video». Y «Cómo se hace», sin dibujo, empieza por los pasos y el video; el músculo y el porqué, después. **Con letra grande se compactan los controles, no la figura** (HU-98): cada cifra en su fila, entre su − y su + y con su nombre a la izquierda; la reserva, al lado de su pregunta; y «Más», si va solo, un icono arriba a la derecha. A 360×740 y al 130 % la figura pasa de 75 px de alto a unos 170, y todo sigue a la vista. En el descanso se ve lo que viene, con su figura. Tumbado y en pantallas anchas, la figura va a la izquierda y lo que se toca a la derecha; desde 1000 px, con los músculos y los pasos entre el nombre y los controles (HU-130, §4). Con menos de 390 px de alto, «Cambiar ejercicio» y «Más» van bajo el nombre, que sobre la acción no caben.
 
 **Una sola línea de ayuda, la más importante** (`ayudaHTML`): lo que cambia el plan de hoy (molestia, vuelta de un parón, descarga, dos fallos, otras repeticiones, una menos por llegar al límite, el techo); si no, «Calienta antes: …»; si no, el porqué de lo propuesto; y la primera vez, que lo es, o lo que mueves en el ejercicio al que releva (HU-101). Con una serie ya hecha, la misma de la última vez, para copiarla. Corrigiendo, ninguna: lo dice la barra.
 
@@ -4506,8 +4515,8 @@ Son **dos sistemas, y cada uno hace el trabajo de su tamaño**:
 |---|---|---|
 | **46 px**, filas de la lista | La ilustración, **quieta** | El mapa solo aparece en los 24 que no tienen ilustración |
 | **76 px**, fila «siguiente» | La ilustración, **animada** | Es la única fila que destaca en toda la pantalla, y la única que se mueve |
-| **196 px**, «Cómo se hace» | La ilustración animada **y** el mapa, más pequeño, con su etiqueta de lado | Por fuera y por dentro a la vez |
-| **Guiado**, la serie y el descanso | La ilustración animada; sin ella, **los pasos escritos** y el mapa al lado (HU-95) | El mapa dice dónde se nota, no cómo se hace |
+| **244 px**, «Cómo se hace» (324 en pantallas anchas) | La ilustración animada **y** el mapa a su lado, con la etiqueta de por dónde se mira o, en ancho, por los dos lados | Por fuera y por dentro a la vez |
+| **Guiado**, la serie y el descanso | La ilustración animada; sin ella, **los pasos escritos** y el mapa, al lado o encima según el sitio (HU-95, HU-130) | El mapa dice dónde se nota, no cómo se hace |
 
 En la lista la figura va **engordada 0,7 px**. A 46 px la caja útil son 36, y una figura vertical
 —extensión de tríceps en polea, encogimientos— se queda en **13 px de ancho**: no es que sea
@@ -4608,6 +4617,11 @@ que no puede representar.
 | Zona **secundaria** | `--map-ayuda` |
 | Intensidad, de menos a más | `--map-c1` … `--map-c4` |
 
+**Más color es más color, también en oscuro** (HU-130). Cada tono de `--map-c1` a `--map-c4` es más **vivo** que el anterior
+(croma OKLab), no solo más claro: sobre fondo oscuro los de antes acababan en `#93c5ff`, casi blanco y con menos color que
+el tercero, y la leyenda («Más color, más cerca») decía lo contrario de lo que se veía. El principal y el último tono son
+el azul más vivo; la ayuda no llega a la mitad de su color, para que no compita. Lo miden dos pruebas: contraste y croma.
+
 **Qué región se enciende lo decide el JS**; el CSS solo pone color. Por eso cambiar de tema no toca una línea de
 JavaScript.
 
@@ -4617,40 +4631,38 @@ JavaScript.
 |---|---|
 | **46 px**, filas | Una sola vista, de cerca, sin secundarias: dos tonos en 36 px útiles no se distinguen |
 | **76 px**, fila «siguiente» | Una sola vista, de cerca si todo cabe, con secundarias |
-| **172 px**, «Cómo se hace» | **Las dos vistas**, con la zona, las secundarias y el aparato a la izquierda |
+| **«Cómo se hace»** y los pasos del guiado | Una vista junto a la figura o a los pasos; **las dos** donde el mapa va solo o hay ancho |
 
-Las dos vistas solo caben a 172 px: en una caja de 76 con su relleno, un viewBox de 102 de ancho
+Las dos vistas no caben más abajo: en una caja de 76 con su relleno, un viewBox de 102 de ancho
 deja la figura en 32 px de alto. La vista se **deduce** del lado al que pertenece la región
 primaria; `ZONAS[id].v` solo aparece donde hay que forzarla (gemelo y trapecio se leen mejor por
 detrás).
 
-### El panel de 196 px: por fuera y por dentro
+### El panel de «Cómo se hace»: por fuera y por dentro
 
-**Tres piezas**: a la izquierda qué músculo, qué secundarios y con qué aparato; en el centro la
-figura **haciendo** el ejercicio; a la derecha, más pequeño y con su etiqueta de lado, el mapa que
-dice **dónde se nota**. Son dos dibujos con dos trabajos distintos, y por eso ninguno sustituye al
-otro. Debajo van el consejo, los pasos y el vídeo.
+**Tres piezas**: arriba, en una fila, qué músculo, con qué aparato y qué secundarios; debajo, la
+figura **haciendo** el ejercicio; y a su lado el mapa que dice **dónde se nota**. Son dos dibujos
+con dos trabajos distintos, y por eso ninguno sustituye al otro. Debajo van el consejo, los pasos y
+el vídeo.
 
-El reparto está calculado y suma exacto sobre los 307 px útiles (343 menos el relleno):
-`112 texto + 12 + 123 figura + 12 + 48 mapa`. El mapa de apoyo va de **una sola silueta**: con dos
-haría falta una columna de 98 px y le comería el 41 % a la figura; metidas a la fuerza en 48, cada
-cuerpo bajaría a 21 px, la mitad del sello que ya se retiró por ilegible. Lo que se pierde al
-enseñar una vista —por qué lado estás mirando— lo dice la etiqueta, que cuesta 15 px de alto en
-vez de 52 de ancho.
+**El mapa mide lo que hace falta para leerlo** (HU-130). Hasta entonces el texto tenía su propia
+columna de 112 px y el panel 196 de alto: al cuerpo le quedaban 48 de ancho y 89 de alto, y en los
+ejercicios de piernas o de hombro se veía una mancha. Con el texto arriba **para todos** (antes solo
+en los tumbados, que por eso tenían maqueta propia) y 48 px más de alto, el cuerpo pasa a 140–150 px
+y la figura también crece. El precio son esos 48 px: a 390×844 los pasos siguen enteros a la vista,
+y a 360×740 con la letra al 130 % empiezan al deslizar. El alto va en rem además de px, para que la
+fila de texto grande no se coma los dibujos, y es fijo: mientras llega la figura, nada salta.
 
-El panel subió de 172 a 196 px porque esos 60 px del mapa no podían salir solo del ancho: sacados
-de ahí, `bird-dog` caía a 97 px de alto, **menos de los 109 que tenía sin mapa**. Y hay dos
-excepciones, las dos decididas con datos que ya existían:
+En el teléfono va **una sola silueta**, la del lado donde está el músculo, y lo que se pierde —por
+qué lado estás mirando— lo dice su etiqueta. Desde 640 px de ancho salen **las dos** (`.gm2`), a
+230 px de alto, sin etiqueta porque ya se ven ambas. Las pinta `dosMapas`, y el CSS enseña la que
+cabe. Sin ilustración (`solomapa`, 24), el mapa **es** la figura: a dos vistas y con el hueco entero.
 
-- **`gancha`** — las 18 cajas más anchas que altas (tumbados, cuadrupedia, prensa): el texto sube a
-  su propia fila y la figura cobra el ancho entero. `glute-bridge` gana un 44 %. El corte en
-  «más ancha que alta» no es redondo por gusto: es donde las dos maquetas empatan.
-- **`solomapa`** — los 24 sin ilustración: el mapa **es** la figura, sale a dos vistas y se queda
-  el hueco entero. Añadirle además un mapa chico sí sería decir dos veces lo mismo.
-
-El precio asumido: diez ejercicios casi cuadrados pierden entre un 7 y un 16 % de alto de figura.
-Es la forma que peor encaja en cualquiera de las dos maquetas. Repararlo costaría subir el panel a
-216 px, y no compensa.
+**En la serie sin dibujo, el cuerpo coge lo que sobra** (HU-130). `cabenPasos` elige primero la
+letra, como siempre; con ella puesta prueba el mapa más ancho al lado (`grande`) o, si la caja es
+ancha y alta, los dos lados encima de los pasos (`alto`), y se queda con el primero que no obligue a
+encogerla. A 390×844 pasa de 145 a unos 240 px; a 360×740 con letra grande no sobra nada y se queda
+como estaba.
 
 ### El movimiento
 
@@ -4783,6 +4795,13 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 39 
   Quita del nombre lo que no cambia ni el gesto ni la postura (`BIB_MATIZ`: Hammer, Smith, pausa, pies altos, a una mano,
   agarres…), de menos a más, y vuelve a preguntar a `figuraPara`; lo que nadie previó la hace callar. Si el nombre dice sentado,
   de pie o acostado, la figura tiene que enseñarlo (`BIB_POSE`). Una de otro gesto es peor que el mapa: por eso la lista de 508
-  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. **`deduceEj(nombre,{zona,eq,casa,salud})`** da
+  nombres de `pruebas_animacion.js`, escrita antes que la regla, y ahí va el nombre de cada matiz nuevo. Desde HU-130 hay otra de 542:
+  cómo se piden en el gimnasio, en español y en inglés, y también en mayúsculas y sin tildes. Faltaban sobre todo nombres en
+  inglés («Military press», «Dumbbell curl», «Step ups»), que se arreglan con otro nombre en su ficha o una palabra en `BIB_IGUAL`,
+  no aflojando la nota. Dos salían con otra y ahora no: «Sit ups» (el dibujo del piso es el abdominal corto) y «Press francés». «Landmine
+  press arrodillado» usa la de pie, con su «Parecida a»: el tronco y el brazo van igual. El empuje de
+  cadera **a una pierna** calla: la pierna en el aire es el ejercicio, y el dibujo tiene las dos en el piso. Los que siguen sin figura, de los
+  de siempre, son los 24 que se miraron en HU-95: se volvieron a comparar y ninguna enseña ese movimiento.
+  **`deduceEj(nombre,{zona,eq,casa,salud})`** da
   sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser. Las series, las
   repeticiones y el descanso los pone **`dosisDe(pat,{casa,salud,load,hold})`** (HU-123), la misma que usa `crNuevo` del entrenador.
