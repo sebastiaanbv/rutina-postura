@@ -523,6 +523,32 @@
       app.reiniciarMemoria();});
   });
 
+  /* ==== HU-107: lo que cambia la rutina en pleno descanso no para el reloj ==== */
+  escenario("Guiado · nada de lo que cambia descansando borra el reloj (HU-107)",F.dueno,()=>{
+    const descansa=async(app,w,r)=>{await app.espera(320);app.calma();app.ev("curW="+w+";curReps="+r+";curRir=null");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();};
+    const reloj=app=>[app.ev("restEnds"),app.ev("tId"),app.$("#guided .ring.rest")],mismo=(app,a)=>reloj(app).map((x,i)=>x===a[i]),T=[true,true,true],sigue=app=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");
+    test("«Cambiar ejercicio» y «Deshacer» del aviso: el descanso sigue y anuncia el nuevo, y el de antes al deshacer",async app=>{
+      abre(app);const D=app.w.doseHoy(K,PB).sets;await descansa(app,30,8);let a=reloj(app);
+      app.w.openSwap(K,PB);await elige(app,PD,SOLO);expect(mismo(app,a)).toEqual(T);expect(sigue(app)).toMatch(/^Después: Serie 1 de \d · /);expect(sigue(app)).toContain(app.ev("EX")[PD].name);
+      app.w.skipRest();expect(paso(app)).toEqual([PD,1]);expect([app.w.isChecked(K,PB),reps(app,PB)]).toEqual([false,["30x8"]]);
+      /* no volver a proponer uno, registrar la primera del que entra y arrepentirse a tiempo */
+      abre(app);const o=ids(app,K);app.w.openExcluir(PB);await app.espera(320);boton(app,"No volver a proponer","#swapBody").click();await sinHoja(app);const en=paso(app)[0];expect(en).not.toBe(PB);
+      await descansa(app,20,9);a=reloj(app);const t=app.$("#toast .tact");expect(t.textContent).toBe("Deshacer");t.click();
+      expect(mismo(app,a)).toEqual(T);expect(sigue(app)).toMatch(new RegExp("^Después: Serie 1 de "+D));app.w.skipRest();expect(paso(app)).toEqual([PB,1]);expect(reps(app,en).map(x=>x.split("x")[1])).toEqual(["9"]);app.reiniciarMemoria();});
+    test("con «Más» abierta escribiendo la nota: series, salto y molestia no paran el descanso ni la cierran",async app=>{
+      abre(app);const D=app.w.doseHoy(K,PB).sets;app.abreMas();const n=app.$("#masBody #notaHoy");n.focus();n.value="codo a 45";n.dispatchEvent(new app.w.Event("input",{bubbles:true}));
+      app.ev("curW=30;curReps=8");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");n.blur();app.calma();const a=reloj(app),Q=q=>app.$("#masBody "+q);
+      expect(!!app.$("#masov.show")).toBe(true);Q('[aria-label="Una serie menos"]').click();expect(mismo(app,a)).toEqual(T);expect(sigue(app)).toContain("Serie 2 de "+(D-1));expect(Q(".stepper b").textContent).toBe(String(D-1));
+      app.calma();Q('[onclick*="togglePain"]').click();expect(mismo(app,a)).toEqual(T);expect(Q('[onclick*="togglePain"]').getAttribute("aria-pressed")).toBe("true");
+      app.calma();app.w.setInc(5);expect(mismo(app,a)).toEqual(T);expect(app.leer("rp_inc")[PB]).toBe(5);
+      expect(!!app.$("#masov.show")).toBe(true);await app.cierraMas();expect(mismo(app,a)).toEqual(T);app.w.skipRest();expect(paso(app)).toEqual([PB,2]);app.reiniciarMemoria();});
+    test("lo que se guarda para la notificación con la app fuera dice lo que viene ahora",async app=>{
+      abre(app);await descansa(app,30,8);app.w.openSwap(K,PB);await elige(app,PD,SOLO);expect(!!app.$("#guided .ring.rest")).toBe(true);const t=app.w.sigueTexto();
+      expect(t).toContain(app.w.shortName(PD));const sg=app.w.suggestLoad(PD);expect(t).toContain(app.w.fmtSet({w:sg.w,reps:sg.reps},PD));
+      /* salir en ese descanso guarda ese paso */
+      app.w.guidedExit();await app.hasta(()=>app.activa()==="routine",3000,"la rutina");app.w.startRoutine();expect(paso(app)).toEqual([PD,1]);app.reiniciarMemoria();});
+  });
+
   /* ==== HU-22 y HU-107: dejar un ejercicio para despues del siguiente ==== */
   escenario("Guiado · dejar un ejercicio para después del siguiente (HU-22, HU-107)",F.dueno,()=>{
     const DEJAR="Dejar para después",SEIS="prueba_seis",

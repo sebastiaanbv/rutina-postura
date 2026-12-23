@@ -740,6 +740,8 @@ Todo está en `entrenador.js`; en `index.html` y `app-<versión>.js` solo quedan
 - **Lo que ya se hacía a mano** (HU-96: `dias_sueltos`, `cambiar_rutina`, `alternativas`, `ejercicio_propio`,
   `descartar_hoy`). `v` lo ensaya con la función de la app y la tarjeta enseña el resultado. En `dias_sueltos`
   van los dos días, y avisa si la semana se queda por debajo de la meta.
+- **Dejar para después** (HU-107: `dejar_despues`). Lo mismo que el botón del guiado, por la misma función
+  (`dejaDespues`). Solo con el entreno de hoy abierto, y no con el último que queda.
 - **Dolor.** Las señales de alarma (`ENT_URGE`) las contesta la app sin llamar a nadie. Con dolor, `entVeto`
   rechaza lo que cargue esa zona en toda la conversación.
 - **Lo escrito es dato.** Notas y nombres van entre comillas, en una línea y sin corchetes.

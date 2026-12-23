@@ -445,6 +445,8 @@ Cada serie anotada queda en una línea bajo los controles: tocar la cifra la cor
 
 El descanso es pantalla propia: contador y saltar. No hereda la ficha del ejercicio, y ya no lleva ±30 s — por lo mismo que el resto del tiempo no se edita; para adelantarlo está saltar.
 
+**Nada de lo que cambia la rutina para el reloj** (HU-107). Con 1:52 de descanso por delante, aplicar «cámbiala por la Smith» saltaba a la serie siguiente y se llevaba el aviso del final. Ahora el descanso sigue con lo que le quedaba, su anillo, su sonido y su notificación, y solo cambia la línea de lo que viene: «Después: Serie 1 de 2 · Sentadilla en barra guiada (Smith)». Vale para lo que aplica el entrenador, para «Cambiar ejercicio», «No volver a proponer», series, salto y molestia desde «Más», y para cada «Deshacer». El ejercicio que se dejó a medias no queda marcado como hecho; el que se quedó con las series que ya llevaba, sí. En la serie, lo que se había puesto y «Corrigiendo la serie» se quedan como estaban, y la cuenta de un sostén sigue.
+
 **Entrar no crea la sesión.** `rp_session` nace con lo primero que se registra —una serie, un visto o un temporizador—, así que abrir un ejercicio para mirarlo y salir no deja rastro ni pone la tarjeta de hoy «En curso».
 
 **La duración acaba en lo último que se hizo, no en «Finalizar»** (HU-34, `durReal`): la última serie, o el visto o la cuenta terminada que vinieron después (`lastAt`; mirar, moverse por el guiado, corregir o quitar un visto no cuentan). Se suman 2 minutos para recoger; si se cierra a los 30 minutos o menos, acaba ahora. Un visto a más de hora y media de la última serie es marcar por la noche lo que faltaba: manda la serie. Hecha en dos ratos, el parón de más de hora y media no cuenta (`rp_session.pausas`, opcional: se apunta al hacer lo siguiente). Nunca es negativa ni pasa de 240 minutos, vaya como vaya el reloj del teléfono. La misma cifra sale en la hoja de finalizar, en la pantalla de fin, en el historial y en los minutos de la semana, y una sesión de otro día guarda la suya. Lo dictado al asistente todo de una vez y lo anotado en el calendario no dicen cuánto se entrenó: siguen sin duración.
@@ -602,6 +604,9 @@ Si cambia uno, se repasa el otro.
     orden, el original y el borrado de una rutina, con quién se turna un puesto, el nombre, los pasos y el
     dibujo de un ejercicio propio o borrarlo, y descartar la sesión a medias. Lo que no puede está en
     `docs/ia-claude.md` §9.5.
+  - **«La hack está ocupada, déjala para después»** (HU-107) es lo mismo que «Dejar para después» del guiado, y
+    solo con el entreno de hoy abierto: la tarjeta dice detrás de cuál vuelve. Aplicar o deshacer en pleno
+    descanso no para el reloj (§9).
   - **«Cambios»** guarda los últimos aplicados, cada uno con su «Deshacer» mientras nada posterior lo haya
     tocado, y borrar la conversación.
   - Con dolor, la línea de consulta va antes que la respuesta. Una señal de alarma la contesta la app sola.
@@ -1298,6 +1303,16 @@ kg pasaba a medir 5: la app no veía la mayor parte de la carga.
   - **Antes del primer pesaje se usa ese primero.** Contarlas sin cuerpo dibujaría un salto el día en que
     se estrena la báscula.
   - **La casilla solo sale con «Lleva peso».** Sin kg que anotar, la medida son las repeticiones.
+
+**El guiado, al día sin parar lo que corre** (HU-107). `guiadoAlDia(a,quieto)` es el único camino cuando algo
+cambia la rutina o la sesión con el guiado abierto; antes cada uno repintaba la serie, y `renderStep` empieza por `clearTimer`.
+  - **Descansando** no toca `restEnds`, `tickFn`, `tId` ni la notificación de fin. Rehace los pasos y deja en `sigDesc` el
+    que viene, el que se acaba de hacer y si ese quedó entero: el paso que viene ya no es siempre `stepi+1`, así
+    que quien lo necesite usa `sigPaso()`. `advance` marca el ejercicio solo si quedó entero.
+  - **Con un sostén contando o la serie confirmándose**, solo los pasos y el contador.
+  - **En la serie**, `prop` guarda lo que propuso la app: lo que nadie tocó se rehace con las cifras nuevas y lo puesto se queda.
+  - **Si el paso ya no existe**: el de la sesión, quien ocupa su puesto (`huecoDe`) o el que iba detrás.
+  - Lo de «¿Menos tiempo?» y los opcionales solo se toca en la rutina, con el guiado cerrado.
 
 **El descanso, en una notificación** (HU-49). La regla está en §9; aquí, lo que no se ve.
   - **Una función decide si va o no va** (`avisoVivo`), según cómo esté todo al llamarla: al irse y volver, si
