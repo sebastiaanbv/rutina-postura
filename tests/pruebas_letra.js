@@ -512,6 +512,20 @@
         for(const v of ["rest",null].concat(Object.keys(app.ev("ROUTINES")))){app.w.jset("rp_plan",Array(7).fill(v));app.w.renderHome();
           const t=app.$("#todayCard .tt");if(t)expect({v,sale:Math.max(0,t.scrollWidth-t.clientWidth)}).toEqual({v,sale:0});}}
       finally{app.w.jset("rp_plan",plan);deVuelta(app);app.w.renderHome();}});
+    /* HU-109: lo que no cabe se parte, y con la letra al doble partia palabras de todos los dias, letra a letra */
+    test("a 320 y 360 px y al 200 % ninguna palabra corriente se parte: el aviso de copia, las rutinas, la serie y su contador",async app=>{
+      const W=app.w,antes=app.foto(),mal=[],r=app.doc.createRange(),
+        mira=(que,...ss)=>ss.forEach(s=>{const es=app.$$(s).filter(e=>e.getClientRects().length);if(!es.length)mal.push(que+": no está "+s);
+          es.forEach(e=>{const w=app.doc.createTreeWalker(e,W.NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){const re=/[^\s\u00a0·—–-]+/g;for(let m;m=re.exec(n.data);){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);
+            if(new Set([...r.getClientRects()].filter(q=>q.width>.5).map(q=>Math.round(q.top))).size>1)mal.push(que+": «"+m[0]+"» en "+s);}}
+            if(e.scrollWidth>e.clientWidth+1)mal.push(que+": se sale "+s+" «"+e.textContent.trim().slice(0,30)+"»");});});
+      try{W.jset("rp_lastexport",W.dOffset(20));
+        for(const an of [320,360]){await telefono(app,an,200);tab(app,"home");W.renderHome();app.$$("#home details").forEach(d=>{d.open=true;});await app.espera(30);
+          mira(an+" inicio",".bknag",".rlist .nm",".rlist .ds");
+          for(const [k,id] of [["gym_pierna","hiperextension_banco"],["gym_pierna","curl_femoral_sentado"],["postura_movilidad","bisagra_cadera_pie"]]){
+            W.show("home");W.openRoutine(k);W.startRoutine(id);app.calma();await app.espera(30);mira(an+" "+id,"#guided .gcount","#guided .exname",...(k==="gym_pierna"?[]:["#guided .target"]));}}}
+      finally{deVuelta(app);W.show("home");app.sembrar({__crudo:antes});}
+      expect(mal).toEqual([]);});
     test("las etiquetas de las curvas (SVG) crecen con la letra y su margen tambien",async app=>{
       const curva=()=>{tab(app,"progress");app.progreso("cuerpo");const s=app.$$("#progBody .chartcard svg").find(x=>x.querySelector("text"));
         return {h:parseFloat(s.getAttribute("height")),f:[...s.querySelectorAll("text")].map(t=>parseFloat(t.getAttribute("font-size")))};};
@@ -522,23 +536,39 @@
       a.f.forEach((f,i)=>expect(b.f[i]).toBeCloseTo(f*1.3,1));
       /* la curva gana el alto de las etiquetas mas grandes, no lo pierde */
       expect(b.h).toBeGreaterThan(a.h);});
-    test("el riel de la semana: nombres con la letra de serie; cuando ya no caben ni cuatro letras, la sigla de cada rutina, y un icono en el descanso y sin asignar",async app=>{
+    test("el riel de la semana: nombres con la letra de serie; cuando ya no caben ni cuatro letras, la sigla de cada rutina, y un icono en el descanso y sin asignar; en dos filas caben más tiempo",async app=>{
       const ve=(t,c)=>{const x=t.querySelector("."+c);return !!x&&x.getClientRects().length>0;},
         riel=()=>app.$$("#weekCard .day .tag").map(t=>(ve(t,"tx")?"texto":"")+(ve(t,"ab")?"sigla":"")+(ve(t,"ic")?"icono":""));
       try{await telefono(app,375,100);expect(riel()).toEqual(Array(7).fill("texto"));
         await telefono(app,320,100);expect(riel()).toEqual(Array(7).fill("texto"));
-        await telefono(app,320,130);expect(riel()).toEqual(["sigla","sigla","sigla","icono","sigla","icono","icono"]);
+        const SG=["sigla","sigla","sigla","icono","sigla","icono","icono"];
+        await telefono(app,360,130);expect(riel()).toEqual(SG);
+        /* a 320 px van en dos filas (HU-110): con la columna de 71 px el nombre cabe al 130 %, y al 200 % ya no */
+        await telefono(app,320,130);expect(riel()).toEqual(Array(7).fill("texto"));
+        await telefono(app,320,200);expect(riel()).toEqual(SG);
         await telefono(app,430,130);expect(riel()).toEqual(Array(7).fill("texto"));}
       finally{deVuelta(app);}
       /* el nombre sigue ahi para quien lo necesite: la hoja del plan lo dice entero */
       expect(app.texto("#weekCard .day .tag .tx")).toBe("Empuje");});
     test("el nombre de cada día se lee entero en el riel (también «Descanso»), siempre que el riel lleve texto",async app=>{
       const mal=[];
-      try{for(const [w,pct] of [[320,100],[360,100],[375,100],[390,100],[430,130]]){await telefono(app,w,pct);
+      try{for(const [w,pct] of [[320,100],[320,130],[360,100],[375,100],[390,100],[430,130]]){await telefono(app,w,pct);
           const ks=Object.keys(app.ev("ROUTINES")).concat("rest","next:gym");
           for(let i=0;i<ks.length;i+=7){app.w.jset("rp_plan",[0,1,2,3,4,5,6].map(j=>ks[i+j]||null));app.w.renderWeek();
             app.$$("#weekCard .day .tag").forEach(x=>{const tx=x.querySelector(".tx");expect(tx.getClientRects().length).toBeGreaterThan(0);
               if(x.scrollWidth>x.clientWidth||x.scrollHeight>x.clientHeight+1)mal.push(w+" px al "+pct+" %: "+tx.textContent+" "+x.scrollWidth+" en "+x.clientWidth);});}}}
+      finally{app.sembrar(F.dueno);deVuelta(app);}
+      expect(mal).toEqual([]);});
+    test("cada día de «Tu semana» y de «¿Qué días entrenas?» mide 44 px o más, sin que nada se salga (HU-110)",async app=>{
+      const mal=[],d=app.doc.documentElement,mide=(q,s)=>{const l=app.$$(s),filas=[...new Set(l.map(b=>Math.round(b.getBoundingClientRect().top)))];expect([q,l.length]).toEqual([q,7]);
+        l.forEach((b,i)=>{const r=b.getBoundingClientRect();if(r.width<44||r.height<44||r.left<0||r.right>d.clientWidth)mal.push([q,s,i,r.left,r.width,r.height].join(" "));});
+        if(d.scrollWidth>d.clientWidth)mal.push(q+" se sale "+d.scrollWidth);return filas.map(y=>l.filter(b=>Math.round(b.getBoundingClientRect().top)===y).length);};
+      try{for(const D of [F.dueno,F.madre]){app.sembrar(D);app.reiniciarMemoria();tab(app,"home");app.w.pideSemana();   /* una vez: la semana se pinta y se mide igual detras */
+          for(const w of [320,348,349,360,390,430,820,1180])for(const pct of [100,130,200]){await telefono(app,w,pct);app.w.renderHome();const q=w+"/"+pct,f=mide(q,"#weekCard .day");
+            /* cuatro y tres, no seis y uno; y en una sola fila en cuanto caben */
+            if(w<349)expect([q,f]).toEqual([q,[4,3]]);else if(w<=430)expect([q,f]).toEqual([q,[7]]);else expect(["4,3","7"]).toContain(f.join());
+            mide(q,".semdias button");}
+          app.w.closePlan();await app.hasta(()=>!app.$("#planov.show"),3000,"que se cierre la hoja");}}
       finally{app.sembrar(F.dueno);deVuelta(app);}
       expect(mal).toEqual([]);});
     test("en la curva, el mínimo del eje y la última fecha no se pisan",async app=>{

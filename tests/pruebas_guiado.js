@@ -638,7 +638,10 @@
     test("no sale en el último que queda por hacer, ni en uno ya terminado",app=>conSeis(app,async()=>{
       abre(app,F.dueno,SEIS,L[5]);expect(hay(app,DEJAR)).toBe(false);expect(hay(app,"Saltar ejercicio")).toBe(true);
       /* y dice por que no esta */
-      expect(app.masTexto(".vuelve")).toBe("Es el último que queda: no hay otro para hacer antes.");
+      expect(app.masTexto(".vuelve")).toBe("Es el último de la lista: detrás no hay otro para hacer antes.");
+      /* y solo si no queda ninguno mas dice que es el ultimo que queda */
+      L.slice(0,5).forEach(id=>app.w.markCheck(SEIS,id,true));app.w.startRoutine(L[5]);expect(app.masTexto(".vuelve")).toBe("Es el último que queda: no hay otro para hacer antes.");
+      L.slice(0,5).forEach(id=>app.w.markCheck(SEIS,id,false));
       app.w.markCheck(SEIS,L[5],true);app.w.startRoutine(L[4]);expect(hay(app,DEJAR)).toBe(false);
       app.w.startRoutine(L[3]);expect(hay(app,DEJAR)).toBe(true);
       const n=app.w.dose(SEIS,L[3]).sets;for(let i=0;i<n;i++)await registra(app,10,12);
@@ -737,6 +740,16 @@
       app.reiniciarMemoria();});
   });
 
+  escenario("Guiado · recuperar una serie borrada en pleno descanso",F.dueno,()=>{
+    test("lo que se anuncia es lo que viene, y el reloj sigue",async app=>{
+      const E="extension_triceps_polea";abre(app,F.dueno,"gym_empuje",E);const n=app.w.doseHoy("gym_empuje",E).sets,serie=async()=>{await app.espera(320);app.calma();app.ev("curW=20;curReps=10;curRir=null");app.w.logSet();await app.hasta(()=>app.$("#guided .ring.rest"),3000,"el descanso");app.calma();};
+      for(let i=0;i<n-1;i++){await serie();app.w.skipRest();}
+      await app.espera(320);app.calma();app.$("#guided .setline .del").click();app.calma();await serie();
+      const fin=app.ev("restEnds"),sig=()=>app.texto("#guided .gsig .nextup").replace(/\s+/g," ");expect(sig()).toMatch(new RegExp("^Sigue: Serie "+n+" de "+n));
+      app.$("#toast .tact").click();expect(reps(app,E).length).toBe(n);expect([app.ev("restEnds"),!!app.$("#guided .ring.rest")]).toEqual([fin,true]);expect(sig()).toMatch(/^Después: /);
+      app.w.skipRest();expect(paso(app)[0]).not.toBe(E);app.reiniciarMemoria();});
+  });
+
   /* ==== HU-107: una molestia manda ya hoy ==== */
   escenario("Guiado · una molestia quita la subida de hoy (HU-107)",F.dueno,()=>{
     const G="gym_pierna",PI="prensa_inclinada",HK="hack_squat",EC="extension_cuadriceps",CF="curl_femoral",EL="elevaciones_laterales",E="salud_equilibrio",UN="equilibrio_unipodal",A="salud_fuerza_a",FP="flexiones_pared";
@@ -757,6 +770,10 @@
         /* y saltar pasa al siguiente sin pedirlo al final */
         await anota(app);await app.espera(320);salta(app).click();expect(paso(app)[0]).not.toBe(id);expect(app.w.pendientes(k,true)).not.toContain(id);expect(app.ev("sessSaltados")).toEqual([id]);}
       app.reiniciarMemoria();});
+    test("si ya tocaba bajar el peso, con molestia tampoco pide más repeticiones que la última vez",app=>{
+      const L={[PI]:[[9,3,40,4],[2,3,40,4]]};app.sembrar(con(G,L)());const t=app.w.todayTarget(G,PI);expect([t.w<40,t.reps>4]).toEqual([true,true]);
+      app.sembrar(con(G,L,{[PI]:[0]})());const d=app.w.todayTarget(G,PI);expect([d.w,d.reps,d.fallos]).toEqual([t.w,4,true]);expect(d.why).toBe("Molestia anotada hoy: "+app.w.fmtW(t.w)+" kg × 4, sin subir");
+      app.reiniciarMemoria();});
     test("lo que se había puesto a mano se queda, y con series hechas también se puede parar",async app=>{
       abre(app,con(G,{[PI]:[[7,3,40,8]]}),G,PI);app.w.adjR(1);const v=pide(app);await anota(app);expect(pide(app)).toEqual(v);await anota(app);expect(pide(app)).toEqual(v);
       await registra(app,40,8);await anota(app);expect([pide(app),aviso(app)]).toEqual([["40","8"],"Si te duele, para aquí"]);await app.espera(320);salta(app).click();
@@ -772,11 +789,15 @@
       /* la de otro dia no manda hoy en los demas */
       app.sembrar(con(G,L,{[PI]:[3]})());expect(app.w.todayTarget(G,HK)).toEqual(t0[0]);app.reiniciarMemoria();});
     test("con molestia hoy nunca se pide más que la última vez, en ningún ejercicio ni objetivo, y lo que ya bajaba sigue bajando",app=>{
-      const EX=app.ev("EX");let n=0,b=0;
+      const EX=app.ev("EX"),de=[0,0,0,0];let n=0,b=0;
       [K,"gym_tiron",G,A,"salud_fuerza_b"].forEach(k=>ids(app,k).filter(id=>EX[id].load===true||EX[id].load===false).forEach(id=>["masa","salud"].forEach(g=>[[7,4],[7,8],[7,12],[7,20],[40,12]].forEach(([d,r])=>{
         const w=EX[id].load?20:0,D=con(k,{[id]:[[d+7,5,w,r],[d,5,w,r]]},{},{rp_prefs:{goal:g}})();app.sembrar(D);const a=app.w.todayTarget(k,id);D.rp_pain={[id]:[HOY]};app.sembrar(D);const t=app.w.todayTarget(k,id);n++;
-        expect([id,g,d,r,t.w<=w,t.w<w||t.reps<=r,!!(t.subeCarga||t.extiende||t.serie||t.alt||t.banda||t.masDificil)]).toEqual([id,g,d,r,true,true,false]);
-        if(a.w<w){b++;expect([id,t.w,t.reps]).toEqual([id,a.w,a.reps]);}}))));
+        expect([id,g,d,r,t.w<=w,t.reps<=r,!!(t.subeCarga||t.extiende||t.serie||t.alt||t.banda||t.masDificil)]).toEqual([id,g,d,r,true,true,false]);
+        if(a.w<w){b++;expect([id,t.w,t.reps]).toEqual([id,a.w,Math.min(r,a.reps)]);}
+        /* por que bajaba se sigue sabiendo, y el radar (normal) mira la de siempre, sin lo de hoy */
+        const son=x=>["dolor","vuelta","descarga","fallos"].map(m=>!!x[m]);expect([id,g,d,r,son(t)]).toEqual([id,g,d,r,son(a)]);son(t).forEach((v,i)=>{if(v)de[i]=1;});
+        const s=app.w.todayTarget(k,id,undefined,true);expect([id,!!s.hoyDuele,/anotada hoy/.test(s.why)]).toEqual([id,false,false]);}))));
+      expect(de).toEqual([0,1,0,1]);
       expect(n).toBeGreaterThan(100);expect(b).toBeGreaterThan(5);app.reiniciarMemoria();});
     test("la primera vez y la semana de descarga dicen lo mismo de siempre, sin inventar cifras",app=>{
       app.sembrar(con(G,{},{[PI]:[0]})());expect(app.w.todayTarget(G,PI).nuevo).toBe(true);abre(app,con(G,{},{[PI]:[0]}),G,PI);expect(aviso(app)).toBe("Si te duele, para aquí");app.reiniciarMemoria();});

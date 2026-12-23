@@ -6,6 +6,7 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 
 | Unidad | Estado | Dónde se ve |
 |---|---|---|
+| v56 · A prueba de todo | publicada | Calendario → un entreno a medias · Inicio → «Tu semana» · «Agregar ejercicio» con una molestia anotada |
 | v55 · Pulido | publicada | Inicio → «Poner tu semana» · «Dejar para después» en plena rutina · contarle al entrenador lo que hiciste |
 | v54 · Con criterio | publicada | «Cambiar ejercicio» con la prensa ocupada · «Crear uno propio» con solo el nombre · Inicio → «Tu semana» |
 | v53 · Se ve y se encuentra | publicada | La lista y el modo guiado con letra grande · «Agregar ejercicio» · Progreso → Músculos, en salud |
@@ -25,6 +26,25 @@ _Se actualiza al cerrar cada unidad. Lo más reciente va primero._
 | v39 · Tus paseos y solo tus rutinas | publicada | Calendario → «Registrar actividad» · Ajustes |
 | v38 · Asistente por voz y Experiencia de uso | publicada | Rutina → «Dictar series» · Ajustes → Asistente · Inicio · Progreso · modo guiado |
 | v37 · Progresión inteligente | publicada | La propuesta de peso y repeticiones de cada ejercicio |
+
+## v56 en palabras simples
+
+**Qué cambia**
+
+- **Una semana que empieza un miércoles no te pide el lunes que ya pasó.** Cuentan los días que quedaban y lo que ya hubieras hecho.
+- **Un entreno a medias se puede contar como completo:** en el Calendario, tocando ese día. «Volver a medias» lo deja como estaba.
+- **Con una molestia anotada, lo que carga esa zona lo dice** en «Agregar» y en «Cambiar ejercicio», y en la lista de «Agregar» va detrás de lo demás. Al buscar por nombre sale en su orden, con el aviso.
+- **El visto de cada día es el de la fuerza que suma,** también si ese día hiciste postura.
+- **En un teléfono pequeño, los días de «Tu semana» van en dos filas** y se tocan sin apuntar.
+- **Tocar dos veces «Elige el peso»** ya no cierra el campo recién abierto.
+- **La app se recorrió a toques al azar,** más de cien mil con diez personas de ejemplo, y se arregló lo que salió: un enlace pegado en una nota ensanchaba la pantalla y dejaba la X fuera, un doble toque en «Deshacer» abría otra cosa, y salir de una rutina nueva a medio nombrar daba un aviso falso.
+- **Corregir una serie después de hablar con el entrenador** ya no la anota dos veces.
+- **Con una molestia, si ese día tocaba bajar de peso,** tampoco se piden más repeticiones que la última vez.
+- **«Deshacer» una serie borrada en pleno descanso** anuncia lo que de verdad viene.
+
+**Tus datos** entran igual.
+
+**Sin comprobar:** un teléfono de verdad y el entrenador con una clave de verdad.
 
 ## v55 en palabras simples
 

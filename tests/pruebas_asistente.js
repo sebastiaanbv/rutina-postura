@@ -1525,6 +1525,11 @@
       /* quitar una sigue valiendo, y entonces no hace falta decir nada mas */
       await revisa(app,D,[sube(app,K,PB),prop(K,PB,4,3,"Con menos recuperas mejor.")]);expect(filasRev(app)).toHaveLength(1);expect(app.texto("#iaRevCaja")).not.toContain("hiciste el");});
 
+    test("pasarse en un músculo no tapa el que falta: de cada uno cuenta hasta lo que el plan pone",app=>{
+      const di=(pe,es)=>app.w.iaRevSinNada({plan:{pecho:{n:10,hace:pe,hacer:true},espalda:{n:10,hace:es}},meta:{pecho:12,espalda:12},media:()=>0});
+      expect(di(4,20)).toBe("En las últimas semanas hiciste el 70 % de las series de tu plan: complétalo antes de sumar.");
+      expect(di(7,20)).toBe("Tu plan ya trae series de pecho que aún no haces: complétalo antes de sumar.");});
+
     test("lo que recibe: por músculo, lo que da el plan completo, cuánto de él hace y si toca sumar; y la instrucción de completarlo donde no",async app=>{
       let f=await revisa(app,hizo(app,[1,3]),[]);const t=f.llamadas[0].b.messages[0].content[0].text,W=app.w,una=x=>W.fmtC(Math.round(x*10)/10),N=app.ev("MUSCNAME"),G=W.muscGoal();
       expect(t).toMatch(/\(músculo \| últimos 7 días \| media de las últimas 4 semanas \| meta \| lo que da su plan completo \| cuánto de ese plan hace, en semanas enteras \| sumar\):/);

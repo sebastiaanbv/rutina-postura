@@ -467,6 +467,13 @@
       /* y sale donde se eligen: el plan de la semana y el registro del calendario */
       app.w.openPlan(0);expect(txt(app.$("#planBody"))).toContain("Torso corto");app.w.closePlan();await sinHojas(app);
       tab(app,"history");app.w.calPick(HOY);app.w.openCalLog();expect(txt(app.$("#planBody"))).toContain("Torso corto");app.w.closePlan();await sinHojas(app);app.reiniciarMemoria();});
+    /* al irse con el nombre a medio escribir, el campo avisa cuando la pantalla ya no esta (HU-109) */
+    test("vacía y con el nombre a medio cambiar: salir no falla ni dice que esa rutina no existe; con ejercicios, el nombre se guarda",async app=>{
+      const sal=async()=>{const el=app.$("#edNom");el.focus();el.value="Otro nombre";toca(app,app.$("#editor .icbtn"));await app.hasta(()=>app.activa()==="home",3000,"Inicio");el.dispatchEvent(new app.w.Event("change",{bubbles:true}));await app.espera(30);};
+      siembra(app,{});await nueva(app,"Torso corto");await sinHojas(app);await app.hasta(()=>app.activa()==="editor",3000,"el editor");await sal();
+      expect([app.$("#toast").classList.contains("show"),app.leer("rp_rutinas"),app.ev("borrador")]).toEqual([false,null,null]);
+      await nueva(app,"Torso corto");await sinHojas(app);await app.hasta(()=>app.activa()==="editor",3000,"el editor");const k=app.ev("curRoutine");app.w.agregaYPinta(k,"curl_barra");await quieto(app);await sal();
+      expect([app.leer("rp_rutinas").r[k].name,txt(app.$("#toast"))]).toEqual(["Otro nombre","Nombre cambiadoDeshacer"]);app.w.toastFuera();app.reiniciarMemoria();});
     test("copiada: trae un nombre que no choca, y se abre para editarla; el nombre que no vale se dice sin cerrar",async app=>{
       siembra(app,{});await nueva(app,null,E);await sinHojas(app);await app.hasta(()=>app.activa()==="editor",3000,"el editor");const k=app.ev("curRoutine");
       expect([app.ev("ROUTINES")[k].name,puestos(app,k)]).toEqual(["Mi Empuje",puestos(app,E)]);

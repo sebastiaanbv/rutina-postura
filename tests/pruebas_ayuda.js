@@ -40,7 +40,10 @@
         expect(q(sube,x)).toEqual([20,9,"Molestia anotada hoy"+donde+": 20 kg de ayuda × 9, sin subir"]);}
       /* sin ayuda ya, y lo que pedia mas ayuda (dos veces por debajo) se queda */
       expect(q([igual(2,0,8)],HOY)).toEqual([0,8,"Molestia anotada hoy: sin ayuda × 8, sin subir"]);
-      const dos=[igual(9,20,6),igual(2,20,6)],n=q(dos);expect(n[0]>20).toBe(true);expect(q(dos,HOY).slice(0,2)).toEqual(n.slice(0,2));app.reiniciarMemoria();});
+      const dos=[igual(9,20,6),igual(2,20,6)],n=q(dos);expect(n[0]>20).toBe(true);
+      /* tras una molestia se pidio una serie menos: con dos llenas, la sesion esta entera */
+      const menos=[igual(16,20,M),igual(9,20,M),ses(2,[20,M],[20,M])];expect(q(menos)[0]).toBe(20);expect(q(menos,{rp_pain:{[U]:[f(9)]}}).slice(0,2)).toEqual([15,min]);
+      expect(q(dos,HOY)).toEqual([n[0],6,"Molestia anotada hoy: "+app.w.fmtSet({w:0,a:n[0],reps:6},U)+", sin subir"]);app.reiniciarMemoria();});
     test("un cambio en pleno descanso no para el reloj, y lo que sigue se lee con su ayuda",async app=>{
       await abre(app,[igual(2,25,9)]);await registra(app);expect(!!app.$("#rarc")).toBe(true);const fin=app.ev("restEnds"),lee=()=>txt(app.$("#guided .gsig"));expect(lee()).toContain("25 kg de ayuda × 10");
       expect(app.w.ponEnRutina(T,"plancha").ok||app.w.ponEnRutina(T,"flexiones").ok).toBe(true);app.w.repinta();app.calma();

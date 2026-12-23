@@ -55,6 +55,9 @@
   var clic=HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click=function(){
     if(!this.hasAttribute("download"))return clic.apply(this,arguments);
+    /* el click de verdad se da igual: si la pagina se lo come (sordo), el navegador no baja nada y aqui tampoco */
+    var llega=false,oye=function(e){llega=!e.defaultPrevented;e.preventDefault();};
+    this.addEventListener("click",oye);clic.apply(this,arguments);this.removeEventListener("click",oye);if(!llega)return;
     var d={nombre:this.download,href:this.href,texto:null};W.__descargas.push(d);
     var lee=new FileReader();
     lee.onload=function(){d.texto=lee.result;};

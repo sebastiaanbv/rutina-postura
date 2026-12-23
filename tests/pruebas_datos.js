@@ -1660,6 +1660,13 @@
       app.$("#toast .tmsg").click();
       expect(app.$("#toast").classList.contains("show")).toBe(false);
       app.reiniciarMemoria();});
+    /* HU-109: el aviso que queda es mas corto, y el segundo toque de uno doble ya no cae en el sino en
+       lo que tapaba el boton: abria «Cómo se hace». Vale para cualquier aviso con boton */
+    test("el segundo toque de uno doble en Deshacer no llega a lo de debajo; el siguiente, sí",async app=>{
+      abrir(app);borrar(app,1);app.ev("sordoT=-Infinity");deshacer(app);
+      const mas=app.$("#guided [onclick*=openMas]");mas.click();
+      expect([!!app.$(".hoja.show"),filas(app).length]).toEqual([false,3]);
+      await app.espera(app.ev("SORDO_MS")+20);mas.click();expect(app.$(".hoja.show").id).toBe("masov");await app.cierraMas();app.reiniciarMemoria();});
     test("borrar y no deshacer la deja sin la serie",async app=>{
       const antes=abrir(app),ms=app.ev("DESHACER_MS");
       expect(ms).toBeGreaterThan(3999);
@@ -2041,10 +2048,18 @@
         dice=["NotAllowedError"];w.exportData();await avisa(app,"La copia con tus fotos está lista");
         expect(boton().textContent).toBe("Guardar");boton().click();await avisa(app,"Copia lista con tus 3 fotos");
         expect(await trae(2)).toEqual([true,true]);
-        dice=["NotAllowedError","NotAllowedError"];w.exportData();await avisa(app,"está lista");boton().click();
+        dice=["NotAllowedError","NotAllowedError"];w.exportData();await avisa(app,"está lista");app.ev("sordoT=-Infinity");boton().click();
         await avisa(app,"El teléfono no admite la copia con tus fotos");
-        expect(boton().textContent).toBe("Guardar sin fotos");boton().click();await avisa(app,"Copia lista, pero sin tus fotos");
+        expect(boton().textContent).toBe("Guardar sin fotos");
+        /* el segundo toque de uno doble en «Guardar» no la elige; el siguiente, si (HU-109) */
+        boton().click();expect(manda).toHaveLength(5);app.ev("sordoT=-Infinity");boton().click();await avisa(app,"Copia lista, pero sin tus fotos");
         expect(manda).toHaveLength(6);expect(await trae(5)).toEqual([false,false]);
+        /* y si ni asi deja compartir, queda en las descargas: el sordo del toque en el aviso no puede comerse el enlace */
+        dice=["NotAllowedError","NotAllowedError","NotAllowedError"];const n=w.__descargas.length;w.exportData();await avisa(app,"está lista");app.ev("sordoT=-Infinity");boton().click();
+        await avisa(app,"El teléfono no admite la copia con tus fotos");app.ev("sordoT=-Infinity");
+        boton().click();await avisa(app,"Compartir falló: la copia está en tus descargas");
+        expect(w.__descargas).toHaveLength(n+1);await app.hasta(()=>w.__descargas.length>n&&w.__descargas[n].texto!=null,9000,"el archivo");
+        const d=JSON.parse(w.__descargas[n].texto);expect([!!d.fotos,!!d.store.rp_fotos]).toEqual([false,false]);
       }finally{w.matchMedia=mm;delete nav.canShare;delete nav.share;}});
     real("24 fotos de 810 × 1080: la copia pesa lo que las fotos y un tercio más, y vuelve entera",async app=>{
       const l=[];for(let i=0;i<24;i++)l.push(foto("f"+i,3+i*14,["frente","perfil","espalda"][i%3]));
