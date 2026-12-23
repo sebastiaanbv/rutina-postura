@@ -14,7 +14,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v50 · tu entrenador (hito 20) | **PUBLICADA** 22-dic 19:48 (main e088904) | 2108 bien, 0 fallos; revisión: 3 rechazos y aprobada | nada; si falla con la clave real, va primero |
 | v52 · a tu ritmo (HU-96 y HU-97) | `main` 2b7b9d5, PR 146 y 147, Pages verde | **PUBLICADA** el 22-dic a las 21:40; avisado; 137, 138 e hito 21 cerrados | nada. Un arreglo suyo ya va en la v53 |
 | v53 · se ve y se encuentra (HU-98, 99 y 100) | `main` eaabb5f, PR 151 y 152, Pages verde | **PUBLICADA** el 22-dic a las 22:09; avisado; 143, 144, 145 e hito 22 cerrados | nada; lo que dejó su revisión ya está en `sprint/v54` |
-| v54 · con criterio (hito 23, tareas 148, 149 y 150) | base `sprint/v54` 525c095 (lo que dejó la revisión de la v53) y ramas `hu/101-pesos`, `hu/102-crear`, `hu/103-coherente`, un agente en cada una; reglas en `trabajo/BRIEF54.md` | en desarrollo | unir las tres en `sprint/v54`, renombrar a `app-v54.js` (`version53.py` adaptado), `CACHE` v42, resumen, suite, revisión, publicar |
+| v54 · con criterio (hito 23, tareas 148, 149 y 150) | `sprint/v54` con lo que dejó la revisión de la v53, la HU-102 unida y «Ponerlo» (propios de antes sin músculo); faltan `hu/101-pesos` y `hu/103-coherente`, un agente en cada una; reglas en `trabajo/BRIEF54.md` | en desarrollo | unir las dos, `version54.py`, resumen, suite, revisión, publicar |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**
@@ -35,6 +35,7 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 - **Un comparador de nombres único no se nota** (medido): descartado, y la v51 es solo mover el código.
 - **Ensayo del entrenador sin clave:** un agente hace de modelo con el texto que la app enviaría y la app valida (`trabajo/ensayo/`). No mide el costo ni reemplaza la prueba con la clave del dueño.
 
+Medido el 22-dic con dos años de registros y el procesador seis veces más lento: abrir 0,3 s (v52: 0,5), pestañas menos de 0,1 s, la primera entrada a Progreso 0,4 s, buscar 0,03–0,3 s. No hace falta trabajarla más.
 Medido antes (HU-94): récords 5 veces más rápido, Inicio de 80 a 50 ms; con el código aparte, abrir pasa de 974 a 676 ms en un procesador seis veces más lento.
 
 ## Encargo vigente (2026-12-22)
