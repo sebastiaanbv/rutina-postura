@@ -6890,6 +6890,26 @@ function openSetEdit(id,ri){const r=(loadLogs()[id]||[])[ri];if(!r)return;
     <button class="minibtn danger" onclick="saveSetEdit('${id}',${ri},true)">Borrar todo este registro</button>`
     :`<button class="btn" onclick="saveSetEdit('${id}',${ri})">${ic("check","sm")} Guardar nota</button>`}</div>`;
   abreHoja("planov");}
+/* v59: estas dos vivian en entrenador.js. A mano se corregian las series y no el dia: 600 por 60 dejaba sus 6.000 kg
+   y su récord en el Calendario para siempre */
+function entRecords(k,D,t,log,pr,ids){const T=today,G=loadLogs,S=sessLog,c=curRoutine,L=G(),antes={};
+  Object.keys(L).forEach(id=>{antes[id]=L[id].filter(r=>r.date<D||r.date===D&&(+r.t||0)<t);});
+  try{today=()=>D;loadLogs=()=>antes;sessLog=()=>log;curRoutine=k;return ids.reduce((l,id)=>prDeHoy(l,id),pr||[]);}
+  finally{today=T;loadLogs=G;sessLog=S;curRoutine=c;}}
+/* la entrada del calendario, otra vez al dia con las series de esa sesion */
+function entRehaz(x,D,k,id){const h=jget("rp_history",[]),e=h.find(y=>y.iso===x.iso&&y.key===k),t=Date.parse(x.iso),L=loadLogs(),log={},hay={};
+  if(!e)return false;
+  Object.keys(L).forEach(q=>L[q].forEach(r=>{if(r.date===D&&r.t===t){hay[q]=1;log[q]=r.sets||[];}}));
+  const ids=idsDe(e.ids).filter(q=>hay[q]).concat(Object.keys(hay).filter(q=>idsDe(e.ids).indexOf(q)<0));
+  if(!ids.length)return true;   /* de antes de los sellos: no se sabe cuales son suyas */
+  /* dijo que era una parte y ahora hay mas: vuelve a contar la regla de siempre */
+  if(e.completa===false&&ids.length>idsDe(e.ids).length)delete e.completa;
+  e.ids=ids;e.exDone=ids.length;e.sets=ids.reduce((n,q)=>n+log[q].length,0);
+  e.vol=Math.round(ids.reduce((n,q)=>n+log[q].reduce((m,s)=>m+(s.w||0)*(s.reps||0),0),0));
+  /* las que tocaban aquel dia no cambian por corregir lo hecho */
+  if(e.exBase!=null){const n=e.serBase;Object.assign(e,cuentaBase(k,ids,D,n!=null&&log));if(n!=null)e.serBase=n;}
+  const pr=entRecords(k,D,t,log,(e.pr||[]).filter(p=>p.id!==id),[id]);if(pr.length)e.pr=pr;else delete e.pr;
+  return jset("rp_history",h);}
 function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r=arr[ri];if(!r){closePlan();return;}
   const n0=notaDe(r),visto=!(r.sets||[]).length;
   if(all){if(!confirm("¿Borrar todas las series de este ejercicio ese día?"+(n0?" También se borra su nota.":"")))return;}
@@ -6906,10 +6926,12 @@ function saveSetEdit(id,ri,all){const logs=jget("rp_logs",{}),arr=logs[id]||[],r
   if(n)r.note=n;else delete r.note;
   if(sets.length)r.sets=sets;else if(all||!visto)arr.splice(ri,1);
   if(!arr.length)delete logs[id];
+  const foto=fotoClaves(["rp_logs","rp_history","rp_streak"]),nota=solo||visto&&!all,x=!nota&&r.t&&loadHist().find(e=>e.key===r.k&&Date.parse(e.iso)===r.t);
   /* sin sitio no se guardo nada: la hoja se queda, con lo escrito */
-  if(!jset("rp_logs",logs)){toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
+  if(!jset("rp_logs",logs)||x&&!entRehaz(x,r.date,r.k,id)){volverA(foto);toast("No cupo en el teléfono: la corrección no se guardó.",7000);return;}
+  if(!nota)recalcStreak();
   closePlan();setTimeout(renderHistory,0);
-  toast(solo||visto&&!all?(n?`${ic("check","sm")} Nota guardada`:"Nota borrada"):sets.length?`${ic("check","sm")} Series corregidas`:"Registro borrado");}
+  if(nota)toast(n?`${ic("check","sm")} Nota guardada`:"Nota borrada");else avisoFoto(sets.length?"Series corregidas":"Registro borrado",foto,"Como estaba",renderHistory);}
 /* ---- HU-121: las series de un dia apuntado a mano ----
    «Sin series anotadas ese día» solo se arreglaba contandoselo al entrenador: sin clave no habia salida. Salen los
    ejercicios de esa rutina con lo de la ultima vez ya puesto, se corrige y se guarda por el camino de

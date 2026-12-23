@@ -418,10 +418,6 @@ function entPonRegistro(a,rec){let i=a.length;while(i&&(a[i-1].date>rec.date||a[
 /* los records de una sesion guardada, con las reglas de siempre (prDeHoy), que
    miran «hoy» y «lo de antes»: se les presta la fecha D y el historial anterior a t.
    Todo seguido y con vuelta en finally: nadie mas lo ve */
-function entRecords(k,D,t,log,pr,ids){const T=today,G=loadLogs,S=sessLog,c=curRoutine,L=G(),antes={};
-  Object.keys(L).forEach(id=>{antes[id]=L[id].filter(r=>r.date<D||r.date===D&&(+r.t||0)<t);});
-  try{today=()=>D;loadLogs=()=>antes;sessLog=()=>log;curRoutine=k;return ids.reduce((l,id)=>prDeHoy(l,id),pr||[]);}
-  finally{today=T;loadLogs=G;sessLog=S;curRoutine=c;}}
 /* quita los vistos y la marca de volcado de k ese dia: ya no hay sesion que los explique */
 function entSinVistos(D,k,a){return ["rp_checks","rp_logged"].every(c=>{const o=jget(c,{}),v=(o[D]||{})[k];if(!v)return true;
   delete o[D][k];if(!Object.keys(o[D]).length)delete o[D];if(a){o[a]=o[a]||{};o[a][k]=Object.assign({},o[a][k],v);}return jset(c,o);});}
@@ -445,20 +441,6 @@ function entGuarda(k,D,ejs,hora,min,toda){const t=entSello(D,hora),hoy=D===today
   let i=0;while(i<h.length&&histStamp(h[i])>t)i++;h.splice(i,0,e);
   if(!jset("rp_logs",L)||!jset("rp_history",h.slice(0,HISTMAX))||antes&&!markLogged(D,k,Object.keys(antes)))return false;
   sessCommitted=t;if(hoy)completeDay();else recalcStreak();return i<HISTMAX;}
-/* la entrada del calendario, otra vez al dia con las series de esa sesion */
-function entRehaz(x,D,k,id){const h=jget("rp_history",[]),e=h.find(y=>y.iso===x.iso&&y.key===k),t=Date.parse(x.iso),L=loadLogs(),log={},hay={};
-  if(!e)return false;
-  Object.keys(L).forEach(q=>L[q].forEach(r=>{if(r.date===D&&r.t===t){hay[q]=1;log[q]=r.sets||[];}}));
-  const ids=idsDe(e.ids).filter(q=>hay[q]).concat(Object.keys(hay).filter(q=>idsDe(e.ids).indexOf(q)<0));
-  if(!ids.length)return true;   /* de antes de los sellos: no se sabe cuales son suyas */
-  /* dijo que era una parte y ahora hay mas: vuelve a contar la regla de siempre */
-  if(e.completa===false&&ids.length>idsDe(e.ids).length)delete e.completa;
-  e.ids=ids;e.exDone=ids.length;e.sets=ids.reduce((n,q)=>n+log[q].length,0);
-  e.vol=Math.round(ids.reduce((n,q)=>n+log[q].reduce((m,s)=>m+(s.w||0)*(s.reps||0),0),0));
-  /* las que tocaban aquel dia no cambian por corregir lo hecho */
-  if(e.exBase!=null){const n=e.serBase;Object.assign(e,cuentaBase(k,ids,D,n!=null&&log));if(n!=null)e.serBase=n;}
-  const pr=entRecords(k,D,t,log,(e.pr||[]).filter(p=>p.id!==id),[id]);if(pr.length)e.pr=pr;else delete e.pr;
-  return jset("rp_history",h);}
 /* la que quedo abierta otro dia: al empezar la de hoy se cierra con su fecha, y hay que decirlo.
    sessConflict tambien da esa si sigue en pantalla, pero la que estorba es solo la de hoy */
 const entVieja=()=>{const s=loadSess();return s&&s.date!==today()?s:null;},entOcupa=k=>{const o=sessConflict(k),s=entVieja();return o&&!(s&&s.key===o)?o:null;};
