@@ -1401,8 +1401,9 @@ function entPintaPaso(){const p=$("entPaso");if(p)p.textContent=entS.paso;}
 function entPieHTML(){return `<textarea id="entTxt" rows="1" aria-label="Escribe a tu entrenador" maxlength="${ENT_LARGO}" placeholder="Escribe o habla" autocomplete="off" enterkeyhint="send"></textarea>
   <button type="button" class="icbtn" id="entMic" onclick="entVoz()" aria-label="Hablar" aria-pressed="false">${ic("mic")}</button>
   <button type="button" class="icbtn entgo" id="entGo" onclick="entPulsa()" aria-label="Enviar">${ic("next")}</button>`;}
+/* sin nada que enviar va con aria-disabled y no disabled, que al vaciarse el campo le quitaba el foco */
 function entBoton(){const S=entS,g=$("entGo"),m=$("entMic"),t=$("entTxt");if(!g||!S)return;const p=!!S.fase;
-  g.innerHTML=ic(p?"close":"next");g.setAttribute("aria-label",p?"Cancelar":"Enviar");g.disabled=!p&&!t.value.trim();
+  g.innerHTML=ic(p?"close":"next");g.setAttribute("aria-label",p?"Cancelar":"Enviar");g.setAttribute("aria-disabled",String(!p&&!t.value.trim()));
   m.hidden=!iaVozCtor()||S.sinVoz;m.disabled=p||!iaEnLinea();m.classList.toggle("on",!!S.rec);m.setAttribute("aria-pressed",String(!!S.rec));m.setAttribute("aria-label",S.rec?"Escuchando. Toca para parar":"Hablar");}
 function entPulsa(){if(entS.fase)entCancela();else if(!entDoble())entEnvia();}
 function entCrece(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight+2,el.closest(".ovcard").clientHeight*.3)+"px";}

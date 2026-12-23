@@ -194,7 +194,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   html,body{margin:0;padding:0;color:var(--tx);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
     font-weight:var(--w-body);line-height:1.45;letter-spacing:-.01em;
-    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+    overflow-wrap:break-word}   /* un enlace pegado en una nota, o un nombre sin espacios, se parte: no ensancha la pagina */
   /* la raiz NO lleva tamaño: si lo fijara, 1rem dejaria de ser la letra del
      telefono y la escala no creceria nunca. El tamaño base va en body. */
   body{max-width:600px;margin:0 auto;min-height:100vh;min-height:100dvh;overflow-x:hidden;
@@ -935,7 +936,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
     background:linear-gradient(0deg,var(--bg) 62%,transparent)}
   /* en una fila mientras quepan: la segunda no roba 60 px a la lista */
   .cta2{display:flex;flex-wrap:wrap;gap:var(--s2)}
-  .cta2 .btn{width:auto;flex:3 1 auto} .cta2 .btn.sec{flex:1 1 auto}
+  .cta2 .btn{width:auto;flex:3 1 auto;overflow-wrap:anywhere} .cta2 .btn.sec{flex:1 1 auto}
   .ctanote{flex:1 0 100%;font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--primary-ink);text-align:center}
 
   /* ========================= MODO GUIADO ========================= */
@@ -1241,7 +1242,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   /* -1 px con la letra de serie; en em para que la cifra crezca entera con la
      letra y la consulta de abajo la mida igual a cualquier tamaño */
   .stepper .row b.pide{color:var(--primary-ink)}
-  .stepper .row b{flex:1 1 0;min-width:0;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
+  .stepper .row b{flex:1 1 0;min-width:0;overflow-wrap:normal;font-size:var(--t-xl);font-weight:var(--w-bold);letter-spacing:calc(-1em/26);cursor:pointer;text-align:center}
   /* Entre los dos botones de 48 px quedan 34 px a 320 de ancho: un "57.5" no
      cabia ya con la letra de serie y, pegado a los botones, empujaba el
      stepper de las reps fuera del margen; al 130 % pasaba hasta con un "12".
@@ -1715,7 +1716,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #masov .ovcard,#planov .ovcard,#swapov .ovcard{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* la hoja de conflicto nombra dos rutinas en un boton: puede ir a dos lineas */
   #planBody .btn{height:auto;min-height:54px;padding:var(--s2) var(--s4);line-height:1.25}
-  .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;
+  .planopt{display:flex;align-items:center;gap:11px;padding:12px;cursor:pointer;overflow-wrap:anywhere;
     font-weight:var(--w-med);font-size:var(--t-base);color:var(--tx);background:var(--card2)}
   .planopt .em{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;
     justify-content:center;background:var(--primary-tint);color:var(--primary-ink);flex:0 0 auto}
@@ -1790,7 +1791,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .exsitio p{margin:0;font-size:var(--t-sm);line-height:1.4;color:var(--tx2)}
   .exsitio .exacts,.edops{justify-content:flex-start}
   .exsitio .exact{padding:0 14px 0 0;text-align:left}
-  .ordena{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s3);margin:0 var(--s1) var(--s2);padding-block:var(--s1)} .ordena span{flex:1 1 12em} .ordena .exact{padding:0}
+  .ordena{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s3);margin:0 var(--s1) var(--s2);padding-block:var(--s1)} .ordena span{flex:1 1 12em;min-width:0} .ordena .exact{padding:0}
   /* el editor: el asa, la fila que se abre y sus botones */
   .ednom{margin:0 0 var(--s2)}
   #editor .hint{margin:0 0 var(--s3)} #editor .hint .ic{vertical-align:-2px}
@@ -1952,7 +1953,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entPie .icbtn{width:46px;height:46px;border-radius:50%}
   #entMic.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
   #entPie .entgo{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
-  #entPie .entgo:disabled{background:var(--sunk);color:var(--mut);border-color:var(--line)}
+  #entPie .entgo[aria-disabled=true]{background:var(--sunk);color:var(--mut);border-color:var(--line)}
   .entpanel{display:flex;flex-direction:column;align-items:stretch;gap:var(--s3)}
   .entpanel h3{margin:var(--s2) 0 0} .entpanel>.minibtn{align-self:flex-start;margin:0;min-height:44px}
   .enthist{list-style:none;margin:0;padding:0}

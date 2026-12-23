@@ -861,8 +861,10 @@ function toastCierra(){const f=toastFin;toastFin=null;if(f)f();}
    y el siguiente toque ya llega a lo de debajo; el de Deshacer sigue igual,
    para no perder el Deshacer por rozar su texto. El click de su boton
    tambien sube hasta aqui, y para entonces deshacerSerie() ya ha puesto
-   «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra */
-function toastToca(e){const el=e.currentTarget;if(toastFin||!el.classList.contains("show"))return;
+   «Serie recuperada», sin boton: no es un toque en ESE aviso y no lo cierra.
+   Ese aviso es mas corto: el segundo toque de uno doble caia en lo de debajo */
+function toastToca(e){const el=e.currentTarget;if(e.target.closest&&e.target.closest(".tact"))sordo();
+  if(toastFin||!el.classList.contains("show"))return;
   if(e.target.closest&&e.target.closest(".tact"))return;
   clearTimeout(toastT);el.classList.remove("show");}
 document.getElementById("toast").addEventListener("click",toastToca);
@@ -903,14 +905,16 @@ function enfocaTitulo(caja){const t=caja.querySelector(".ovhead .t,h1,h2");if(!t
    la pagina. Se llama ANTES de cambiar nada y mira al acabar el turno: si quien
    pinto ya lo puso en su sitio no hace nada; si no, va al mismo control recien
    pintado o, si ya no esta, al titulo de lo que se ve. de: a donde volver.
-   A un campo de escribir no: con el dedo abriria el teclado.
+   A un campo de escribir no: con el dedo abriria el teclado. Lo que abrio una hoja
+   puede no coger el foco (los pasos a la vista, en el guiado): de es entonces la
+   pagina, y va al titulo.
    en: el bloque que se repinta. Si el control ya no esta, el foco va al que
    queda en su sitio dentro del bloque, o al bloque, sin mover la pagina */
 let focoT=0,focoDe=null,focoVista=false,focoEn=null;
 const enfocables=b=>Array.from(b.querySelectorAll('button,a[href],select,input:not([type=file]),[tabindex="0"]')).filter(x=>!x.disabled&&x.getClientRects().length);
 function cuidaFoco(de,en){const f=de||document.activeElement,b=en&&$(en);
   if(b&&f&&b.contains(f))focoEn={id:en,i:Math.max(0,enfocables(b).indexOf(f))};
-  if(f&&f!==document.body&&(de||!focoDe))focoDe=f;
+  if(de||f&&f!==document.body&&!focoDe)focoDe=f;
   if((focoDe||focoVista)&&!focoT)focoT=setTimeout(ponFoco,0);}
 function ponFoco(){const de=focoDe,otra=focoVista,en=focoEn,a=hojaArriba(),caja=a?$(a.id):document.querySelector(".view.active"),ae=document.activeElement,
     /* un control recien escondido aun tiene el foco, y lo suelta en el siguiente fotograma */
@@ -3560,7 +3564,8 @@ function edCoge(e){const asa=e.currentTarget,fila=asa.closest(".ex"),caja=$("edi
       const foto=fotoRutinas(),r=mueveEnRutina(k,id,i,{calienta:cal});if(!r.ok){noSePudo(r);return;}
       recien=null;const y=scrollY;pintaEditor();scrollTo(0,y);avisaLista(`${esc(shortName(id))}, ahora el ${r.i+1}`,vuelveRutinas(foto));};
   f.classList.add("coge");caja.classList.add("moviendo");["pointermove","pointerup","pointercancel"].forEach(n=>document.addEventListener(n,n==="pointermove"?va:fin));raf=requestAnimationFrame(corre);}
-function edNombre(el){const k=curRoutine,foto=fotoRutinas(),r=guardaRutina({k:k,name:el.value});
+/* al salir con el nombre a medio escribir, el campo avisa con la pantalla ya cambiada: una nueva sin ejercicios ya se olvido */
+function edNombre(el){const k=curRoutine;if(!hayRutina(k))return;const foto=fotoRutinas(),r=guardaRutina({k:k,name:el.value});
   if(r.ok===false){noSePudo(r);el.value=(borrador&&borrador.k===k?borrador:ROUTINES[k]).name;return;}
   el.value=ROUTINES[k].name;if(rutinasGuardadas()[k])avisaLista("Nombre cambiado",vuelveRutinas(foto));}
 function edOriginal(){const k=curRoutine,foto=fotoRutinas(),r=rutinaOriginal(k);edId=recien=null;if(r.ok)pintaRutina(k,"Como venía en la app",foto);else noSePudo(r);}
@@ -6261,7 +6266,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
         +(c?`<button type="button" class="exact comp" data-c="${x.iso} ${x.key}" onclick="calCuenta('${x.iso}','${x.key}',${Number(x.mid)||0})">${c===1?"Contarlo como completo":"Volver a medias"}</button>`:"");
     return `<div class="dayblock"><div class="hitem" onclick="toggleDay(${i})" role="button" tabindex="0" aria-expanded="false">
       <div class="dot ${routColor(x.key)}">${ic(routIcon(x.key),"sm")}</div>
-      <div style="flex:1"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(x.name)}</div><div class="dt">${meta}</div>
       ${tot?`<div class="dt2">${tot}</div>`:""}</div>
       <div class="go">${rows.length?ic("right","sm"):""}</div></div>
       <div class="daydet" id="dd_${i}">${rows.length?rows.map(r=>`<div class="ddrow${r.sets.length?" series":""}"><span class="dn">${esc(shortName(r.id))}</span><span class="dv">${r.txt}</span>${r.sets.length||r.nota?`<button type="button" class="ddfix" onclick="openSetEdit('${r.id}',${r.ri})" aria-label="Corregir ${r.sets.length?"series":"la nota"} de ${esc(shortName(r.id))}">Corregir</button>`:""}</div>${r.nota?`<div class="ddnota">«${esc(r.nota)}»</div>`:""}`).join(""):`<div class="ddrow"><span class="dn">Sin series anotadas ese día.</span></div>`}</div>
@@ -6269,7 +6274,7 @@ function renderHistory(){const s=loadStreak(),idx=histIndex(),now=new Date();
         :(x.iso?`${tag}<button type="button" class="mdel" onclick="calSessDel('${x.iso}','${x.key}')">Borrar entreno</button></div>`:"")}</div>`;}).join("");
   b+=selA.map(x=>{const n=actNombre(x.tipo),m=x.min+" min";
     return `<div class="dayblock actblock"><div class="hitem"><div class="dot a">${ic("walk","sm")}</div>
-      <div style="flex:1"><div class="nm">${n}</div><div class="dt">${m}${x.int==="intensa"?" · intensa, cuenta "+actMin(x):""}</div></div></div>
+      <div style="flex:1;min-width:0"><div class="nm">${n}</div><div class="dt">${m}${x.int==="intensa"?" · intensa, cuenta "+actMin(x):""}</div></div></div>
       <div class="mrow"><span class="mtag">Fuera de la app</span><button type="button" class="mdel" onclick="calActDel('${x.date}',${Number(x.t)||0})" aria-label="Quitar ${n}, ${m}">Quitar</button></div></div>`;}).join("");
   $("histBody").innerHTML=b+"</div>";recolocaAviso(true);}
 
@@ -6290,7 +6295,7 @@ function tocaCal(f){const h=today(),v=f<h||f>masDias(h,13)||f===h&&hoyHecho()?nu
   if(v!=="rest"&&!ROUTINES[v])return "";
   const bt=(fn,t)=>`<button type="button" class="exact" onclick="${fn}">${t}</button>`,b=(sePasa(f)?bt(`pideDia('${f}')`,"Pasar a otro día"):"")+(f in loadSemana()?bt("semanaSiempre()","Volver a mi semana de siempre"):"");
   return `<div class="dayblock tocablock"><div class="hitem"><div class="dot ${v==="rest"?"rest":routColor(v)}">${ic(v==="rest"?"moon":routIcon(v),"sm")}</div>
-      <div style="flex:1"><div class="nm">${v==="rest"?"Descanso":esc(ROUTINES[v].name)}</div><div class="dt">${f===h?"Toca hoy":"Toca este día"}${una?" · solo esta vez":""}</div></div></div>${b?`<div class="mrow dos">${b}</div>`:""}</div>`;}
+      <div style="flex:1;min-width:0"><div class="nm">${v==="rest"?"Descanso":esc(ROUTINES[v].name)}</div><div class="dt">${f===h?"Toca hoy":"Toca este día"}${una?" · solo esta vez":""}</div></div></div>${b?`<div class="mrow dos">${b}</div>`:""}</div>`;}
 /* HU-95: el dia apuntado a mano se quedaba en «Sin series anotadas». El entrenador ya
    sabe guardarlas ahi: se le deja la frase empezada, salvo que haya otra a medias */
 function calSeries(k){return entFrase("Registra las series de "+ROUTINES[k].name+(calSel===today()?" de hoy: ":" del "+diaLargo(calSel)+": "));}
@@ -6458,7 +6463,7 @@ function toggleDay(i){const el=$("dd_"+i);if(el)el.previousElementSibling.setAtt
    vez que ese ejercicio sale en el guiado (Strong y Hevy la llaman nota fijada). */
 function loadNotes(){return jget("rp_notes",{});}
 function exNoteHTML(id){const n=loadNotes()[id];
-  return n?`<div class="exnote" onclick="editExNote('${id}')" role="button" tabindex="0">${ic("flag","xs")} <span style="flex:1">${esc(n)}</span><u>Editar</u></div>`
+  return n?`<div class="exnote" onclick="editExNote('${id}')" role="button" tabindex="0">${ic("flag","xs")} <span style="flex:1;min-width:0">${esc(n)}</span><u>Editar</u></div>`
     :`<button type="button" class="exnote add" onclick="editExNote('${id}')">${ic("plus","xs")} Nota fija: ajuste de máquina, agarre…</button>`;}
 /* ---- nota de hoy por ejercicio (HU-33) ----
    Lo que paso hoy («asiento en 4», «con la polea de la izquierda»), aparte de la

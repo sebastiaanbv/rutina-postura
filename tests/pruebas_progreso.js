@@ -1277,6 +1277,8 @@
       /* escribir no repinta el campo: el foco y lo escrito siguen */
       expect(app.$("#ejq")===campo&&app.doc.activeElement===campo).toBe(true);
       busca("<b>x");expect(filas()).toEqual([]);expect(texto(app.$("#ejFilas"))).toBe("Ninguno con «<b>x».");expect(app.$("#ejFilas b")).toBe(null);
+      /* lo buscado cabe aunque no tenga por donde partirse (HU-109) */
+      busca("a".repeat(300));expect(texto(app.$("#ejFilas")).length).toBeGreaterThan(300);expect(app.doc.documentElement.scrollWidth<=app.w.innerWidth).toBe(true);
       busca("");expect(filas()).toHaveLength(app.ev("EJ_CORTA"));
       const zs=app.$$("#ejHechos [data-z]").map(b=>b.dataset.z);expect(zs.length).toBeGreaterThan(1);
       /* entre todas, cada ejercicio una vez */

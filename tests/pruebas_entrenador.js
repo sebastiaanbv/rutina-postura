@@ -70,7 +70,7 @@
       expect(charla(app)).toContain("Sin conexión");
       suelta(app);app.$("#entGo").click();await app.hasta(()=>/necesita internet/.test(app.texto("#toast")),2000,"el aviso");expect([el.value,app.ev("entS.vista.length"),app.ev("entS.fase"),f.ll.length]).toEqual(["hola",0,"",0]);
       delete n.onLine;app.w.dispatchEvent(new app.w.Event("online"));
-      expect(app.$("#entGo").disabled).toBe(false);expect(app.$("#entTxt").value).toBe("hola");expect(f.ll.length).toBe(0);});
+      expect(app.$("#entGo").getAttribute("aria-disabled")).toBe("false");expect(app.$("#entTxt").value).toBe("hola");expect(f.ll.length).toBe(0);});
 
     /* el SDK de vendor/ de verdad, con las respuestas en trozos como las manda la API y un
        fetch de mentira. La API rechaza una charla a la que se le cambio algo de atras: cada
@@ -807,7 +807,7 @@
       await app.arrancar(conIA(F.dueno));falsa(app);const n=libre(app,k,2),D=F.fecha(n);
       apunta(D);await sale();suelta(app);conBoton(app).click();await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,5000,"la frase");
       const el=app.$("#entTxt"),frase="Registra las series de Pierna del "+app.w.diaLargo(D)+": ";
-      expect([el.value,el.selectionStart,app.doc.activeElement===el,app.$("#entGo").disabled]).toEqual([frase,frase.length,true,false]);
+      expect([el.value,el.selectionStart,app.doc.activeElement===el,app.$("#entGo").getAttribute("aria-disabled")]).toEqual([frase,frase.length,true,"false"]);
       await di(app,frase+"hack 3 de 10 con 80",propon([ses(D,[{ejercicio_id:"hack_squat",series:veces(3,s(80,10))}],{rutina:k})]));await aplica(app);
       expect((app.w.histIndex()[D]||[]).filter(x=>x.key===k).map(x=>!!x.manual)).toEqual([false]);
       /* lo que estaba a medio escribir no se pisa */
@@ -834,7 +834,7 @@
       app.$("#addq").value="remo mancuerna";app.w.addExList(K);expect(!!pide(app)).toBe(false);app.$("#addq").value="";app.w.addExList(K);expect(!!pide(app)).toBe(false);
       app.$("#addq").value="patinar en el parque";app.w.addExList(K);suelta(app);pide(app).click();await app.hasta(()=>app.$("#entTxt")&&app.$("#entTxt").value,5000,"la frase");
       const el=app.$("#entTxt"),frase="Agrega a Empuje este ejercicio: patinar en el parque. ";
-      expect([el.value,el.selectionStart,app.doc.activeElement===el,app.$("#entGo").disabled,app.$("#swapov").classList.contains("show")]).toEqual([frase,frase.length,true,false,false]);
+      expect([el.value,el.selectionStart,app.doc.activeElement===el,app.$("#entGo").getAttribute("aria-disabled"),app.$("#swapov").classList.contains("show")]).toEqual([frase,frase.length,true,"false",false]);
       /* lo que estaba a medio escribir no se pisa */
       app.w.history.back();await app.hasta(()=>!app.$("#entov").classList.contains("show"),3000,"que cierre");await app.espera(60);
       app.$("#entTxt").value="oye, una duda";await agrega(app,"patinar en el parque");suelta(app);pide(app).click();await app.hasta(()=>app.$("#entov").classList.contains("show"),3000,"la hoja");await app.espera(60);
@@ -1268,6 +1268,11 @@
         [...card(app).querySelectorAll(".mchip")].forEach(x=>expect(x.offsetHeight).toBeGreaterThan(43));}}
       finally{f.style.width="400px";app.doc.documentElement.style.removeProperty("font-size");}
       suelta(app);const b=card(app).querySelector(".mchip");b.focus();b.click();await app.espera(30);expect((app.doc.activeElement||{}).textContent).toBe(LA);});
+    test("enviar con el foco en el botón no lo pierde: ni mientras responde ni al vaciarse el campo; apagado, no envía",async app=>{
+      const f=await listo(app),g=app.$("#entGo");expect(g.getAttribute("aria-disabled")).toBe("true");suelta(app);g.focus();g.click();await app.espera(30);expect([f.ll.length,app.doc.activeElement===g]).toEqual([0,true]);
+      const el=app.$("#entTxt");el.value="hola";el.dispatchEvent(new app.w.Event("input"));expect(g.getAttribute("aria-disabled")).toBe("false");let en;f.cola.push(()=>{en=app.doc.activeElement===g;return dice("Hola.");});
+      suelta(app);g.focus();g.click();await app.hasta(()=>f.ll.length&&!app.ev("entS.fase"),5000,"la respuesta");await app.espera(30);
+      expect([en,app.doc.activeElement===g,g.getAttribute("aria-disabled"),g.getAttribute("aria-label")]).toEqual([true,true,"true","Enviar"]);});
   });
 
   escenario("Entrenador · con el SDK de verdad (HU-89)",F.dueno,()=>{

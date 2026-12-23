@@ -724,7 +724,13 @@ apunta una serie**: lo que se registra, se registra mirando.
   es `inert`, Escape cierra la de encima y al cerrarla vuelve a donde estaba. Al cambiar de pantalla va
   al encabezado. Todo lo que se repinta con `innerHTML` llama antes a `cuidaFoco()`: el foco vuelve al
   mismo control o, si ya no está, al que queda en su sitio, sin mover la página. A un campo de escribir
-  no vuelve solo, porque abriría el teclado.
+  no vuelve solo, porque abriría el teclado. Una hoja abierta desde algo que no coge el foco (los pasos
+  del guiado) también lo deja en el encabezado al cerrarse con el atrás, y el botón de enviar al
+  entrenador se apaga con `aria-disabled`, no con `disabled`, que lo soltaba (HU-109).
+- **Lo que escribe la persona se parte si no cabe** (HU-109). `overflow-wrap:break-word` va en la raíz:
+  un enlace pegado en «Nota fija» o un nombre de una sola palabra ensanchaba la página entera. Donde el
+  texto comparte fila (`.planopt`, el botón «Empezar …») hace falta `anywhere`, o un `min-width:0` en su
+  caja. La cifra de los pesos no se parte (`.stepper .row b`): se desplaza dentro de su campo.
 - **Encabezados y título**: cada pantalla y cada hoja tiene su `h1` o `h2`, las secciones también, y
   `document.title` dice la pantalla. Cómo se ven lo dice la clase, no la etiqueta.
 - **Lector de pantalla**: el visto es `role="checkbox"` con `aria-checked`; los tres interruptores
@@ -2127,7 +2133,8 @@ en Inicio y en cada hoja, y al revés.
 
 **Un toque doble no deshace lo guardado.** Al guardar en el calendario, el «Deshacer» del aviso o un
 «Quitar» de la página quedaban bajo el mismo dedo y el segundo toque lo borraba. `sordo()` deja la
-app sin recibir toques 600 ms después de guardar desde una hoja. El aviso de hacer una copia cuenta
+app sin recibir toques 600 ms después de guardar desde una hoja, y después de tocar el botón de
+un aviso (`toastToca`, HU-109): el que queda es más corto y el segundo toque caía en lo de debajo. El aviso de hacer una copia cuenta
 también las actividades.
 
 Publicar v39: `VERSION` pasa a «v39 · tus paseos y solo tus rutinas» y **`CACHE` se queda en `mi-rutina-v33`**: `sw.js` y los
