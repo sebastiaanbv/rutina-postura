@@ -393,6 +393,19 @@
       expect(res(f,3)).toContain("carga la zona");expect(JSON.stringify(f.ll[2].messages.slice(-1))).toContain("Habla de dolor");
       expect(!!ultima(app)).toBe(false);});
 
+    /* HU-134: a mano se podian cambiar las repeticiones de uno que ya esta en la rutina, y con el entrenador no */
+    test("cambia las repeticiones o el tiempo de uno de la rutina: con los topes de a mano, y sin subir la carga donde hay una molestia (HU-134)",async app=>{
+      const pide=(e,o,k)=>propon([Object.assign({tipo:"dosis",rutina:k||"gym_empuje",ejercicio_id:e,series:null,descanso_s:null,reps:null,segundos:null},o)]),P="press_banca_db";
+      const va=async(D,c)=>{const f=await listo(app,D),n=f.ll.length;await di(app,"cámbialo",c,dice("Listo."));return ultima(app)?app.$$("#entLog .entcard").pop().textContent.replace(/\s+/g," "):res(f,n+1);},sano=()=>{const D=F.dueno();D.rp_pain={};return D;},
+        duele=()=>{const D=sano();D.rp_pain={[P]:[F.fecha(-3)]};return D;};
+      let t=await va(sano,pide(P,{reps:12}));expect(t).toMatch(/Repeticiones ?\d+ ?12/);expect(t).toContain("El peso lo pone la app para esas repeticiones.");expect(app.leer("rp_doses")&&(app.leer("rp_doses").gym_empuje||{})[P]).toBeFalsy();
+      expect(await va(sano,pide(P,{reps:80}))).toContain("de 1 a 60 repeticiones");expect(await va(sano,pide(P,{segundos:40}))).toContain("va por repeticiones, no por tiempo");
+      expect(await va(sano,pide("equilibrio_unipodal",{segundos:60},"salud_fuerza_a"))).toContain("lo sube la app");
+      expect(await va(sano,pide("respiracion_diafragmatica",{reps:10},"salud_fuerza_a"))).toContain("da segundos, no repeticiones");
+      /* con peso, menos repeticiones es mas kilos: con una molestia no; mas repeticiones con menos peso, si */
+      expect(await va(duele,pide(P,{reps:5}))).toContain("menos repeticiones es más peso");expect(await va(duele,pide(P,{reps:15}))).toMatch(/Repeticiones ?\d+ ?15/);
+      app.reiniciarMemoria();});
+
     test("nombrar la rutina Tirón no es quejarse; un tirón en la espalda, sí",async app=>{
       const mas=()=>propon([{tipo:"dosis",rutina:"gym_tiron",ejercicio_id:"jalon_pecho",series:5,descanso_s:null}]);
       let f=await listo(app);await di(app,"súbele una serie al jalón del día de tirón",mas());
@@ -874,6 +887,8 @@
       ["descarga",{tipo:"descarga",accion:"empezar"},a=>!!a.w.descargaViva()],
       ["grupos",null,a=>a.w.gruposVisibles().length===1],
       ["no hacer",{tipo:"no_hacer",ejercicio_id:"fondos_paralelas",motivo:"gusto"},a=>!!a.w.noHaces().fondos_paralelas],
+      ["dosis: repeticiones",{tipo:"dosis",rutina:"gym_empuje",ejercicio_id:"press_banca_db",series:null,descanso_s:null,reps:12,segundos:null},a=>{const d=a.w.dose("gym_empuje","press_banca_db",true),g=JSON.stringify(a.leer("rp_doses").gym_empuje.press_banca_db);return d.reps===12&&g==='{"reps":12}'&&a.w.rangoEn("gym_empuje","press_banca_db")[0]===12;}],
+      ["dosis: segundos",{tipo:"dosis",rutina:"salud_fuerza_a",ejercicio_id:"respiracion_diafragmatica",series:null,descanso_s:null,reps:null,segundos:180},a=>a.w.dose("salud_fuerza_a","respiracion_diafragmatica",true).holdSec===180],
       ["dosis",{tipo:"dosis",rutina:"gym_empuje",ejercicio_id:"press_banca_db",series:5,descanso_s:150},a=>a.w.dose("gym_empuje","press_banca_db",true).sets===5&&a.w.dose("gym_empuje","press_banca_db",true).rest===150]];
     /* sin molestias anotadas: la del hombro frena subir el press de pecho, y eso se prueba aparte */
     const sano=()=>{const D=F.dueno();delete D.rp_pain;return D;};

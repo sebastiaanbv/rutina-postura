@@ -784,16 +784,23 @@ const ENT_TIPOS={
       const a=dose(k,id,true).sets,b=c.series==null?dose(k,por,true,por===o?null:o).sets:c.series;
       return {t:"Cambio en "+entRut(k),l:[["Ejercicio",entNom(id),entNom(por)]].concat(a!==b?[["Series",String(a),String(b)]]:[]),n:["Para siempre. Lo que ya registraste se queda."]};},
     h:c=>cambiaEj(c.rutina,origenDe(c.rutina,c.ejercicio_id,SIEMPRE),c.por_id)&&entPonSer(c.rutina,c.por_id,c.series)},
-  dosis:{d:"Para siempre: series y descanso de un ejercicio en una rutina. Lo que no cambie, null.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_J.nul(ENT_J.i("De 1 a 6.")),descanso_s:ENT_J.nul(ENT_J.i("Segundos, de 0 a 300."))},
+  dosis:{d:"Para siempre: series, repeticiones y descanso de un ejercicio en una rutina. Lo que no cambie, null.",p:{rutina:ENT_RUT,ejercicio_id:ENT_ID,series:ENT_J.nul(ENT_J.i("De 1 a 6.")),descanso_s:ENT_J.nul(ENT_J.i("Segundos, de 0 a 300.")),
+      reps:ENT_J.nul(ENT_J.i("Las del primer día: con «de 12 a 15», 12.")),segundos:ENT_J.nul(ENT_J.i("En los que van por tiempo, en vez de reps."))},
     v(c){const k=c.rutina,id=c.ejercicio_id;if(!entHayR(k))return entE(entSinR);if(!entHay(id)||effList(k,SIEMPRE).indexOf(id)<0)return entE(id+" no está en esa rutina");
-      const d=dose(k,id,true),s=c.series,r=c.descanso_s,l=[];
+      const d=dose(k,id,true),s=c.series,r=c.descanso_s,l=[],n=["Para siempre."],mal=crRango(c,id);
       if(s!=null&&!iaEnRango(s,1,6,true)||r!=null&&!iaEnRango(r,0,300,true))return entE("las series van de 1 a 6 y el descanso de 0 a 300 segundos");
+      if(mal)return entE(mal);if(c.segundos!=null&&EX[id].progTime)return entE("el tiempo de "+entNom(id)+" lo sube la app cuando ya lo domina");
+      /* con peso, menos repeticiones es mas kilos; sin el, lo que carga es hacer mas o aguantar mas */
+      const u=crPorTiempo(id)?["holdSec","Tiempo",c.segundos]:["reps","Repeticiones",c.reps],x=u[2],pesa=EX[id].load===true;
+      if(x!=null&&(pesa&&u[0]==="reps"?x<d.reps:x>d[u[0]])){const v=entVeto(id);if(v)return entE(v);
+        if(!sinDolor(id))return entE("hay una molestia anotada en lo que trabaja "+entNom(id)+": "+(pesa&&u[0]==="reps"?"menos repeticiones es más peso":"no se le suma")+" hasta que mejore. Si ya pasó, lo cambia a mano en la rutina");}
       if(s>d.sets&&entVeto(id))return entE(entVeto(id));
       if(s>d.sets&&!sinDolor(id))return entE("hay una molestia anotada en lo que trabaja "+entNom(id)+": no se le suma hasta que mejore. Si ya pasó, lo sube a mano en la rutina");
       if(r!=null&&r<d.rest&&entCargaZona(id))return entE("descansar menos carga más, y "+entNom(id)+" carga la zona de la que se queja");
-      if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(r!=null&&r!==d.rest)l.push(["Descanso",crSeg(d.rest),crSeg(r)]);
-      return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:["Para siempre."]}:entE("ya está así");},
-    h(c){const p={};if(c.series!=null)p.sets=c.series;if(c.descanso_s!=null)p.rest=c.descanso_s;return setDose(c.rutina,c.ejercicio_id,p);}},
+      if(s!=null&&s!==d.sets)l.push(["Series",String(d.sets),String(s)]);if(x!=null&&x!==d[u[0]]){l.push([u[1],u[0]==="reps"?String(d.reps):crSeg(d.holdSec),u[0]==="reps"?String(x):crSeg(x)]);if(pesa&&u[0]==="reps")n.push("El peso lo pone la app para esas repeticiones.");}
+      if(r!=null&&r!==d.rest)l.push(["Descanso",crSeg(d.rest),crSeg(r)]);
+      return l.length?{t:entNom(id)+", en "+entRut(k),l:l,n:n}:entE("ya está así");},
+    h:c=>crDosis(c.rutina,c.ejercicio_id,c)},
   plan_semana:{d:"Lo que toca cada día de todas las semanas. Solo los días que cambian.",
     p:{dias:ENT_J.l(ENT_J.o({dia:ENT_J.e(DOWLONG,"Día."),toca:ENT_J.s("Clave de rutina, o "+Object.keys(ENT_PLAN).join(", ")+".")}),"Los que cambian.")},
     v(c){const l=entPlanDe(c);if(l.e)return l;const p=loadPlan(),q=l.p,d=[0,1,2,3,4,5,6].filter(i=>(p[i]||null)!==q[i]);
