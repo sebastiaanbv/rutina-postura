@@ -1378,7 +1378,7 @@ function deAnoche(n){const a=new Date(n);a.setDate(a.getDate()-1);const ayer=ds(
   return nocheS&&!nocheS.repaso&&nocheS.f===ayer&&n-nocheS.t<QUIETA_MS?ayer:null;}
 /* se volvio a abrir la que ese dia ya se guardo y no hay nada nuevo: no es un entreno, y no sujeta el dia */
 function soloRepaso(s){const g=loggedOn(s.date,s.key);
-  return Object.keys(g).length>0&&!Object.keys(s.log||{}).some(id=>s.log[id].length)&&!Object.keys(campoSess(s,"holds")).some(id=>pasosHold(s,id).length)&&!Object.keys(checksOn(s.date,s.key)).some(id=>!g[id]);}
+  return Object.keys(g).length>0&&!Object.keys(s.log||{}).some(id=>s.log[id].length)&&!Object.keys(campoSess(s,"holds")).some(id=>!g[id]&&pasosHold(s,id).length)&&!Object.keys(checksOn(s.date,s.key)).some(id=>!g[id]);}
 /* ese dia, como fecha: para la semana, el mes y lo que se cuenta hacia atras */
 function diaHoy(){return dlocal(today());}
 /* "AAAA-MM-DD" a medianoche LOCAL. new Date("2026-09-23") la lee como UTC, y

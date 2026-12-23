@@ -565,6 +565,11 @@
       await en(app,"23:57",()=>{app.w.openRoutine(M);app.w.enterGuided();app.w.ensureSess(M,"guided");const i=app.ev("steps").findIndex(x=>x.id===id);app.ev("stepi="+i);expect(app.ev("steps[stepi].side")).toBe("izq");app.w.guardaHold(true,30);});
       await en(app,"00:02",()=>{expect(app.w.today()).toBe(L);app.ev("stepi++");app.w.guardaHold(true,30);app.w.markCheck(M,id,true);expect([Object.keys(app.leer("rp_checks")),app.leer("rp_holds")[id].map(x=>[x.date,x.side])]).toEqual([[L],[[L,"izq"],[L,"der"]]]);},"2026-12-21");
       app.reiniciarMemoria();app.sembrar({});});
+    test("repetir de noche un cronómetro que ya estaba guardado es repasar: no sujeta el día",async app=>{
+      const M="postura_movilidad",id="elevador_escapula",D=sin(F.dueno());app.reiniciarMemoria();
+      await en(app,"21:00",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(M);app.w.enterGuided();ids(app).forEach(x=>app.w.markCheck(M,x,true));app.w.finish();app.w.exitToHome();});
+      await en(app,"23:50",()=>{app.w.openRoutine(M);app.w.enterGuided();app.w.ensureSess(M,"guided");app.ev("stepi="+app.ev("steps").findIndex(x=>x.id===id));app.w.guardaHold(true,30);});
+      await en(app,"00:30",()=>{expect(app.w.today()).toBe("2026-12-21");},"2026-12-21");app.reiniciarMemoria();app.sembrar({});});
     test("«Deshacer» de una serie de anoche no la mete en el entreno de hoy: lo dice, y las dos listas quedan bien",async app=>{
       const D=sin(F.dueno());let id;app.reiniciarMemoria();
       await en(app,"23:35",()=>{app.sembrar(D);app.w.mergeCustom();app.w.openRoutine(K);app.w.enterGuided();id=ids(app).find(i=>app.ev("EX")[i].load===true);[10,11].forEach(r=>app.w.apuntaSerie(id,40,r,null,null));});
