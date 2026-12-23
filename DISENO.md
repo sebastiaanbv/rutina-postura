@@ -366,8 +366,18 @@ sitio, que se explica bajo su fila.
 - **Cada fila enseña su dibujo**, que se pide al acercarse. Mientras llega se ve el icono del aparato, no el mapa: cien
   mapas pesan más que la lista entera.
 - **El formulario propio cabe en una pantalla.** Al escribir el nombre busca su dibujo (`figuraPara`) y, con él, viene
-  puesto lo demás. Lo que la persona ya tocó no se le cambia; un nombre que no es de ninguno deja los valores de
-  partida. Aparato, otros músculos, video y pasos van en «Más detalles», que se abre solo si hay un error dentro.
+  puesto lo demás. Lo que la persona ya tocó no se le cambia. Todo se lee en **una línea** («Cuádriceps · también glúteo ·
+  Máquina · 3 × 10 · descanso 2:30 min») que es el título de lo plegado: «Cambiar» la abre. Se abre sola si hay un error dentro.
+- **Los datos no dependen del dibujo** (HU-102). Casi ningún nombre de gimnasio tiene uno que sea de verdad el suyo, y sin él
+  quedaba sin músculo: no sumaba a la semana ni tenía relevos. Sin dibujo, `deduceEj` saca de las palabras el músculo, el
+  aparato y el patrón, y del patrón, las series, el descanso y los otros músculos (los que comparte la mayoría de los suyos en la
+  biblioteca). **Manda lo que dice el nombre, no el más parecido del buscador**: a «Curl en máquina» le sale el curl femoral.
+  Un dibujo ajeno no se pone nunca: se ve el mapa, con «Elegir animación» y «Poner un video».
+- **Si el nombre no dice el músculo, no se adivina: se pregunta solo eso**, con un toque, entre los que pueden ser («Press
+  hammer»: pecho u hombro) o entre los más corrientes, con «Otro» y «No lo sé». Sale al dejar de escribir; al tocar «Crear» sin
+  contestar se crea en cuanto se contesta. Cardio, movilidad, estirar y equilibrio no preguntan: no suman series.
+- **Las palabras viven en `BIB_DICE`**, de lo concreto a lo general, y gana la primera. Hay 62 nombres de verdad en la prueba, con
+  los que no se deben deducir, y toda la biblioteca de control: si se añade una regla, no puede dar a ninguno un músculo ajeno.
 - **La animación se puede elegir a mano, cambiar o quitar.** Elegida a mano, el nombre ya no la cambia. A un ejercicio que
   ya existía no le toca sus series ni sus pasos.
 
@@ -4210,4 +4220,5 @@ y otros nombres, músculos, aparato, patrón, dosis de partida y pasos. Pesa 30 
   falta y no está en `EQ` (pesa rusa, lazo, rueda): «sin equipo» excluye los que lo llevan.
 - **`buscaBib(texto,{eq,p,pat})`** pide que casen todas las palabras; `buscaTodo(texto)` hace lo mismo con los de la app
   y los tuyos dentro y, si ninguno las tiene todas, da los más parecidos (`.casi`). **`figuraPara({nombre,p,eq,pat})`**
-  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba.
+  da el dibujo de un ejercicio nuevo, o `null`: ante la duda calla, por lo mismo que arriba. **`deduceEj(nombre,{zona,eq,casa})`** da
+  sus datos sin dibujo (HU-102): si el nombre no aclara el músculo, viene vacío y con `entre`, los que pueden ser.
