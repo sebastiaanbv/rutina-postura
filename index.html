@@ -480,6 +480,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .streak.sube .n{animation:stageIn var(--dur-pop) var(--ease-enter)}
   @keyframes latido{50%{transform:scale(1.25)}}
   .streak .wkring{display:inline-flex}
+  .streak .wkmoon{display:inline-flex;color:var(--mut)}   /* la semana de descanso (HU-115), en el sitio del anillo */
   /* barra de sobrecarga: la franja marca lo esperable, no el 100% */
   .ovbar{position:relative;height:8px;border-radius:var(--r-pill);background:var(--sunk);
     margin-top:9px;overflow:hidden}
@@ -1201,6 +1202,8 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   @keyframes destello{50%{opacity:.35}}
   .nextup{text-align:center;font-size:var(--t-sm);font-weight:var(--w-semi);
     color:var(--mut);margin:var(--s1) 0 var(--s2)}
+  /* HU-112: lo que se ofrece para la serie que viene, bajo ella y centrado como ella */
+  #guided .gsig .oferta{justify-content:center;text-align:center;margin-bottom:var(--s2)}
   .gsig .nextup{font-size:var(--t-md);color:var(--tx2)} .gsig .nextup b{color:var(--tx);font-weight:var(--w-bold);display:inline-block}
   /* cada paso del guiado entra con un gesto corto en vez de aparecer de golpe */
   .stage{animation:stageIn var(--dur-tap) var(--ease-enter)}
@@ -1486,6 +1489,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .hsem{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(8em,34%),1fr));gap:0 var(--s4);margin:4px 0 var(--s2);color:var(--hero-tx);font-size:var(--t-base)}
   .hsem>div{grid-column:1/-1;font-weight:var(--w-semi)}
   .hsem b{display:block;font-size:var(--t-title);font-weight:var(--w-bold);letter-spacing:-.5px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hsem .hdes{margin-bottom:10px}
   .hsem .ovbar{display:block;margin:6px 0 4px;background:rgba(255,255,255,.14)} .hsem .ovbar i{background:var(--hero-accent)}
   /* HU-39: el indice por zonas; las que no caben bajan de linea */
   .fzonas{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2em,1fr));gap:var(--s2);margin:var(--s2) 0;font-size:var(--t-sm)}
@@ -1932,7 +1936,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   .entcam+.entcam{border-top:1px solid var(--line);padding-top:var(--s3)}
   .entcab{display:flex;align-items:flex-start;gap:var(--s2)} .entcab>b{flex:1;min-width:0;font-size:var(--t-lead)}
   .entcab .del{flex:0 0 44px;height:44px;margin:-12px -10px -8px 0;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--mut);cursor:pointer}
-  #entLog .entcam ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  #entLog .entcam ul,#entLog .entcu ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
   .entcam li{display:flex;flex-wrap:wrap;gap:0 var(--s2);align-items:baseline}
   .entcam li .q{flex:1 1 7em;min-width:0;color:var(--tx2)}
   .entcam li .v{flex:1.2 1 9em;min-width:0}
@@ -1945,7 +1949,7 @@ try{var _t=JSON.parse(localStorage.getItem("rp_theme"))||"auto";
   #entLog .crej+ul:empty{display:none} #entLog .crej+ul{margin-top:var(--s3)}
   .crfig{float:right;width:88px;height:88px;margin:6px 0 var(--s2) var(--s3)}
   .crfig+ul{overflow:hidden} .crfig~.fh,.crfig~details{clear:both}
-  .entcam details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
+  .entcam details,.entcu details{margin-top:6px} .crpasos{margin:0;padding-left:1.4em} .crpasos li{display:list-item} .crpasos li+li{margin-top:4px}
   .entcard .acc{display:flex;flex-wrap:wrap;gap:var(--s2)}
   .entcard .acc .btn{flex:2 1 9em;width:auto;margin:0;height:auto;min-height:50px;padding:var(--s2) var(--s3)} .entcard .acc .btn.sec{flex:1 1 7em}
   .entest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;font-weight:var(--w-bold);color:var(--tx2)}
@@ -2345,6 +2349,6 @@ function faltaCodigo(tarda){clearTimeout(esperaCod);var d=sinCod;if(!d){d=sinCod
     document.body.appendChild(d);}
   d.firstChild.innerHTML=(tarda?'<b>La app está tardando en descargarse.</b> Si la conexión es lenta, espera un poco. Si no, vuelve a intentarlo.':'<b>La app no terminó de descargarse.</b> Revisa la conexión y vuelve a intentarlo.')+' Tus datos siguen guardados.';}
 function hayCodigo(){clearTimeout(esperaCod);if(sinCod)document.body.removeChild(sinCod);sinCod=null;}</script>
-<script src="app-v56.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
+<script src="app-v57.js" onload="hayCodigo()" onerror="faltaCodigo()"></script>
 </body>
 </html>

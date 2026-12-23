@@ -310,7 +310,7 @@
     test("un opcional sube a su bloque desde donde estaba, sin que la página se vaya arriba; y al quitarlo, de vuelta",async app=>{
       try{abre(app);const id=quien(app.$$("#routine .ex.off").pop());
         const va=async pulsa=>{fila(app,id).scrollIntoView({block:"center"});await cuadros(app,async pasa=>{const y=app.w.scrollY,a=donde(app),g=fila(app,id).parentNode.querySelector(".btit").textContent;
-            expect(y).toBeGreaterThan(300);pulsa(fila(app,id));const f=fila(app,id);
+            expect(y).toBeGreaterThan(300);app.ev("sordoT=-Infinity");/* cada toque es aparte: el de antes ensordece (HU-115) */pulsa(fila(app,id));const f=fila(app,id);
             /* al final de la pagina, la fila puede medir menos en su bloque nuevo: la pagina
                encoge por abajo y el navegador se queda en su tope */
             const tope=app.doc.documentElement.scrollHeight-app.w.innerHeight;expect(y-tope).toBeLessThan(f.offsetHeight/2);

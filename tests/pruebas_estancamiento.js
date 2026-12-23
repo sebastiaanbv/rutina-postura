@@ -2,6 +2,7 @@
    HU-44: la semana de descarga. Una prueba por cada lector de rp_logs: los que
    miden marcas no ven esos dias y los que cuentan trabajo, si.
    HU-45: las salidas de cada fila de «Estancado».
+   HU-113: seguir a la app no es estancarse, y todos los que lo leen dicen lo mismo.
    Dias fijos con el reloj puesto (app.enZona): nada depende de cuando se corra. */
 (function(){
   const F=Fixtures,ZONA="Europe/Madrid",K="gym_empuje",PB="press_banca_db";
@@ -128,8 +129,8 @@
     lector("el nombre del récord (prKind)",app=>app.w.prKind(PB,50,12));
     lector("los récords de Progreso y del resumen (prFeed)",app=>app.w.prFeed(60));
     lector("la sobrecarga de la semana (overloadIndex)",app=>app.w.overloadIndex(9));
-    /* el indice no mira series de mas de 12 reps */
-    lector("el índice de fuerza (strengthIdx) y su curva",app=>[app.w.strengthIdx(),app.w.strengthSpark()],antes4,reg(9,[45,12]));
+    /* el indice no mira series de mas de 12 reps, y una sesion floja tampoco lo baja (HU-113): la rara es la mejor */
+    lector("el índice de fuerza (strengthIdx) y su curva",app=>[app.w.strengthIdx(),app.w.strengthSpark()],antes4,reg(9,[55,12]));
     lector("la curva del ejercicio (exSeries) y la mini curva (spark)",app=>[app.w.exSeries(PB,"w"),app.w.exSeries(PB,"e1rm"),app.w.spark(PB)]);
     lector("«Tu progreso» (exChart)",app=>app.w.exChart(PB));
     lector("el 1RM estimado, el peso máximo y la tabla de la ficha",(app,L)=>{const t=caja(app,app.w.fichaHTML(PB,L));
@@ -551,5 +552,169 @@
       /* la serie de mas, solo donde no hay una molestia anotada: los datos traen de los dos */
       expect([st.some(sin),st.every(sin)]).toEqual([true,false]);
       st.forEach(x=>{const n=nombres(app,x.id);expect(dicho(app,x.id)).toBe("");expect(n.length).toBeGreaterThan(0);expect([x.id,n.indexOf("Una serie más")>=0]).toEqual([x.id,sin(x)]);});});
+  });
+
+  /* ---- HU-113: «Estancado» y «Tu fuerza baja» saltaban por obedecer a la app ----
+     Llenar el rango y subir de peso baja un poco el 1RM estimado, y quedarse dos semanas en las mismas
+     repeticiones mientras se llenan las demas series es lo normal. gente() entrena como pide todayTarget,
+     con la fuerza que se le diga y dias mejores y peores (semilla fija: siempre salen las mismas) */
+  const azar=s=>{let a=s*7919;const u=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+    return ()=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(6.2831853*u());};
+  const tresHoy=(n,w,r)=>({date:F.fecha(n),k:K,t:F.momento(n,18,0).getTime(),sets:[1,2,3].map(()=>({w:w,reps:r}))});
+  const EJS=[[K,PB,24,0],["gym_pierna","prensa_inclinada",120,0],["gym_tiron","jalon_pecho",50,0],[K,"elevaciones_laterales",8,0],["gym_pierna","extension_cuadriceps",35,5]];
+  /* o: {k,id,w,cada:dias entre sesiones,n:sesiones,g:(semana)=>mejora,ruido,sem}. mira(L,i,t) tras cada
+     una, con L fechado para que la ultima sea de ayer. Devuelve las sesiones */
+  function gente(app,o,mira){const w=app.w,rng=w.repRange(o.id),nor=azar(o.sem||1),S=[];let E=o.w*(1+(rng[0]+2)/30);
+    const L=ult=>({[o.id]:S.map((s,j)=>{const n=ult+(S.length-1-j)*o.cada;return {date:F.fecha(n),k:o.k,t:F.momento(n,18,0).getTime(),sets:s};})});
+    for(let i=0;i<o.n;i++){const t=S.length?w.todayTarget(o.k,o.id,L(o.cada)):{w:o.w,reps:rng[0]},hoy=E*(1+(o.ruido==null?.02:o.ruido)*nor()),ns=w.dose(o.k,o.id).sets;
+      /* cada serie cansa, y deja una en reserva */
+      S.push(Array.from({length:ns},(_,j)=>{const c=Math.max(1,Math.floor((hoy/t.w-1)*30-.7*j)),r=Math.min(t.reps,Math.max(1,c-1));return {w:t.w,reps:r,rir:Math.min(3,c-r)};}));
+      if(mira)mira(L(1),i,t);
+      E*=1+o.g(i*o.cada/7)*o.cada/7;}
+    return S;}
+
+  escenario("Estancado · seguir a la app no es estancarse (HU-113)",F.vacio,()=>{
+    const gym=x=>Object.assign({rp_prefs:{goal:"masa",material:"gimnasio"}},x),salto={rp_inc:{extension_cuadriceps:5}},
+      pctDe=(app,g,desde,semillas)=>{const r={};[7,3.5].forEach(cada=>{let n=0,m=0;EJS.forEach(([k,id,w])=>semillas.forEach(sem=>gente(app,{k:k,id:id,w:w,cada:cada,n:Math.round(238/cada),g:g,sem:sem},(L,i)=>{
+          if(i*cada/7<desde)return;n++;if(app.w.stalled(L).length)m++;})));r[cada]=100*m/n;});return r;};
+
+    test("subir de peso al llenar el rango y volver al mínimo es progresar: ni estancado, ni «tu fuerza baja», y cuenta en «Progresaste»",app=>{
+      /* lo del informe: 24 kg hasta 12 repeticiones, y 26,5 desde 6 */
+      const PASOS=[[24,8],[24,9],[24,10],[24,12],[26.5,6],[26.5,7],[26.5,7],[26.5,7],[26.5,8],[26.5,9]];
+      for(let n=2;n<=PASOS.length;n++)for(const cada of [7,3]){
+        const l=PASOS.slice(0,n).map(([w,r],j)=>({date:F.fecha(1+(n-1-j)*cada),k:K,t:F.momento(1+(n-1-j)*cada,18,0).getTime(),sets:Array.from({length:4},()=>({w:w,reps:r}))})),
+          D={[PB]:l,press_hombro_db:l.map(r=>Object.assign({},r,{sets:r.sets.map(s=>({w:s.w-8,reps:s.reps+2}))}))};
+        app.sembrar(gym({rp_logs:D}));app.reiniciarMemoria();
+        expect([n,cada,app.w.stalled().map(x=>x.id)]).toEqual([n,cada,[]]);
+        const ov=app.w.overloadIndex(9);expect([n,cada,ov.prog,ov.total]).toEqual([n,cada,String(PASOS[n-1])===String(PASOS[n-2])?0:2,2]);
+        expect(txt(app.progreso("resumen").querySelector(".hverd"))).not.toMatch(/baja|menos/i);
+        const d=app.$("#pgFuerza .delta");expect(d?txt(d):"↑").toMatch(/^↑/);}
+      /* y la fila dice que subio de peso, no que bajo su 1RM */
+      app.sembrar(gym({rp_logs:{[PB]:[tresHoy(8,24,12),tresHoy(1,26.5,6)],press_hombro_db:[tresHoy(8,16,12),tresHoy(1,16,12)]}}));app.reiniciarMemoria();
+      expect(Array.from(app.progreso("ejercicios").querySelectorAll("#pgSobreMas .prrow")).map(f=>[f.dataset.ex,txt(f.querySelector(".ejd b"))])).toEqual([["press_hombro_db","Igual"],[PB,"↑ +2,5 kg"]]);
+      app.reiniciarMemoria();});
+
+    test("una repetición más en cualquier serie es progresar; subir de peso por debajo del mínimo, no",app=>{
+      const s=(n,...r)=>({date:F.fecha(n),k:K,t:F.momento(n,18,0).getTime(),sets:r.map(x=>({w:x[0],reps:x[1]}))}),
+        ov=(a,b)=>{app.sembrar(gym({rp_logs:{[PB]:[a,b]}}));app.reiniciarMemoria();const o=app.w.overloadIndex(9);return [o.prog,o.total];};
+      const a=[[24,10],[24,9],[24,9],[24,8]],mas=i=>a.map((x,j)=>j===i?[x[0],x[1]+1]:x);
+      [0,1,2,3].forEach(i=>expect([i,ov(s(8,...a),s(1,...mas(i)))]).toEqual([i,[1,1]]));
+      expect(ov(s(8,...a),s(1,...a))).toEqual([0,1]);
+      /* con cinco series de 12, y con 20 repeticiones, tambien */
+      const cinco=r=>[[40,r],[40,12],[40,12],[40,12],[40,12]];expect(ov(s(8,...cinco(12)),s(1,...cinco(13)))).toEqual([1,1]);
+      /* una serie menos (version corta) no es mejor por no llegar cansado, ni una mas es peor */
+      expect(ov(s(8,...a),s(1,...a.slice(0,2)))).toEqual([0,1]);expect(ov(s(8,...a),s(1,...mas(0),[24,6]))).toEqual([1,1]);
+      expect(ov(s(8,...a),s(1,[30,4],[30,4],[30,4],[30,4]))).toEqual([0,1]);
+      app.reiniciarMemoria();});
+
+    /* sin ninguna serie que llegue al minimo no hay cifra con que comparar: decia «+40 kg» con el mismo peso */
+    test("si una de las dos sesiones no llegó al mínimo, la fila lo dice y no inventa una cifra",app=>{
+      const fila=(id,k,a,b)=>{const s=(n,l)=>({date:F.fecha(n),k:k,t:F.momento(n,18,0).getTime(),sets:l}),otro=[s(8,[{w:50,reps:9}]),s(1,[{w:50,reps:10}])];
+        app.sembrar(gym({rp_logs:{[id]:[s(8,a),s(1,b)],jalon_pecho:otro}}));app.reiniciarMemoria();
+        return txt([...app.progreso("ejercicios").querySelectorAll("#pgSobreMas .prrow")].find(f=>f.dataset.ex===id).querySelector(".ejd b"));},
+        l=(w,...r)=>r.map(x=>({w:w,reps:x})),min=id=>app.w.repRange(id)[0],m=min(PB);
+      expect(fila(PB,K,l(40,m-1,m-2,m-2),l(40,m+2,m+1,m))).toBe("↑ Llegaste al mínimo");
+      expect(fila(PB,K,l(40,m-1,m-2,m-2),l(35,m+2,m+1,m))).toBe("↑ Llegaste al mínimo");
+      expect(fila(PB,K,l(40,m+2,m+1,m),l(45,m-1,m-2,m-2))).toBe("↓ Sin llegar al mínimo");
+      expect(fila("flexiones_pared",K,l(0,3,3),l(0,min("flexiones_pared")+1,3))).toBe("↑ Llegaste al mínimo");
+      /* y con las dos dentro, la cifra de siempre */
+      expect(fila(PB,K,l(40,m+2),l(42.5,m))).toBe("↑ +2,5 kg");app.reiniciarMemoria();});
+
+    test("quien mejora de verdad casi nunca sale estancado",app=>{
+      app.sembrar(gym(salto));app.reiniciarMemoria();
+      const S=[1,2,3,4],uno=pctDe(app,()=>.01,6,S),medio=pctDe(app,()=>.005,6,S),cuarto=pctDe(app,()=>.0025,6,S);
+      /* antes: del 24 al 84 % */
+      [7,3.5].forEach(c=>{expect(["1 %",c,uno[c]<4]).toEqual(["1 %",c,true]);expect(["0,5 %",c,medio[c]<15]).toEqual(["0,5 %",c,true]);expect(["0,25 %",c,cuarto[c]<35]).toEqual(["0,25 %",c,true]);});
+      app.reiniciarMemoria();});
+
+    test("a quien deja de mejorar, o va a peor, lo caza",app=>{
+      app.sembrar(gym(salto));app.reiniciarMemoria();
+      /* mejora 16 semanas y luego se frena o baja: semanas hasta la primera vez que sale */
+      const caza=(g,cada)=>{const c=[];EJS.forEach(([k,id,w])=>[1,2,3,4].forEach(sem=>{let s=99;
+          gente(app,{k:k,id:id,w:w,cada:cada,n:Math.round(238/cada),g:x=>x<16?.0075:g,sem:sem},(L,i)=>{const n=i*cada/7-16;if(n>=2&&s===99&&app.w.stalled(L).length)s=n;});c.push(s);}));
+        return c.sort((a,b)=>a-b);};
+      [[0,7,9,15],[0,3.5,8,12],[-.005,7,7,11],[-.005,3.5,5,8]].forEach(([g,cada,mitad,casi])=>{const c=caza(g,cada);
+        expect([g,cada,"la mitad",c[c.length>>1]<=mitad?"a tiempo":c[c.length>>1]]).toEqual([g,cada,"la mitad","a tiempo"]);
+        expect([g,cada,"8 de 10",c[Math.floor(c.length*.8)]<=casi?"a tiempo":c]).toEqual([g,cada,"8 de 10","a tiempo"]);});
+      app.reiniciarMemoria();});
+
+    test("tras bajar el 10 % que ofrece la app se mira desde ahí: quien vuelve a subir no «sigue estancado», y quien no, sí",app=>{
+      const antes=[55,50,45,40,35].map((n,i)=>[n,50,i?9:12]),
+        ve=l=>{app.sembrar(gym({rp_reset:{[PB]:{accion:"bajar",w:45,date:F.fecha(30),t:1}},rp_logs:{[PB]:antes.concat(l).map(x=>tresHoy(...x))}}));app.reiniciarMemoria();return app.w.stalled().length;};
+      expect(ve([[25,45,8],[18,45,9],[11,45,10],[4,45,11]])).toBe(0);expect(ve([[25,45,10],[18,45,9],[11,45,9],[4,45,9]])).toBe(1);
+      app.reiniciarMemoria();});
+
+    /* ---- una sola lectura ----
+       Muchas historias a la vez: en cada una, lo que dicen el radar, la sobrecarga, los ejercicios hechos, los records,
+       el indice, la revision del asistente y el entrenador. Lo estancado no sale tambien como que progresa sin decirlo */
+    [["masa",0],["masa",1],["salud",0]].forEach(([goal,lote])=>test("ningún ejercicio sale a la vez progresando y estancado: "+goal+(lote?", dos veces por semana":""),async app=>{
+      const w=app.w,l=goal==="masa"?EJS:[[K,PB,8],["gym_pierna","sentadilla_goblet",8],["gym_tiron","remo_mancuerna",7],[K,"elevaciones_laterales",3],[K,"press_hombro_db",6]].filter(x=>app.ev("EX")[x[1]]),
+        FORMAS=[()=>.01,()=>.005,()=>.0025,()=>0,()=>-.005,x=>x<14?.01:0,x=>x<14?.01:-.01];let est=0,sube=0,varios=0,vistos=0;
+      const pon=x=>{app.sembrar(gym(Object.assign({},salto,{rp_prefs:{goal:goal,material:"gimnasio"}},x)));app.reiniciarMemoria();};pon();await w.entCarga();
+      const cada=lote?3.5:7,n=Math.round(196/cada);
+      FORMAS.forEach((g,forma)=>[1,2].forEach(sem=>{
+        const cortes=[8,13,17,20,24,27].map(x=>Math.round(x*7/cada)),D=cortes.map(()=>({}));
+        l.forEach(([k,id,peso],e)=>gente(app,{k:k,id:id,w:peso,cada:cada,n:n,g:forma===3&&e%2?()=>.006:g,sem:sem*10+e},(L,i)=>{const c=cortes.indexOf(i);if(c>=0)D[c][id]=L[id];}));
+        D.forEach((logs,c)=>{pon({rp_logs:logs});
+          const donde=[goal,cada,forma,sem,cortes[c]],st=w.stalled().map(x=>x.id),ov=w.overloadIndex(9),R=w.iaRevDatos();vistos++;
+          const dos=(q,l)=>expect([donde,q,l.filter(id=>st.indexOf(id)>=0)]).toEqual([donde,q,[]]);
+          dos("«Progresaste»",ov.detalle.filter(d=>d.ok).map(d=>d.id));
+          dos("la revisión dice que sube",R.filas.filter(f=>f.marca==="sube").map(f=>f.id));
+          expect([donde,R.filas.filter(f=>f.est).map(f=>f.id).filter(id=>st.indexOf(id)<0)]).toEqual([donde,[]]);
+          /* un record en cualquiera de las tres ultimas sesiones y estancado, no */
+          dos("récord",w.prReales(30,logs).filter(p=>logs[p.id].slice(-3).some(r=>r.date===p.date)).map(p=>p.id));
+          /* en pantalla: la fila de uno estancado lo dice, y la de los demas no */
+          const E=app.progreso("ejercicios"),filas=q=>Array.from(E.querySelectorAll(q+" .prrow")).map(f=>[f.dataset.ex,/estancado/.test(txt(f))]);
+          filas("#pgSobreMas").concat(filas("#ejHechos")).forEach(([id,dice])=>expect([donde,id,dice]).toEqual([donde,id,st.indexOf(id)>=0]));
+          expect([donde,filas("#ejHechos").length]).toEqual([donde,l.length]);
+          /* el veredicto de que baja, solo si varios estan peor que hace un mes, y nunca con la «semana muy buena» de Sobrecarga */
+          const V=txt(app.progreso("resumen").querySelector(".hverd"));if(/^En varios/.test(V)){varios++;expect([donde,V,ov.pct<=70]).toEqual([donde,V,true]);}
+          /* y el entrenador recibe los mismos */
+          const T=(w.entVerProgreso().match(/Estancados: ([^\n]*)/)||[])[1];expect([donde,l.map(x=>x[1]).filter(id=>T.indexOf(id+" (")>=0).sort()]).toEqual([donde,st.slice().sort()]);
+          est+=st.length;sube+=ov.prog;});}));
+      /* la prueba prueba algo: hubo de los dos, y el veredicto salio */
+      expect([est>20,sube>50,goal!=="masa"||varios>2,vistos]).toEqual([true,true,true,84]);
+      app.reiniciarMemoria();}));
+
+    /* ---- menos ruido ---- */
+    const IDS=[[K,PB],["gym_tiron","jalon_pecho"],["gym_pierna","prensa_inclinada"],["gym_tiron","curl_barra"],[K,"press_hombro_db"]],
+      /* en menos de dos semanas enteras aun no se sabe si completa el plan; largo: seis semanas a una vez por semana */
+      frenan=(n,largo)=>{const L={};IDS.slice(0,n).forEach(([k,id])=>{L[id]=(largo?[38,31,24,17,10,3]:[12,10,8,6,4]).map((d,i)=>({date:F.fecha(d),k:k,t:F.momento(d,18,0).getTime(),sets:Array.from({length:3},()=>({w:20,reps:i?9:12}))}));});return L;},
+      ahora=(app,D)=>{app.sembrar(gym(Object.assign({rp_plan:["gym_empuje",null,"gym_tiron",null,"gym_pierna",null,null]},D)));app.reiniciarMemoria();app.ev("progAb").estMas=false;const v=app.$("#estMas");if(v)v.open=false;app.progreso("resumen");return app.$("#pgAhora");},
+      rotulos=c=>Array.from(c.querySelectorAll(".grouptitle")).map(txt).filter(x=>x==="Estancado").length,
+      fuera=c=>Array.from(c.querySelectorAll("button")).filter(b=>!b.closest("details")).map(txt);
+
+    test("con cuatro o más estancados, una sola cosa que hacer y la lista plegada; con tres, como siempre",async app=>{await app.w.entCarga();
+      const c=ahora(app,{rp_logs:frenan(5)});expect(app.w.stalled().length).toBe(5);
+      expect(rotulos(c)).toBe(1);expect(txt(c.querySelector(".accn"))).toBe("5 ejercicios a la vez");
+      const d=app.$("#estMas");expect([d.open,txt(d.querySelector("summary")),d.querySelectorAll(".prrow").length]).toEqual([false,"Ver los 5",5]);
+      /* la descarga, una vez, con su boton; y ninguna salida suelta fuera de la lista */
+      expect(txt(c.querySelector(".cs"))).toMatch(/^No suele ser cosa del ejercicio\. Lo más útil, una semana de descarga\. Siete días/);
+      expect(Array.from(c.querySelectorAll("button")).filter(b=>/descarga/.test(txt(b))).length).toBe(1);
+      expect(fuera(c)).toContain("Semana de descarga");expect(c.querySelectorAll(".salidas").length).toBe(5);expect(fuera(c)).not.toContain("Bajar 10 %");
+      /* el entrenador recibe la misma frase */
+      expect(app.w.entVerProgreso()).toContain("Son 5 a la vez, y la app dice: Lo más útil, una semana de descarga.");
+      expect(rotulos(ahora(app,{rp_logs:frenan(4)}))).toBe(1);expect(!!app.$("#estMas")).toBe(true);
+      ahora(app,{rp_logs:frenan(3)});expect(!!app.$("#estMas")).toBe(false);expect(app.w.entVerProgreso()).not.toContain("a la vez");
+      /* el que ya prueba una salida no suma */
+      ahora(app,{rp_logs:frenan(4),rp_reset:{[PB]:{accion:"serie",date:F.fecha(5)}}});expect(!!app.$("#estMas")).toBe(false);
+      app.reiniciarMemoria();});
+
+    test("si no completa su plan, eso es lo primero; con la descarga recién hecha, dormir y comer; en salud, descansar",app=>{
+      const dice=D=>txt(ahora(app,D).querySelector(".cs")).replace("No suele ser cosa del ejercicio. ","");
+      expect(dice({rp_logs:frenan(5,true)})).toMatch(/^En las últimas semanas hiciste el \d+ % de las series de tu plan: complétalo antes de cambiar ejercicios\.$/);
+      expect(fuera(app.$("#pgAhora"))).not.toContain("Semana de descarga");
+      const hace={from:F.fecha(27),to:F.fecha(21),hist:[]};
+      expect(dice({rp_logs:frenan(5),rp_deload:hace})).toBe("Cuida el sueño y la comida, y prueba una salida en uno o dos, no en todos.");
+      expect(dice({rp_logs:frenan(5),rp_deload:{from:F.fecha(1),to:F.fecha(-5),hist:[]}})).toMatch(/^En semana de descarga hasta el /);
+      expect(dice({rp_logs:frenan(5),rp_prefs:{goal:"salud",material:"gimnasio"}})).toBe("Descansa y come bien unos días, y sigue sin forzar.");
+      app.reiniciarMemoria();});
+
+    test("elegir una salida dentro de la lista la deja abierta y en su sitio, con el foco en su fila",app=>{
+      tab(app,"progress");ahora(app,{rp_logs:frenan(4)});const d=app.$("#estMas");d.open=true;const f=app.$$("#estMas .prrow")[1],id=f.dataset.ex,orden=app.$$("#estMas .prrow").map(x=>x.dataset.ex);
+      oye(app);Array.from(f.closest(".acc").querySelectorAll("button")).find(b=>txt(b)==="Una serie más").click();
+      expect(app.$("#estMas").open).toBe(true);expect(app.$$("#estMas .prrow").map(x=>x.dataset.ex)).toEqual(orden);expect(app.doc.activeElement.dataset.ex).toBe(id);
+      app.$$("#estMas button,#estMas summary").forEach(b=>expect([txt(b),b.getBoundingClientRect().height>43.9]).toEqual([txt(b),true]));
+      app.reiniciarMemoria();});
   });
 })();
