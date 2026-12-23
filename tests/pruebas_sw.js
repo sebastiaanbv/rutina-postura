@@ -297,8 +297,19 @@
        en la primera visita o si el navegador desaloja la cache */
     const modoDe=a=>a==="./"||a==="index.html"?"navigate":a.endsWith(".webmanifest")?"cors":"no-cors";
     test("todo guion propio que carga la página está en ASSETS: sin conexión no puede faltar el cuerpo ni la biblioteca",async()=>{
-      const s=await montar({sinCopia:true}),h=await (await fetch("../index.html",{cache:"no-store"})).text(),l=[...h.matchAll(/\.src="([\w-]+\.js)"/g)].map(x=>x[1]);
+      const s=await montar({sinCopia:true}),h=await Pruebas.fuente(),l=[...h.matchAll(/\.src="([\w-]+\.js)"/g)].map(x=>x[1]);
       expect(l).toContain("anatomia.js");expect(l).toContain("biblioteca.js");expect(l.filter(x=>s.assets.indexOf(x)<0)).toEqual([]);});
+    /* HU-94: el codigo va en app-<version>.js. El nombre cambia en cada version: asi una
+       pagina nueva no arranca nunca con el codigo de la anterior guardado en el telefono */
+    test("la página pide su código por el nombre de su versión, y ese archivo se guarda al instalar",async app=>{
+      const s=await montar({sinCopia:true}),h=await (await fetch("../index.html",{cache:"no-store"})).text(),l=[...h.matchAll(/<script src="([^"]+)"/g)].map(x=>x[1]);
+      expect(l).toEqual(["app-"+app.ev("VERSION").split(" ")[0]+".js"]);expect(s.assets).toContain(l[0]);expect(s.assets.filter(a=>/^app-/.test(a))).toEqual(l);});
+    test("si el código no llega, la página lo dice y deja reintentar, en vez de quedarse muda",app=>{
+      const g=app.doc.querySelector('script[src^="app-"]');expect(g.getAttribute("onerror")).toBe("faltaCodigo()");
+      app.w.faltaCodigo();const d=app.$(".sincod"),r=d.getBoundingClientRect();
+      try{expect(d.getAttribute("role")).toBe("alert");expect(d.textContent).toContain("Tus datos siguen guardados");
+        expect(d.querySelector("button").textContent).toBe("Reintentar");expect(d.querySelector("button").getBoundingClientRect().height>=44).toBe(true);
+        expect([r.top,r.left,r.width,r.height]).toEqual([0,0,app.doc.documentElement.clientWidth,app.w.innerHeight]);}finally{d.remove();}});
     test("con la caché vacía, la primera apertura con red vuelve a guardar todo ASSETS, y la siguiente sin red lo tiene",async()=>{
       const s=await montar({sinCopia:true});
       expect(s.assets).toContain("manifest.webmanifest");expect(s.assets).toContain("icon-192-v25.png");
