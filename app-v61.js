@@ -3809,11 +3809,11 @@ function pintaEditor(){const k=curRoutine,r=ROUTINES[k],l=puestosFijos(k),W=l.fi
     ${bloque("Calentamiento","flame",0,W)}${bloque(W?"Entrenamiento":"Ejercicios","dumbbell",W,l.length)}
     <button class="addexbtn" onclick="openAddEx('${k}')">${ic("plus","sm")} Agregar ejercicio</button>
     <div class="edpie">${l.length&&propuestaOrden(k)?`<button type="button" class="minibtn" onclick="verOrden('${k}')">${ic("list","xs")} Orden recomendado</button>`:""}
-    ${esDeFuerza(r.group)&&minutosCon(k,null,true)>CORTAS[0]?`<button type="button" class="minibtn" onclick="openCorta('${k}')">${ic("clock","xs")} Dejarla en ${CORTAS[0]} min</button>`:""}
+    ${esDeFuerza(r.group)&&esLarga(k)?`<button type="button" class="minibtn" onclick="openCorta('${k}')">${ic("clock","xs")} Dejarla en ${CORTAS[0]} min</button>`:""}
     ${r.propia&&l.length?`<button type="button" class="minibtn danger" onclick="edBorra()">Borrar esta rutina</button>`:cambioDeOrigen(k)?`<button type="button" class="minibtn" onclick="edOriginal()">${ic("refresh","xs")} Volver a la original</button>`:""}</div></div>`;}
 /* HU-120: las de la app duran unos 75 min y habia que recortarlas cada dia. Aqui, una vez y para siempre: sale antes lo que le
    sobra a la semana (arRecorta), y la tarjeta de las propuestas dice lo que sale y a que metas no llega (arCorta) */
-const CORTAS=[60,45];
+const CORTAS=[60,45],esLarga=k=>minutosCon(k,null,true)>CORTAS[0]+2;   /* por uno o dos minutos no se ofrece: seria pedir dos veces lo mismo */
 function openCorta(k){pushHist({ov:"plan"});$("planTitle").textContent="Más corta";const s=loadSess(),med=s&&s.key===k&&sessStats(k,s.date).exDone;
   $("planBody").innerHTML=med?`<div class="finempty">Tienes ${esc(ROUTINES[k].name)} a medias: termínala o descártala antes de acortarla.</div>
     <button type="button" class="btn sec" onclick="closePlan()">Volver</button>`:"";
@@ -10494,7 +10494,7 @@ function casiAMedias(rows){const no=prefGet("mediasNo",{}),P=rutinasDelPlan(),dl
     .sort((a,b)=>P.indexOf(a.k)-P.indexOf(b.k));}
 /* la que pasa de 60 min se acorta con la hoja de «Editar rutina» (openCorta, HU-120), que enseña que sale antes de cambiar nada;
    la que ya es corta no: ahi lo que sobra es lo que no hace. Con mas de tres, las tres que menos termina; las otras, despues */
-function mediasHTML(l){const largas=l.filter(x=>minutosCon(x.k,null,true)>CORTAS[0]),t=largas.length?largas:l,v=t.length>3?t.slice().sort((a,b)=>b.m/b.de-a.m/a.de).slice(0,3):t,una=v.length===1,n=x=>esc(planShort(x.k)),
+function mediasHTML(l){const largas=l.filter(x=>esLarga(x.k)),t=largas.length?largas:l,v=t.length>3?t.slice().sort((a,b)=>b.m/b.de-a.m/a.de).slice(0,3):t,una=v.length===1,n=x=>esc(planShort(x.k)),
     b=(f,t,v,c)=>'<button type="button" class="exact'+(c||"")+'" onclick="'+f+'"'+(v?' aria-label="'+v+'"':'')+'>'+t+'</button>';
   return {t:una?'Casi siempre queda a medias':'Casi siempre quedan a medias',h:'<div class="accn"><b>'+(t.length>3?v.map(n).join(", ")+" y "+(t.length-3)+" más":enLista(v.map(n)))+'</b>'+(una?' <span>'+v[0].m+' de las últimas '+v[0].de+' veces</span>':'')+'</div>'
     +'<div class="cs">'+(largas.length?'¿'+(una?'La':'Las')+' dejamos en '+CORTAS[0]+' min? Primero ves qué cambia.':'Quita lo que casi nunca haces: con lo demás, tu semana cuenta.')+'</div>'

@@ -444,7 +444,7 @@ sitio, que se explica bajo su fila.
 
 ### Dejarla en 60 min (HU-120)
 Las rutinas de la app duran entre 71 y 77 minutos con todo, y había que recortarlas cada día con «¿Menos tiempo?». «Editar rutina» ofrece
-**«Dejarla en 60 min»** cuando una de fuerza pasa de 60, con 45 en la misma hoja. Va ahí, al pie, junto a «Orden recomendado», porque es un
+**«Dejarla en 60 min»** cuando una de fuerza pasa de 62 (por uno o dos minutos no se ofrece: las que se acortaron antes de contar el descanso entre ejercicios, HU-132, se leen en 61 o 62), con 45 en la misma hoja. Va ahí, al pie, junto a «Orden recomendado», porque es un
 cambio para siempre; lo de solo hoy sigue en la rutina.
 - **Piensa en la semana, no en el día** (`arRecorta`; antes usaba la regla de «¿Menos tiempo?»). El recorte de hoy salva los gestos de hoy y está
   bien que quite el bloque del final: mañana vuelve. Para siempre, eso quitaba las laterales y la contractora, que no llegaban a su meta, y

@@ -282,6 +282,9 @@
       const l=["hack_squat","prensa_inclinada","press_banca_db","fondos_paralelas","jalon_pecho","remo_maquina","press_hombro_db","elevaciones_laterales","curl_barra","curl_predicador","extension_triceps_polea","curl_femoral_sentado","elevacion_pantorrilla"];
       app.sembrar(masa());app.reiniciarMemoria();app.w.mergeCustom();const m=app.w.guardaRutina({name:"Todo",group:"Gimnasio",list:l,ordena:true});await edita(app,m,masa({rp_rutinas:app.leer("rp_rutinas")}));expect(min(app,m)>75).toBe(true);await corta(app);expect(dice(app)).toContain("Más corta: Todo");toca(app,"Aplicar");
       expect(min(app,m)<=60).toBe(true);expect(app.ev("puestosFijos('"+m+"')").length>=6).toBe(true);app.reiniciarMemoria();});
+    test("a una de 61 o 62 min no se le ofrece dejarla en 60: la que ya se acortó sumó uno o dos con el descanso entre ejercicios (HU-132)",async app=>{
+      const f=app.w.minutosCon;try{for(const [m,sale] of [[60,false],[62,false],[63,true]]){app.w.minutosCon=(k,c,s,l)=>k==="gym_empuje"&&!c&&!l?m:f(k,c,s,l);await edita(app,"gym_empuje");
+        const h=app.w.mediasHTML([{k:"gym_empuje",m:5,de:6}]).h;expect([m,!!boton(app,"Dejarla en","#editor"),/60 min/.test(h),/Quita lo que casi nunca haces/.test(h)]).toEqual([m,sale,sale,!sale]);}}finally{app.w.minutosCon=f;}app.reiniciarMemoria();});
     test("si otra pestaña cambió la rutina con la propuesta a la vista, no la pisa: lo dice, y al volver a pedirla sale con lo nuevo",async app=>{
       const k="gym_empuje";await edita(app,k);await corta(app);const id=app.ev("puestosFijos('gym_empuje').filter(x=>!x.w)[0].id");localStorage.setItem("rp_doses",JSON.stringify({[k]:{[id]:{sets:5}}}));const a=rp();
       for(let i=0;i<2;i++){toca(app,"Aplicar");await app.espera(40);expect(dice(app)).toContain("Ya no se puede: la rutina cambió desde esta propuesta. Cierra y vuelve a abrirla.");expect(rp()).toEqual(a);}
