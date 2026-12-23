@@ -449,9 +449,11 @@ dando ayer, solo entre las 0:00 y las 6:00, y también en su pantalla de fin (`f
 mitad de una serie: el entreno quedaba en dos mitades «a medias», ninguna contaba y la racha volvía a cero. Lo que cuente días va con `today()` o
 `diaHoy()`, nunca con `new Date()`. Dejado más de tres horas, se cierra con su fecha, como siempre.
 Volver a abrir lo que ese día ya se guardó, sin nada nuevo, no sujeta el día (`soloRepaso`, HU-138).
+Un sostén a medias ya es algo nuevo, y el entreno que sujetó el día lo sigue sujetando aunque se quite lo que tenía (HU-141). `deshacerSerie` compara la
+sesión (`cualSes`) y no solo la rutina: una serie de anoche no vuelve al entreno de hoy.
 
 **El orden en que se hizo (HU-139).** `dayRows` pone los ejercicios con series por la hora de la primera, no por el puesto de la rutina: así se leen en
-el Calendario, al compartir y para el entrenador, que lo sabe («en el orden en que lo hizo»). Los de solo visto no guardan hora y siguen donde los pone
+el Calendario, al compartir y para el entrenador, que lo sabe («en el orden en que se apuntó»: lo añadido días después va detrás, HU-141). Los de solo visto no guardan hora y siguen donde los pone
 la rutina. Y uno grande nuevo (`sitioDe`) va antes del que cansa a los que lo ayudan aunque la rutina tenga otro parecido agregado al final.
 
 **Borrar del calendario tiene vuelta (HU-135).** «Borrar entreno» y «Quitar» preguntan igual que antes y después dejan «Deshacer»: `calBorra`

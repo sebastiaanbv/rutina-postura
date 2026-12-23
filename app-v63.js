@@ -1372,11 +1372,13 @@ let finDe=null,nocheTxt=null,nocheS=null;
 function today(){const n=new Date(),h=ds(n);return n.getHours()<6&&deAnoche(n)||h;}
 function deAnoche(n){const a=new Date(n);a.setDate(a.getDate()-1);const ayer=ds(a);if(finDe===ayer)return ayer;
   let t=null;try{t=localStorage.getItem("rp_session");}catch(e){}
-  if(t!==nocheTxt||nocheS&&nocheS.repaso){nocheTxt=t;nocheS=null;const s=t&&loadSess();if(s)nocheS={f:s.date,t:Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(s.log)),repaso:soloRepaso(s)};}
+  if(t!==nocheTxt||nocheS&&nocheS.repaso){const de=nocheS;nocheTxt=t;nocheS=null;const s=t&&loadSess();
+    /* el que ya sujeto el dia lo sigue sujetando aunque se quite lo unico nuevo: volver a ponerlo caia en el otro (HU-141) */
+    if(s)nocheS={f:s.date,i:s.startedAt,t:Math.max(+s.startedAt||0,+s.lastAt||0,...horasDe(s.log)),repaso:!(de&&!de.repaso&&de.f===s.date&&de.i===s.startedAt)&&soloRepaso(s)};}
   return nocheS&&!nocheS.repaso&&nocheS.f===ayer&&n-nocheS.t<QUIETA_MS?ayer:null;}
 /* se volvio a abrir la que ese dia ya se guardo y no hay nada nuevo: no es un entreno, y no sujeta el dia */
 function soloRepaso(s){const g=loggedOn(s.date,s.key);
-  return Object.keys(g).length>0&&!Object.keys(s.log||{}).some(id=>s.log[id].length)&&!Object.keys(checksOn(s.date,s.key)).some(id=>!g[id]);}
+  return Object.keys(g).length>0&&!Object.keys(s.log||{}).some(id=>s.log[id].length)&&!Object.keys(campoSess(s,"holds")).some(id=>pasosHold(s,id).length)&&!Object.keys(checksOn(s.date,s.key)).some(id=>!g[id]);}
 /* ese dia, como fecha: para la semana, el mes y lo que se cuenta hacia atras */
 function diaHoy(){return dlocal(today());}
 /* "AAAA-MM-DD" a medianoche LOCAL. new Date("2026-09-23") la lee como UTC, y
@@ -4740,16 +4742,19 @@ function saveSet(id,src,ri,si,n){
    de uno doble no borra otra (v59): la de abajo sube justo a su sitio. */
 const DESHACER_MS=7000;
 let deshacer=[];
+/* que sesion es, para no devolver una serie a otra de la misma rutina: borrada pasada la medianoche, la de anoche se cierra
+   sola y la que se abre despues es la de hoy (HU-141). Null si solo esta en memoria */
+function cualSes(k){const s=loadSess();return s&&s.key===k?s.startedAt||null:null;}
 function delSet(id,src,ri,si,n){sordoCierre();
   const ae=document.activeElement,foco=!!(ae&&ae.classList&&ae.classList.contains("del"));
-  let x=null,rec=null,orden=null,pr=null;
+  let x=null,rec=null,orden=null,pr=null;const de=src==="s"?cualSes(curRoutine):null;
   if(src==="s"){useSessionLog(curRoutine);const a=sessionLog[id];orden=Object.keys(sessionLog);pr=prFoto();
     /* vaciado se queda en memoria como []: con el telefono lleno la serie
        sigue en disco, y el vacio manda sobre ella (sessLog, logSinVacios) */
     if(a)x=a.splice(si,1)[0];}
   else{logsWrite(logs=>{const r=(logs[id]||[])[ri];if(!r||!r.sets)return;
     x=r.sets.splice(si,1)[0];if(!r.sets.length&&!r.checked){logs[id].splice(ri,1);rec=r;}});}
-  if(x)ofrecerDeshacer({id:id,src:src,ri:ri,si:si,x:x,rec:rec,k:curRoutine,orden:orden,pr:pr},foco);
+  if(x)ofrecerDeshacer({id:id,src:src,ri:ri,si:si,x:x,rec:rec,k:curRoutine,de:de,orden:orden,pr:pr},foco);
   /* se guarda despues del aviso, como en deshacerSerie: si no cabe, el de
      "No cupo" queda encima. La fila se pinta ya con los records rehechos */
   /* con una menos se vuelve a la primera serie que falta, con lo que hay puesto:
@@ -4792,7 +4797,7 @@ function enfocarGuiado(){const b=document.querySelector("#guided.active .gbtn");
 function deshacerSerie(){const pila=deshacer;deshacer=[];if(!pila.length)return;
   const foco=$("toast").contains(document.activeElement);let n=0,no=0;const ids=[];
   pila.slice().reverse().forEach(u=>{
-    if(u.src==="s"){if(sessionLogKey!==u.k){no++;return;}   /* la sesion ya se cerro */
+    if(u.src==="s"){const c=cualSes(u.k);if(sessionLogKey!==u.k||u.de&&c&&u.de!==c){no++;return;}   /* la sesion ya se cerro */
       /* si se habia ido su ultima serie, el ejercicio vuelve a su puesto: el
          orden de la sesion es el de rp_session y el del historial */
       if(!sessionLog[u.id]){const o=Object.assign({},sessionLog);Object.keys(o).forEach(k=>{delete sessionLog[k];});
@@ -7073,7 +7078,7 @@ function dayRows(dateKey,routineKey,stamp){const logs=loadLogs(),
   rows.sort((a,b)=>(a.pos<0?99:a.pos)-(b.pos<0?99:b.pos));
   /* HU-139: y los que tienen series, en el orden en que se hicieron, por la hora de la primera. Los de solo visto no
      guardan la suya: se quedan en el puesto que les da la rutina */
-  const ini=r=>Math.min(...r.sets.map(s=>+s.t||Infinity)),con=rows.filter(r=>ini(r)<Infinity).sort((a,b)=>ini(a)-ini(b));
+  const ini=r=>+(r.sets.find(s=>+s.t)||{}).t||Infinity,con=rows.filter(r=>ini(r)<Infinity).sort((a,b)=>ini(a)-ini(b));
   return rows.map(r=>ini(r)<Infinity?con.shift():r);}
 function dayTotals(x,rows){if(x.sets!=null){const ne=x.exDone||rows.length;
     return `${ne} ${plural(ne,"ejercicio","ejercicios")} · ${x.sets} ${plural(x.sets,"serie","series")}`
@@ -7401,8 +7406,10 @@ function manoMas(b){const e=b.closest(".mano"),l=manoFilas(e),N=(+e.dataset.ya||
 function manoCuenta(k){alVolver=()=>calSeries(k);sordo();history.back();}
 /* HU-128: lo añadido a una sesion que ya estaba guardada. Va detras de lo suyo y de uno en uno: entRehaz mueve su entrada (series,
    completa o a medias, records) con lo que cambio de ESE ejercicio, y con dos a la vez en el registro el segundo no contaria */
+/* HU-141: la hora de la ultima serie de esa sesion. Lo añadido despues va detras: con la de inicio salia el primero del dia */
+function finSeries(D,t){const L=loadLogs();return Math.max(t,...[].concat(...Object.keys(L).map(id=>[].concat(...L[id].filter(r=>r.date===D&&r.t===t).map(r=>(r.sets||[]).map(s=>+s.t||0))))));}
 function manoSuma(m,l){const t=Date.parse(m.iso),x=(histIndex()[m.D]||[]).find(e=>e.iso===m.iso&&e.key===m.k);if(!x||!l)return false;
-  for(const q of l){const L=jget("rp_logs",{}),a=L[q.id]||(L[q.id]=[]),r=a.find(r=>r.date===m.D&&r.t===t),n=r?(r.sets||[]).length:0,ss=q.l.map((s,i)=>Object.assign({},s,{t:t+n+i}));
+  for(const q of l){const L=jget("rp_logs",{}),a=L[q.id]||(L[q.id]=[]),r=a.find(r=>r.date===m.D&&r.t===t),n=finSeries(m.D,t)+1,ss=q.l.map((s,i)=>Object.assign({},s,{t:n+i}));
     if(r){r.sets=(r.sets||[]).concat(ss);if(ss.length)delete r.checked;}
     else{const z=conReps(m.k,q.id,{date:m.D,sets:ss,k:m.k,t:t});if(!ss.length)z.checked=true;entPonRegistro(a,z);}
     if(!jset("rp_logs",L)||!entRehaz(x,m.D,m.k,q.id))return false;}
