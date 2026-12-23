@@ -607,6 +607,19 @@
       expect(ov(s(8,...a),s(1,[30,4],[30,4],[30,4],[30,4]))).toEqual([0,1]);
       app.reiniciarMemoria();});
 
+    /* sin ninguna serie que llegue al minimo no hay cifra con que comparar: decia «+40 kg» con el mismo peso */
+    test("si una de las dos sesiones no llegó al mínimo, la fila lo dice y no inventa una cifra",app=>{
+      const fila=(id,k,a,b)=>{const s=(n,l)=>({date:F.fecha(n),k:k,t:F.momento(n,18,0).getTime(),sets:l}),otro=[s(8,[{w:50,reps:9}]),s(1,[{w:50,reps:10}])];
+        app.sembrar(gym({rp_logs:{[id]:[s(8,a),s(1,b)],jalon_pecho:otro}}));app.reiniciarMemoria();
+        return txt([...app.progreso("ejercicios").querySelectorAll("#pgSobreMas .prrow")].find(f=>f.dataset.ex===id).querySelector(".ejd b"));},
+        l=(w,...r)=>r.map(x=>({w:w,reps:x})),min=id=>app.w.repRange(id)[0],m=min(PB);
+      expect(fila(PB,K,l(40,m-1,m-2,m-2),l(40,m+2,m+1,m))).toBe("↑ Llegaste al mínimo");
+      expect(fila(PB,K,l(40,m-1,m-2,m-2),l(35,m+2,m+1,m))).toBe("↑ Llegaste al mínimo");
+      expect(fila(PB,K,l(40,m+2,m+1,m),l(45,m-1,m-2,m-2))).toBe("↓ Sin llegar al mínimo");
+      expect(fila("flexiones_pared",K,l(0,3,3),l(0,min("flexiones_pared")+1,3))).toBe("↑ Llegaste al mínimo");
+      /* y con las dos dentro, la cifra de siempre */
+      expect(fila(PB,K,l(40,m+2),l(42.5,m))).toBe("↑ +2,5 kg");app.reiniciarMemoria();});
+
     test("quien mejora de verdad casi nunca sale estancado",app=>{
       app.sembrar(gym(salto));app.reiniciarMemoria();
       const S=[1,2,3,4],uno=pctDe(app,()=>.01,6,S),medio=pctDe(app,()=>.005,6,S),cuarto=pctDe(app,()=>.0025,6,S);
