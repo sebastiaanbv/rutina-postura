@@ -3,7 +3,7 @@
 Anotador para no perder el hilo cuando el contexto se recorta. Lo lee primero quien retome. Solo decisiones y estado: nada personal ni claves.
 Se actualiza en cada cierre de unidad; lo de detalle vive en `DISENO.md`, y lo contado en simple, en `RESUMEN-NOCHE.md`.
 
-## En marcha: 22-dic-2026, 21:42 (Colombia)
+## En marcha: 22-dic-2026, 21:50 (Colombia)
 
 Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada antes de pasar a la siguiente. La tarea programada `trig_019ZjNRz243aztC2ySYZPtY4` sigue activa; se borra al terminar.
 
@@ -13,7 +13,8 @@ Plazo: 23-dic, 15:00 (Colombia). Orden: v48, v49, v50 y v51, cada una publicada 
 | v49 · tus rutinas, a tu medida (hito 19) | `sprint/v49` fd9a3e1 | **publicada** a las 18:03 (PR 134 y 135, `main` e5c4cad); issues e hito cerrados | nada |
 | v50 · tu entrenador (hito 20) | **PUBLICADA** 22-dic 19:48 (main e088904) | 2108 bien, 0 fallos; revisión: 3 rechazos y aprobada | nada; si falla con la clave real, va primero |
 | v52 · a tu ritmo (HU-96 y HU-97) | `main` 2b7b9d5, PR 146 y 147, Pages verde | **PUBLICADA** el 22-dic a las 21:40; avisado; 137, 138 e hito 21 cerrados | nada. Un arreglo suyo ya va en la v53 |
-| v53 · se ve y se encuentra (hito 22, tareas 143, 144 y 145) | `sprint/v53` 5b3e2b3 (suite verde): las tres ramas unidas, ya con `app-v53.js`, `CACHE` v41 y resumen | revisión de código y segunda crítica de producto en marcha (sobre 6e85f0c) | arreglar lo que digan; «publicada» con `trabajo/textos53.py publicada`; PR; publicar; cerrar 143, 144, 145 y el hito 22 |
+| v53 · se ve y se encuentra (hito 22, tareas 143, 144 y 145) | `sprint/v53` 7330a1c: las tres ramas unidas, `app-v53.js`, `CACHE` v41, resumen, y sin el dibujo con barra de la bisagra | suite en marcha; revisión de código en marcha (sobre 6e85f0c); segunda crítica de producto, hecha | arreglar lo que diga la revisión; «publicada» con `trabajo/textos53.py publicada`; PR; publicar; cerrar 143, 144, 145 y el hito 22 |
+| v54 · con criterio (hito 23, tareas 148, 149 y 150) | ramas `hu/101-pesos`, `hu/102-crear`, `hu/103-coherente` desde `sprint/v53` 7330a1c, un agente en cada una; reglas en `trabajo/BRIEF54.md` | en desarrollo | unir como la v53 (`monta53.sh` y `version53.py`, adaptados a v54), `CACHE` v42, revisión, publicar |
 | v51 · más rápida (hito 20) | **PUBLICADA** 22-dic 20:22 (main 52ce42f) | 2110 bien, 0 fallos; revisión aprobada a la primera | nada |
 
 **Decisiones de esta ola**

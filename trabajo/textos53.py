@@ -16,6 +16,7 @@ t='''## v53 en palabras simples
 - **La rutina empieza por lo importante:** lo que pediste o el básico más pesado. Las rutinas de la app no cambian de orden; en una tuya puede salir la oferta «Orden recomendado», y nada se mueve solo.
 - **En salud, cumplir el plan es cumplir.** Antes, haciendo todo lo de Casa, Progreso decía «no llega al objetivo». Las metas de salud ahora son las que esas rutinas dan, y quien quiera más tiene cómo agregarlo. En «ganar músculo» las metas no cambian.
 - **Un solo nombre:** «Entrenador» en toda la app. No se quitó ninguna ayuda.
+- «Bisagra de cadera de pie», que va sin peso, ya no enseña a alguien con una barra cargada: muestra sus pasos.
 - La pantalla de fin habla más claro: «Tu mejor marca», «Aguantaste 4 veces, 3 hasta el final».
 
 **Tus datos** no cambian de forma.
