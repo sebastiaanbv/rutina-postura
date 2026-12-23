@@ -1525,11 +1525,11 @@ function weekRecap(semana){const fin=masDias(semana,6),antes=masDias(semana,-7),
     s0=sumaSeries(logs,d=>d>=antes&&d<=finAntes),prs=prReales(diasDesde(antes),logs),
     bw=loadBW(),p=ma7(bw,fin),p0=ma7(bw,finAntes),dif=(a,b)=>s0.sets?a-b:null,post={};
   rows.forEach(r=>{if(GYMKEYS.indexOf(r.key)<0)post[r.date]=1;});
-  const pr=en(prs,semana,fin).length;
+  const pr=porEjercicio(en(prs,semana,fin)).length;
   return {salud:salud,hechas:hechas,meta:+gs[semana]||weekGoal(),sesiones:rows.length,postura:Object.keys(post).length,
     min:minutosSemana(hist,act,semana,fin).total,kg:Math.round(s.vol),
     /* contra la semana de antes; si en ella no hubo series no hay con que comparar */
-    series:s.sets,dSeries:dif(s.sets,s0.sets),records:pr,dRecords:dif(pr,en(prs,antes,finAntes).length),
+    series:s.sets,dSeries:dif(s.sets,s0.sets),records:pr,dRecords:dif(pr,porEjercicio(en(prs,antes,finAntes)).length),
     musculo:salud||!hechas?null:musculoCorto(semana,fin,logs,en(hist,masDias(semana,-21),fin)),
     peso:p!=null&&p0!=null?Math.round((p-p0)*10)/10:null};}
 /* el musculo al que le faltaron mas series (mas de una, como en Progreso), de los
@@ -8661,7 +8661,7 @@ function prFeed(days,LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds
         const mas=s.reps-bestSame,txt=loaded&&s.w>0?(bestSame?("+"+mas+" "+plural(mas,"rep","reps")+" a "+fmtC(s.w)+" kg"):fmtSet(s,id))
           :fmtSet({reps:s.reps},id);
         const lvl=s.reps>=min&&(c>0?e1>e1Max*1.005:!e1Max)?2:1;
-        out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl});}
+        out.push({id:id,name:e.name,date:r.date,txt:txt,lvl:lvl,n:out.length});}
       const n={w:s.w||0,reps:s.reps||0,e:c},gana=(a,b)=>a.w>=b.w&&a.e>=b.e&&a.reps>=b.reps;
       if(!la.some(p=>gana(p,n))){la=la.filter(p=>!gana(n,p));la.push(n);}
       conKg.set(n.w,Math.max(conKg.get(n.w)||0,n.reps));e1Max=Math.max(e1Max,e1);});});});
@@ -8669,6 +8669,10 @@ function prFeed(days,LOGS){const logs=sinDescarga(LOGS||loadLogs()),warm=warmIds
 /* los que cuenta Progreso, en la lista y en el resumen del mes (Q-13): contar
    tambien «una repeticion mas con ese peso» daba decenas al mes */
 function prReales(days,LOGS){return prFeed(days,LOGS).filter(p=>p.lvl===2);}
+/* HU-103: y uno por ejercicio, el de ahora (n: el orden en que cayeron, que dentro de un dia el feed no
+   guarda). Quien sube cada semana superaba su marca varias veces en cada uno: «32 en 30 dias», y con
+   tantos ninguno decia nada */
+function porEjercicio(prs){const m=new Map();prs.forEach(p=>{const q=m.get(p.id);if(!q||p.n>q.n)m.set(p.id,p);});return [...m.values()];}
 
 /* --- constancia --- */
 function adherence(){const rows=histRows(),from=dOffset(27),plan=loadPlan();
@@ -8720,7 +8724,7 @@ function monthSummary(rows,logs){const t=new Date(),dia=t.getDate(),
     inM=(d,m)=>d&&d.slice(0,7)===m&&+d.slice(8,10)<=dia,feed=prReales(70,logs);
   const calc=m=>{let ses=0,fz=0;
     rows.forEach(r=>{if(inM(r.date,m)){ses++;if(GYMKEYS.indexOf(r.key)>=0)fz++;}});
-    const prs=feed.filter(p=>inM(p.date,m)).length;
+    const prs=porEjercicio(feed.filter(p=>inM(p.date,m))).length;
     return {ses:ses,fz:fz,prs:prs,...sumaSeries(logs,d=>inM(d,m))};};
   const a=calc(cur),p=calc(prev);if(!a.ses&&!p.ses)return "";
   const cell=(v,pv,lab,fmt)=>{const d=v-pv,f=fmt||(x=>String(x));
@@ -8815,7 +8819,8 @@ function rutinaParaLlenar(){const sv=loadSess(),hechas=(histIndex()[today()]||[]
     suyas=GYMKEYS.filter(k=>(ROUTINES[k]||{}).group===(g?grupoDe(g):m)),
     k=planDias([1,2,3,4,5,6].map(i=>dOffset(-i))).concat(suyas).find(vale)||suyas[0];
   return {k:k,txt:"Empezar "+planShort(k)};}
-function botonLlenar(cls){const r=rutinaParaLlenar();
+/* HU-103: uno por pintado, en el primer vacio. Todos llevaban al mismo sitio */
+function botonLlenar(c,cls){if(c.llenar)return "";c.llenar=true;const r=rutinaParaLlenar();
   return '<button class="'+(cls||"minibtn")+'" onclick="openRoutine(\''+r.k+'\')">'+ic("play","xs solid")+' '+esc(r.txt)+'</button>';}
 /* a «Tu semana» de Inicio, con el dia de hoy enfocado */
 function ponerSemana(){irA("home","weekCard",".day.on");}
@@ -8844,7 +8849,7 @@ function progSemana(c){const w=c.sem,desde=weekStart(0),l=c.rows.filter(r=>r.dat
   const nota=t=>'<div class="hsub">'+t+'</div>',barra=x=>'<span class="ovbar" aria-hidden="true"><i style="--p:'+Math.min(1,x||0)+'"></i></span>';
   return '<div class="heroP" id="pgSemana"><div class="hkick">Tu constancia</div><div class="hsem"><div>Esta semana</div> <span><b>'+w.hechas+' de '+w.goal+'</b> '
     +plural(w.goal,"sesión","sesiones")+barra(w.hechas/w.goal)+'</span> <span><b>'+m.total+' de '+MIN_SEMANA+'</b> minutos'+barra(m.total/MIN_SEMANA)+'</span></div>'
-    +(l.length?'':botonLlenar("today-go"))
+    +(l.length?'':botonLlenar(c,"today-go"))
     +plega("pgSemanaMas","Cómo se cuenta",
       (medias?nota(medias+' '+plural(medias,"sesión a medias suma","sesiones a medias suman")+' minutos, pero no para la meta.'):'')
       +(sin?nota(sin+' '+plural(sin,"sesión no tiene","sesiones no tienen")+' la duración anotada.'):'')
@@ -8869,7 +8874,7 @@ function progFuerza(c){const P=puntosFuerza(c.logs),h28=dOffset(28),now=strength
       +(spark.length>2?chart(spark.map(v=>Math.round(v*10)/10),"pts",{fmt:fmtC,h:88}):'')
       +zonasHTML(zn,zp)+(c.salud?de:plega("pgFuerzaMas","Cómo se calcula",de,"hmas"));
   }else b=(c.salud?'':'<div class="hbig">—</div>')+'<div class="hsub">'+PROG_EXPLICA.fuerza+'</div>'
-    +'<div class="hsub">Sale con 3 sesiones registradas de un mismo ejercicio con peso.</div>'+botonLlenar(c.salud?"":"today-go");
+    +'<div class="hsub">Sale con 3 sesiones registradas de un mismo ejercicio con peso.</div>'+botonLlenar(c,c.salud?"":"today-go");
   return c.salud?filaPlega("pgFuerza",{n:"Índice de fuerza",s:cambio,v:'<b>'+(now?Math.round(now.idx):"—")+'</b>'},b)
     :'<div class="heroP" id="pgFuerza"><div class="hkick">Índice de fuerza</div>'+b+'</div>';}
 
@@ -8895,7 +8900,7 @@ function progSobrecarga(c){const ov=overloadIndex(9,c.logs),
   let b='<h2 class="grouptitle">'+ic("up","xs")+' Sobrecarga de la semana</h2>';
   if(ov.total<2&&enDescarga(today()))return b+tarjetaVacia('En semana de descarga no se mide: vuelve al retomar tus pesos.','',explica("sobrecarga"),"pgSobrecarga");
   if(ov.total<2)return b+(sostiene?tarjetaVacia(sostiene+': mantener también cuenta.','',explica("sobrecarga"),"pgSobrecarga")
-    :tarjetaVacia('Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(),explica("sobrecarga"),"pgSobrecarga"));
+    :tarjetaVacia('Con dos sesiones del mismo ejercicio ya te digo en cuáles estás subiendo.',botonLlenar(c),explica("sobrecarga"),"pgSobrecarga"));
   b+='<div class="chartcard" id="pgSobrecarga" tabindex="-1"><div class="cthead"><div class="ct cifra">Progresaste en <b>'+ov.prog+' de '+ov.total+'</b></div>'
     +'<span class="delta '+(ov.pct>=40?'up':'down')+'">'+ov.pct+' %</span></div>';
   b+='<div class="ovbar"><i style="--p:'+Math.min(100,ov.pct)/100+'"></i>'
@@ -9019,12 +9024,12 @@ const deSeries=x=>fmtC(Math.round(x.avg*10)/10)+' de '+x.goal+' series/semana';
 /* una fila que abre la ficha: el nombre y su tendencia; debajo, la marca y cuando */
 function filaEj(id,LOGS,marca,cuando){return '<div class="prrow"'+abreFicha(id)+'><span class="prn">'+esc(nombreEj(id))+'</span>'+spark(id,LOGS)
   +'<span class="ejd">'+marca+(cuando?'<span class="prd">'+cuando+'</span>':'')+'</span>'+ic("right","xs ir")+'</div>';}
-/* records: solo los de nivel 2 (prReales) */
+/* records: solo los de nivel 2 (prReales), y cuantos ejercicios mejoraron de los hechos, no cuantas veces */
 const REC_CORTA=3;
-function progRecords(c){const prs=prReales(30,c.logs),fila=p=>filaEj(p.id,c.logs,'<b class="prv">'+p.txt+'</b>',haceDias(p.date));
+function progRecords(c){const prs=porEjercicio(prReales(30,c.logs)),d30=dOffset(30),w=warmIds(),n=Object.keys(c.logs).filter(id=>EX[id]&&!w[id]&&conSeries(porFecha(c.logs[id])).some(r=>r.date>=d30)).length,fila=p=>filaEj(p.id,c.logs,'<b class="prv">'+p.txt+'</b>',haceDias(p.date));
   const b='<h2 class="grouptitle">'+ic("trophy","xs")+' Récords recientes</h2>';
-  if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar(),'',"pgRecords");
-  return b+'<div class="chartcard" id="pgRecords" tabindex="-1"><div class="ct cifra"><b>'+prs.length+'</b> '+plural(prs.length,"récord","récords")+' en 30 días</div>'
+  if(!prs.length)return b+tarjetaVacia('Cuando superes tu mejor marca aparecerá aquí.',botonLlenar(c),'',"pgRecords");
+  return b+'<div class="chartcard" id="pgRecords" tabindex="-1"><div class="ct cifra"><b>'+prs.length+' de '+n+'</b> '+plural(n,"ejercicio","ejercicios")+' con récord en 30 días</div>'
     +prs.slice(0,REC_CORTA).map(fila).join("")+(prs.length>REC_CORTA?plega("pgRecMas","Ver los "+prs.length,prs.slice(REC_CORTA).map(fila).join("")):'')+'</div>';}
 function haceDias(f){const n=diasDesde(f);return n?"hace "+n+" "+plural(n,"día","días"):"hoy";}
 
@@ -9322,12 +9327,12 @@ function progMusculos(c){const l=c.mus,con=l.filter(x=>x.goal),logs=c.logs,d=c.d
     enFila=!!d&&!d.arriba&&(c.salud||!!(planMus(d.key,sin)||{}).duele);
   let b='<div id="musBloque" tabindex="-1"><h2 class="grouptitle">Series por músculo</h2>';
   if(!l.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
-    return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
+    return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar(c))+'</div>';}
   Object.keys(muscGoal()).forEach(k=>{de[k]=0;});l.forEach(x=>{de[x.key]=Math.min(1,x.avg/x.goal);});
   const calor=l.length&&typeof cuerpoCalor==="function"?cuerpoCalor(de):'';
   b+='<div class="chartcard">'+(l.length?(con.length?'<div class="ct cifra"><b>'+con.filter(x=>x.avg>=x.goal).length+' de '+con.length+'</b> en su objetivo</div>':'')
       +'<div class="cs">Media de las últimas 4 semanas.'+(calor?' Más color, más cerca.':'')+'</div>'
-      :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar())
+      :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar(c))
     +'<div class="mcuerpo"><div id="calor">'+calor+'</div>'
     +(cortos.length?'<div class="mbars">'+cortos.map(x=>filaCorta(x,enFila&&x.key===d.key,sin)).join("")+'</div>':'')+'</div>'
     +(d&&!d.arriba&&!enFila?'<div class="cs" id="debil" tabindex="-1">Tu punto débil: <b>'+d.name+'</b> '+deSeries(d)+'.'+d.por+'</div>':'');

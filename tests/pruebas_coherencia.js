@@ -216,6 +216,32 @@
       expect(W.porQueDebil(d,W.loadLogs())).toBe('<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>');app.reiniciarMemoria();});
   });
 
+  escenario("La app no se contradice · los récords, por ejercicio (HU-103)",F.vacio,()=>{
+    /* sube 2,5 kg cada dos dias en tres ejercicios, y en otro no mejora: decenas de records, tres ejercicios */
+    const PB="press_banca_db",EL="elevaciones_laterales",FO="fondos_paralelas",JA="jalon_pecho",sube=(k,w0,mas)=>[27,25,23,21,19,17,15,13,11,9,7,5,3,1].map((n,i)=>({date:F.fecha(n),k:k,sets:[{w:w0+mas*i,reps:10},{w:w0+mas*i,reps:mas?12:10}]})),
+      D=()=>({rp_prefs:{goal:"masa",material:"gimnasio"},rp_logs:{[PB]:sube(E,20,2.5),[EL]:sube(E,5,2.5),[FO]:sube(E,0,2.5),[JA]:sube(T,40,0)}});
+    test("Progreso dice cuántos ejercicios mejoraron, de los que hiciste, y de cada uno su récord de ahora",app=>{
+      pon(app,D());const W=app.w;expect(W.prReales(30).length).toBeGreaterThan(30);app.w.irA("progress");app.bloqueProg("pgRecords");const antes=app.foto();W.renderProgress();
+      const c=app.bloqueProg("pgRecords"),filas=[...c.querySelectorAll(".prrow")];
+      expect(lee(c.querySelector(".ct"))).toBe("3 de 4 ejercicios con récord en 30 días");
+      expect(filas.map(f=>f.dataset.ex).sort()).toEqual([EL,FO,PB].sort());
+      /* la marca de ahora, no la primera del dia ni la de hace un mes */
+      filas.forEach(f=>{expect(lee(f)).toContain("hace 1 día");expect(lee(f.querySelector(".prv"))).toMatch(/^\+2 reps a (52,5|37,5|32,5) kg$/);});
+      expect(app.foto()).toEqual(antes);
+      /* sin ninguno, el vacio de siempre */
+      const s=D();delete s.rp_logs[PB];delete s.rp_logs[EL];delete s.rp_logs[FO];pon(app,s);app.w.irA("progress");expect(app.bloqueProg("pgRecords").textContent).toContain("Cuando superes tu mejor marca aparecerá aquí.");app.reiniciarMemoria();});
+    test("el mes y la semana pasada cuentan igual: un ejercicio, un récord",app=>{
+      enJueves(app,JUEVES,()=>{const d=D();d.rp_history=[entreno(E,2,9),entreno(E,8,9)];pon(app,d);const W=app.w,ids=(a,b)=>new Set(W.prReales(70).filter(p=>p.date>=a&&p.date<=b).map(p=>p.id)).size,l=W.weekStart(1);
+        const r=W.weekRecap(l);expect([r.records,r.dRecords]).toEqual([ids(l,W.masDias(l,6)),ids(l,W.masDias(l,6))-ids(W.weekStart(2),W.masDias(l,-1))]);expect(r.records).toBe(3);
+        const m=app.doc.createElement("div");m.innerHTML=W.monthSummary(W.histRows(),W.loadLogs());
+        expect(lee([...m.querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent)).querySelector("b"))).toBe("3");});app.reiniciarMemoria();});
+    test("Progreso vacío: un solo botón para empezar en cada vista, en lo primero que se lee",app=>{
+      ["masa","salud"].forEach(g=>["resumen","ejercicios"].forEach(v=>{pon(app,{rp_prefs:{goal:g,material:g==="masa"?"gimnasio":"casa"}});app.w.irA("progress");app.progreso(v);
+        const b=app.$$("#progBody button").filter(x=>/openRoutine/.test(x.getAttribute("onclick")));
+        expect([g,v,b.map(lee)]).toEqual([g,v,["Empezar la de hoy"]]);
+        if(v==="resumen")expect(!!b[0].closest(".heroP")).toBe(true);}));app.reiniciarMemoria();});
+  });
+
   escenario("La app no se contradice · al día siguiente, sin cerrar (HU-103)",F.vacio,()=>{
     const ayer=()=>F.fecha(1),aviso=app=>{const x=app.$("#finBody .semaviso");return x&&lee(x);},
       /* n principales de Empuje hechos ayer y nada cerrado */

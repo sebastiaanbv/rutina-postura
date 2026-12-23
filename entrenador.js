@@ -349,7 +349,7 @@ function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.has
   act.filter(x=>x.date>=D&&x.date<=H).forEach(x=>out.push({f:x.date,t:x.date+" "+entDow(x.date)+" · "+actNombre(x.tipo)+", "+x.min+" min"+(x.int==="intensa"?", intensa":"")}));
   out.sort((x,y)=>x.f<y.f?1:x.f>y.f?-1:0);
   return "Del "+D+" al "+H+", lo más reciente primero:\n"+(entTope(out.map(x=>x.t).join("\n"),9000)||"nada registrado");}
-function entVerProgreso(){const hoy=muscleSets(dOffset(6),today()),ant=muscleSets(dOffset(34),dOffset(7)),g=muscGoal(),es=stalled(),pr=prReales(30),B=loadLogs(),
+function entVerProgreso(){const hoy=muscleSets(dOffset(6),today()),ant=muscleSets(dOffset(34),dOffset(7)),g=muscGoal(),es=stalled(),pr=porEjercicio(prReales(30)),B=loadLogs(),
     pain=Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id));
   return ["Series por músculo (últimos 7 días | media de las 4 semanas de antes | lo que da su semana | meta):",
     Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+fmtC(plannedSets(m))+" | "+(g[m]||"sin meta")).join("\n"),

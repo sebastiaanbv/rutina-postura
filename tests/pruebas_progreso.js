@@ -295,11 +295,13 @@
       expect([1,2]).toContain(p.lvl);});}
   /* lo que tiene que decir la lista: solo los de nivel 2; tres a la vista y el
      resto plegado (HU-81) */
-  const listaRecords=(c,hoy)=>{const l=c.pr30.filter(p=>p.lvl===2);
+  /* HU-103: de cada ejercicio, el de ahora: el ultimo que cayo. n: los ejercicios hechos en esos dias */
+  const unoPorEj=l=>l.filter(p=>!l.some(q=>q.id===p.id&&(q.date>p.date||q.date===p.date&&q.n>p.n)));
+  const listaRecords=(c,hoy,n)=>{const l=unoPorEj(c.pr30.filter(p=>p.lvl===2));
     if(!l.length)return "Cuando superes tu mejor marca aparecerá aquí. Empezar la de hoy";
     const f=l.map(p=>{const n=Math.round((Date.parse(hoy)-Date.parse(p.date))/864e5);
       return p.name+" "+p.txt+" "+(n?"hace "+n+(n===1?" día":" días"):"hoy");});
-    return [l.length+(l.length===1?" récord":" récords")+" en 30 días"].concat(f.slice(0,3),l.length>3?["Ver los "+l.length]:[],f.slice(3)).join(" ");};
+    return [l.length+" de "+n+" ejercicios con récord en 30 días"].concat(f.slice(0,3),l.length>3?["Ver los "+l.length]:[],f.slice(3)).join(" ");};
   /* HU-81 mueve lo de cada bloque dentro de su tarjeta, sin tocar una cifra: lo
      de arriba, a la vista, y lo que explica, plegado. Cada bloque de v35, en su
      forma de ahora; lo que se parte entre dos tarjetas (el estancado y el punto
@@ -383,10 +385,11 @@
     expect(b.mes).toMatch(CELDA);expect(v.mes.replace(CELDA,"")).toBe(b.mes.replace(CELDA,""));
     /* y esa celda, la cifra y su diferencia con los mismos dias del mes anterior */
     const [y,mm,dia]=r.hoy.split("-").map(Number),previo=new Date(Date.UTC(y,mm-2,1)).toISOString().slice(0,7),
-      del=mes=>r.calculos.pr70.filter(p=>p.lvl===2&&p.date.slice(0,7)===mes&&+p.date.slice(8,10)<=dia).length,
+      del=mes=>new Set(r.calculos.pr70.filter(p=>p.lvl===2&&p.date.slice(0,7)===mes&&+p.date.slice(8,10)<=dia).map(p=>p.id)).size,
       n=del(r.hoy.slice(0,7)),d=n-del(previo);
     expect(v.mes).toContain(" "+n+(n===1?" récord":" récords")+(n||del(previo)?" "+(d<0?"−":"+")+Math.abs(d):"")+" Comparado");
-    expect(v.records).toBe(listaRecords(r.calculos,r.hoy));}
+    const L=app.leer("rp_logs"),d30=new Date(Date.parse(r.hoy)-30*864e5).toISOString().slice(0,10),cal=app.w.warmIds();
+    expect(v.records).toBe(listaRecords(r.calculos,r.hoy,Object.keys(L).filter(id=>app.ev("EX")[id]&&!cal[id]&&L[id].some(x=>x.date>=d30&&(x.sets||[]).length)).length));}
   escenario("Progreso · igual que v35 (referencia guardada)",F.vacio,()=>{
     JUEGOS.forEach(([nombre,juego])=>{
       test("las cifras de Progreso coinciden con las de v35 midiendo como v35, en e1RM ("+nombre+")",async app=>{
@@ -968,15 +971,16 @@
         ["2026-10-07","2026-10-14"].forEach((d,i)=>{D.rp_logs.jalon_pecho=D.rp_logs.jalon_pecho.filter(r=>r.date!==d)
           .concat([{date:d,sets:[{w:20,reps:20+i},{w:25,reps:18+i},{w:30,reps:16+i}],k:"gym_tiron",t:Date.parse(d+"T17:00:00Z")}]);});
         limpio(app,D);
-        const todos=app.w.prFeed(70),reales=app.w.prReales(70),mes=l=>l.filter(p=>p.date.slice(0,7)==="2026-10").length;
+        const todos=app.w.prFeed(70),reales=app.w.prReales(70),deMes=l=>l.filter(p=>p.date.slice(0,7)==="2026-10"),mes=l=>deMes(l).length;
         expect(reales).toEqual(todos.filter(p=>p.lvl===2));
         expect(mes(reales)).toBeLessThan(mes(todos)-5);
         expect(mes(reales)).toBeGreaterThan(5);
         const celda=[...tras(app,"El mes").querySelectorAll(".mscell")].find(x=>/récord/.test(x.textContent));
-        expect(texto(celda.querySelector("b"))).toBe(String(mes(reales)));
+        /* y uno por ejercicio (HU-103) */
+        expect(texto(celda.querySelector("b"))).toBe(String(unoPorEj(deMes(reales)).length));
         const lista=tras(app,"Récords recientes");
-        const N=app.w.prReales(30).length;
-        expect(texto(lista.querySelector(".ct"))).toBe(N+" récords en 30 días");
+        const R30=app.w.prReales(30),N=unoPorEj(R30).length;expect(N).toBeLessThan(R30.length);
+        expect(texto(lista.querySelector(".ct"))).toMatch(new RegExp("^"+N+" de \\d+ ejercicios con récord en 30 días$"));
         /* las ligeras son las mas nuevas y no salen en la lista */
         expect([todos[0].id,todos[0].date,todos[0].lvl]).toEqual(["jalon_pecho","2026-10-14",1]);
         const jalon=[...lista.querySelectorAll(".prrow")].filter(x=>x.dataset.ex==="jalon_pecho").map(texto);
@@ -997,8 +1001,9 @@
         ["Récords recientes","Sobrecarga de la semana","Series por músculo","Constancia","Índice de fuerza"].forEach(x=>{
           const c=tras(app,x),b=c.querySelectorAll("button");
           expect({x:x,tarjeta:!!c.closest(".chartcard, .heroP")||!!c.querySelector(".chartcard")}).toEqual({x:x,tarjeta:true});
-          expect({x:x,botones:b.length}).toEqual({x:x,botones:1});
-          expect(texto(b[0])).toBe(x==="Constancia"?"Poner tu semana":"Empezar la de hoy");
+          /* HU-103: «Empezar la de hoy» sale una vez por vista, en el primer vacio; los demas dicen que falta y ya */
+          const lleva=x==="Constancia"?"Poner tu semana":(g==="salud"?["Récords recientes"]:["Índice de fuerza","Sobrecarga de la semana"]).indexOf(x)>=0?"Empezar la de hoy":"";
+          expect({x:x,b:[...b].map(texto)}).toEqual({x:x,b:lleva?[lleva]:[]});
           expect(texto(c).length).toBeGreaterThan(40);});
         /* y en salud, la semana, que es lo primero */
         if(g==="salud"){const h=app.progreso("resumen").querySelector("#pgSemana").querySelectorAll("button");expect(h).toHaveLength(1);expect(texto(h[0])).toBe("Empezar la de hoy");}
@@ -1074,7 +1079,7 @@
       limpio(app,{rp_prefs:{goal:"masa"},rp_bw:[{date:F.fecha(1),kg:72.5}],
         rp_logs:{[PB]:[reg(20,GE,[40,8]),reg(15,GE,[40,8]),reg(10,GE,[40,8]),reg(1,GE,[40,9])]}});
       const t=pinta(app);
-      expect(texto(tras(app,"Récords recientes"))).toBe("1 récord en 30 díasPress de pecho con mancuernas+1 rep a 40 kghace 1 día");
+      expect(texto(tras(app,"Récords recientes"))).toBe("1 de 1 ejercicio con récord en 30 díasPress de pecho con mancuernas+1 rep a 40 kghace 1 día");
       expect(app.$("#pgRecMas")).toBe(null);
       expect(t).toContain("Media de 1 ejercicio con peso.");
       expect(t).toContain("1 pesaje registrado · último 72,5 kg");
