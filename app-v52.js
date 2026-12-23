@@ -1931,7 +1931,7 @@ let addMus=null;
 function openAddEx(k){addMus=null;abreAgregar(k);}
 function abreAgregar(k){addSolo=true;addEq=null;pushHist({ov:"swap"});pintaAgregar(k);abreHoja("swapov");}
 function pintaAgregar(k){$("swapTitle").textContent=addMus?"Completar "+zonaLabel(addMus.m).toLowerCase():"Agregar ejercicio";bibTodos=false;bibCarga().then(()=>{if($("addBib"))addExList(k);});
-  $("swapBody").innerHTML=(addMus?`<div class="finhead">Se agrega a ${esc(planShort(k))}, que ahora dura unos ${minutosCon(k,null,true)} min. Tu plan da ${fmtC(Math.round(plannedSets(addMus.m)*10)/10)} de ${muscGoal()[addMus.m]} series por semana.</div>`:"")
+  $("swapBody").innerHTML=(addMus?`<div class="finhead">Se agrega a ${esc(planShort(k))}, que ahora dura unos ${minutosCon(k,null,true)} min. Tu plan da ${fmtC(Math.round(plannedSets(addMus.m)*10)/10)} ${muscGoal()[addMus.m]?"de "+muscGoal()[addMus.m]+" ":""}series por semana.</div>`:"")
     +`<input id="addq" class="addsearch" type="search" placeholder="Nombre o músculo" oninput="bibTodos=false;addExList('${k}')" aria-label="Buscar ejercicio">
     <div id="addFil"></div><div id="addEq"></div>
     <div class="planopt addnew" id="addNueva" onclick="openCustomForm('${k}')" role="button" tabindex="0"><div class="em">${ic("plus")}</div>
@@ -2339,13 +2339,17 @@ function colocaEn(k,id){return hayRutina(k)&&esEj(id)?sitioDe(id,puestosDe(k).fi
 function gemeloEn(k,id){const l=puestosDe(k).filter(x=>x.id!==id&&!x.w),d=colocaEn(k,id),g=x=>mismaFuncion(x.id,id)&&/^(empuje|traccion|aisla|rodilla|cadera|zancada|aductores|gemelo)/.test(patronDe(id));
   return l.find(x=>g(x)&&d&&x.id===d.antes)||l.find(g)||null;}
 /* el orden recomendado de una lista: los de la app, en el suyo, y los demas donde
-   van, primero los grandes (delante, los del musculo que mas trabaja la rutina).
+   van, primero los grandes: delante el que mas pide y, a igualdad, el del musculo que
+   mas trabaja la rutina (HU-100: al reves, dos remos se ponian antes que el hack squat).
+   La pierna mueve mas kilos y mas musculo de lo que dice pesoEj, que cuenta igual el
+   gluteo que el triceps: por eso pide mas. En casa se descansa lo mismo en todo, y el
+   descanso que trae cada uno es el del gimnasio: ahi no cuenta.
    {list, warm}. k: la rutina, o ninguna; g: su grupo */
 function ordenRecomendado(k,l,g){const r=ROUTINES[k]||{},f=FABRICA[k]||FABRICA[r.de]||{},vol={},de=o=>r.list?delPrograma(k,o):o;g=g||r.group;
   l.forEach(o=>loSuyo(de(o)).forEach(z=>{vol[z]=(vol[z]||0)+(EX[de(o)].sets||1);}));
   const F=(f.list||[]).filter(o=>l.indexOf(o)>=0).map(o=>({o:o,id:de(o),w:(f.warm||[]).indexOf(o)>=0||EX[o].tag==="calent",s:(f.secondary||[]).indexOf(o)>=0})),
-    prio=id=>Math.max(0,...loSuyo(id).map(z=>vol[z]||0)),tipo=id=>esGrande(id)?0:/^aisla|aductores/.test(patronDe(id))?1:2;
-  l.filter(o=>!F.some(x=>x.o===o)).map(o=>({o:o,id:de(o)})).sort((a,b)=>tipo(a.id)-tipo(b.id)||(tipo(a.id)?0:prio(b.id)-prio(a.id)||pesoEj(b.id)-pesoEj(a.id)))
+    prio=id=>Math.max(0,...loSuyo(id).map(z=>vol[z]||0)),pide=id=>pesoEj(id)-(g==="Casa"?EX[id].rest||0:0)+(/^(rodilla|cadera|zancada)$/.test(patronDe(id))?30:0),tipo=id=>esGrande(id)?0:/^aisla|aductores/.test(patronDe(id))?1:2;
+  l.filter(o=>!F.some(x=>x.o===o)).map(o=>({o:o,id:de(o)})).sort((a,b)=>tipo(a.id)-tipo(b.id)||(tipo(a.id)?0:pide(b.id)-pide(a.id)||prio(b.id)-prio(a.id)))
     .forEach(x=>{const c=sitioDe(x.id,F,g);F.splice(c.i,0,Object.assign(x,{w:c.calienta,s:!c.calienta&&F.slice(0,c.i).some(y=>y.s)&&CIERRA.indexOf(patronDe(x.id))<0}));});
   return {list:F.map(x=>x.o),warm:F.filter(x=>x.w).map(x=>x.o)};}
 /* lo que cambiaria en k con ese orden: {list, warm, movidos: los que dejan su sitio,
@@ -6359,7 +6363,7 @@ const TEMAS={
   sonido:{n:"Sonido y vibración",i:"sound",v:()=>({todo:"Suena y vibra",vibra:"Solo vibra",nada:"Nada"})[sonido()],
     h:()=>`<div id="setSonido">`+ajOpciones("Sonido y vibración",sonido(),"setSonidoPref",Object.keys(SONIDO).map(k=>[k,{todo:"sound",vibra:"install",nada:"ban"}[k]].concat(SONIDO[k])))
       +(navigator.vibrate?"":ajNota("Este teléfono no deja que la app vibre: con «Solo vibración» no notarás nada."))+"</div>"},
-  asistente:{n:"Asistente con Claude",i:"spark",v:()=>!iaClave()?"Apagado":!iaConsentido()?["Falta tu permiso"]
+  asistente:{n:"Entrenador con Claude",i:"spark",v:()=>!iaClave()?"Apagado":!iaConsentido()?["Falta tu permiso"]
       :iaGasto().usd>=iaTope()?["En pausa por el tope"]:iaEnLinea()?"Listo":"Sin conexión",h:()=>iaAjustesHTML()},
   recordatorios:{n:"Recordatorios",i:"bell",v:()=>{const r=loadRem(),h=r.times.map(t=>String(t)),on=r.enabled;
       return avisosNegados()?on?["Bloqueados"]:"Bloqueados":!on?"Apagados":!remPermitido()?["Falta el permiso"]:!h.length?["Sin hora"]
@@ -6388,7 +6392,7 @@ function listaHTML(){const g=(n,h)=>`<section>${ajTitulo(n)}<div class="ajgrupo"
     +g("Durante el entreno",ajFilaTog("install","Pantalla encendida","Solo mientras haces una rutina",ajTog("wakeTog","toggleKeepAwake()",keepAwakeOn(),"Mantener la pantalla encendida"))
       +ajFilaTog("clock","Aviso de fin de descanso",sinPermiso?ic("alert","xs")+(avisosNegados()?" Notificaciones bloqueadas en el navegador":" Falta el permiso de notificaciones"):"En otra app o con la pantalla apagada",
         ajTog("restTog","toggleRestNotify()",descansoAvisa(),"Aviso de fin de descanso"))+f(["sonido"]))
-    +g("Asistente y recordatorios",f(["asistente","recordatorios"]))
+    +g("Entrenador y recordatorios",f(["asistente","recordatorios"]))
     +g("Esta app",`<div class="ajfila"><span class="aji">${ic("contrast")}</span><span class="ajt"><span class="n">Tema</span></span>
       <div class="themeseg" id="themeSeg" role="group" aria-label="Tema">
         <button data-th="light" onclick="setTheme('light')" title="Claro" aria-label="Tema claro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg></button>
@@ -6451,7 +6455,7 @@ function datosHTML(){const d=daysSinceExport(),nf=loadFotos().length,s=loadStrea
       <button class="minibtn" onclick="aHoja()">${ic("down","sm")} Pasar a hoja de cálculo</button></div>
     ${ajNota(`Todo se guarda en este teléfono y sigue aunque cierres la app.<br><span id="dataInfo">Guardado: ${s.total||0} ${plural(s.total||0,"sesión","sesiones")} · ${loadHist().length} en historial · racha ${w.racha} ${plural(w.racha,"semana","semanas")}.</span>`)}
     ${ajTitulo("Zona de borrado")}
-    <div class="field"><div class="fh">Deja este teléfono en blanco: se van la racha, el historial, las actividades, los pesos, tu semana${nf?", tus fotos":""} y la clave del asistente. No se puede deshacer, así que haz antes una copia de seguridad.</div>
+    <div class="field"><div class="fh">Deja este teléfono en blanco: se van la racha, el historial, las actividades, los pesos, tu semana${nf?", tus fotos":""} y la clave del entrenador. No se puede deshacer, así que haz antes una copia de seguridad.</div>
       <button class="minibtn danger" onclick="wipe()">Borrar todos mis datos</button></div>`;}
 function acercaHTML(){return `<div class="field"><div class="fl">Versión instalada: ${VERSION}</div>
       <div class="fh">Entrenamiento personal: postura, cuello y fuerza, en casa o en el gimnasio. Actualizar no cambia tus datos.</div>
@@ -6524,7 +6528,7 @@ function scheduleRem(hecho){remTimers.forEach(t=>clearTimeout(t));const yo=remTi
    vistos, plan y peso corporal intactos. Y el asistente (HU-06a): quien deja
    el telefono en blanco espera que la clave se vaya con todo */
 function wipe(){const hay=loadFotos().length;
-  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, "+(hay?"fotos de progreso, ":"")+"recordatorios y la clave del asistente.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
+  if(!confirm("Esto borra TODO de este teléfono: racha, historial, actividades, pesos registrados, vistos, plan semanal, peso corporal, "+(hay?"fotos de progreso, ":"")+"recordatorios y la clave del entrenador.\n\n¿Seguro? Haz antes una copia de seguridad si no quieres perderlo."))return;
   if(!confirm("Última confirmación: no hay vuelta atrás."))return;
   const indice=loadFotos();
   Object.keys(localStorage).filter(k=>k.indexOf("rp_")===0||k.indexOf("ia_")===0).forEach(k=>localStorage.removeItem(k));
@@ -6587,28 +6591,28 @@ class IaError extends Error{constructor(tipo){super(tipo);this.name="IaError";th
 /* en la voz de la app (DISENO 11): que paso y que hacer. Ninguno lleva el
    contenido del error, que podria traer lo enviado */
 const IA_MSG={
-  sinred:"El asistente necesita internet. Lo que escribiste sigue aquí: inténtalo cuando tengas conexión.",
-  sdk:"No se pudo cargar el asistente. Comprueba la conexión e inténtalo de nuevo.",
-  clave:"La clave no funciona: puede que la hayan revocado. Revísala en Ajustes, en Asistente.",
+  sinred:"El entrenador necesita internet. Lo que escribiste sigue aquí: inténtalo cuando tengas conexión.",
+  sdk:"No se pudo cargar el entrenador. Comprueba la conexión e inténtalo de nuevo.",
+  clave:"La clave no funciona: puede que la hayan revocado. Revísala en Ajustes, en Entrenador.",
   saldo:"La cuenta de la clave se quedó sin saldo. Recárgala en la Consola de Anthropic.",
   gastocuenta:"Tu cuenta de Anthropic llegó a su límite de gasto del mes. Súbelo en la Consola de Anthropic o espera al mes que viene.",
-  lento:"El asistente tardó demasiado en responder. Lo que escribiste sigue aquí: inténtalo otra vez.",
-  modelo:"Esta clave no tiene acceso al modelo elegido. Elige otro en Ajustes, en Asistente.",
+  lento:"El entrenador tardó demasiado en responder. Lo que escribiste sigue aquí: inténtalo otra vez.",
+  modelo:"Esta clave no tiene acceso al modelo elegido. Elige otro en Ajustes, en Entrenador.",
   retencion:"Para usar Opus 5.6, tu cuenta de Anthropic puede necesitar guardar los datos 30 días. Puedes cambiar a Sonnet 5.6 o a Haiku 5.5, que no lo piden.",
-  peticion:"El asistente no aceptó la petición. Si vuelve a pasar, elige otro modelo en Ajustes, en Asistente.",
+  peticion:"El entrenador no aceptó la petición. Si vuelve a pasar, elige otro modelo en Ajustes, en Entrenador.",
   limite:"Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.",
   servicio:"El servicio de Claude no responde ahora. Inténtalo en un rato.",
-  rechazo:"El asistente no procesó este texto. Escríbelo de otra forma o registra las series a mano.",
-  esquema:"El asistente no devolvió una respuesta válida. Vuelve a intentarlo.",
+  rechazo:"El entrenador no procesó este texto. Escríbelo de otra forma o registra las series a mano.",
+  esquema:"El entrenador no devolvió una respuesta válida. Vuelve a intentarlo.",
   cortada:"La respuesta quedó a medias. Prueba con menos series cada vez.",
-  tope:"Llegaste al tope de gasto de este mes. Súbelo en Ajustes, en Asistente, o espera al mes que viene.",
-  apagado:"El asistente está apagado. Actívalo en Ajustes, en Asistente.",
+  tope:"Llegaste al tope de gasto de este mes. Súbelo en Ajustes, en Entrenador, o espera al mes que viene.",
+  apagado:"El entrenador está apagado. Actívalo en Ajustes, en Entrenador.",
   cancelado:"Cancelado. Lo que escribiste sigue aquí."};
 /* los mismos, donde no se escribio nada que conservar (sin: true) */
 const IA_MSG_SIN={
-  sinred:"El asistente necesita internet. Inténtalo cuando tengas conexión.",
-  lento:"El asistente tardó demasiado en responder. Inténtalo otra vez.",
-  rechazo:"El asistente no quiso responder a esto. La app sigue igual sin él.",
+  sinred:"El entrenador necesita internet. Inténtalo cuando tengas conexión.",
+  lento:"El entrenador tardó demasiado en responder. Inténtalo otra vez.",
+  rechazo:"El entrenador no quiso responder a esto. La app sigue igual sin él.",
   cortada:"La respuesta quedó a medias. Inténtalo otra vez.",
   cancelado:"Cancelado."};
 function iaMensaje(e,sin){const t=e&&e.tipo;return (sin&&IA_MSG_SIN[t])||IA_MSG[t]||IA_MSG.servicio;}
@@ -6677,12 +6681,13 @@ function iaEstadoTexto(){
   if(!iaConsentido())return iaAjustes().consentimiento?"Apagado: cambió lo que se envía. Revísalo y acéptalo otra vez.":"Apagado: falta que aceptes lo que se envía.";
   if(iaGasto().usd>=iaTope())return "En pausa: llegaste al tope de gasto de este mes.";
   if(!iaEnLinea())return "Sin conexión: vuelve solo cuando haya internet.";
-  return "Listo. Lo encuentras como «Entrenador» en la barra de abajo y en cada rutina, como «Dictar series» y «Adaptar la sesión de hoy» al final de cada rutina, como «Preguntar una duda» en «Cómo se hace» de cada ejercicio, como «Comentario del asistente» al terminar"+(iaRevActiva()?" y como «Revisión de la semana» en Progreso, cuando hay dos semanas de registros.":".");}
+  const rev=iaRevActiva();
+  return "Listo. «Entrenador» es el botón redondo del menú. También ayuda en cada rutina («Dictar series», «Adaptar la sesión de hoy»), en cada ejercicio («Preguntar una duda»)"+(rev?", al terminar y en Progreso («Revisión de la semana»).":" y al terminar.");}
 /* como esta, en negrita; lo que hay que hacer o donde se encuentra, detras */
 function iaEstadoHTML(){const t=iaEstadoTexto(),i=(t+" ").indexOf(". ")+1;return `<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`;}
 /* lo que envia cada funcion, tal como se acepta: si aqui cambia algo, sube IA_CONSENT */
 const IA_ENVIA=[
-  ["Entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
+  ["Hablar con el entrenador","lo que le escribes o dictas y lo que llevan hablado, la pantalla que miras, tus rutinas y tu semana, tus ejercicios propios, los que no haces, tu objetivo y tu material, los días y la hora de lo registrado y la sesión que tengas a medias. Y, solo si le hace falta para contestar, mira en tu teléfono y envía tu historial de series, tus actividades, tus molestias, tus notas, tu peso y tus medidas, y tus ajustes."],
   ["Dictar series","el texto que dictas o escribes, la lista de ejercicios que puedes registrar (su nombre y si se miden en peso, repeticiones o tiempo) y la unidad de peso."],
   ["Adaptar la sesión de hoy","lo que escribes (300 caracteres como mucho), tu objetivo, la rutina de hoy (de cada ejercicio que te queda, su nombre, sus series, las que ya hiciste, lo que dura, su equipo, su músculo principal, por cuál se puede cambiar y si anotaste una molestia, sí o no) y la lista de ejercicios que puedes hacer, con su equipo y su músculo."],
   ["Preguntas sobre un ejercicio","lo que preguntas (300 caracteres como mucho) y lo que ya preguntaste hoy sobre él con sus respuestas, tu objetivo, lo que la app dice de ese ejercicio (su nombre, sus pasos, su consejo, sus músculos y su equipo) y las repeticiones de tu última serie, con cuántas más podías."],
@@ -6702,12 +6707,12 @@ function iaAjustesHTML(){const k=iaClave(),c=iaAjustes().consentimiento,g=iaGast
       :`<div class="fh">Créala en la Consola de Anthropic, en un espacio de trabajo con límite de gasto, y pégala aquí. Solo vive en este teléfono.</div>
       <div class="bwrow"><input id="iaClaveIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave" aria-label="Clave de la API de Claude"><button class="minibtn" onclick="iaGuardarClave()">Guardar</button></div>`}</div>
     <div class="field"><div class="fl">Qué se envía</div>
-      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, si le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
+      <div class="fh">Solo cuando lo usas: lo que le dices, tu objetivo y lo que esa función necesita de tus rutinas, tus series y tus molestias. El entrenador, cuando le hablas y le hace falta para contestarte, también mira tu historial, tu calendario, tu peso, tus medidas, tus notas y tus ajustes.${loadFotos().length?" Nunca tus fotos.":""} Lo recibe Anthropic y puede guardarlo hasta 30 días. No es un profesional de la salud.</div>
       <details class="cxz" id="iaDetalle"><summary>Leer el detalle completo</summary>
       <div class="fh">Cada función envía a Anthropic, la empresa de Claude, solo lo suyo y solo cuando la usas:</div>
       ${IA_ENVIA.map(x=>`<div class="fh"><b>${x[0]}:</b> ${x[1]}</div>`).join("")}
-      <div class="fh">Nada más. Salvo el entrenador, ninguna envía tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
-      <div class="fh">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El asistente no es un profesional de la salud ni sustituye a uno.</div></details>
+      <div class="fh">Nada más. Salvo al hablar con el entrenador, nunca va tu historial completo, ni las fechas, ni tu peso o tus medidas, ni tus notas. Si usas «Hablar», la voz la pasa a texto tu navegador con su propio servicio (en Chrome, el de Google) antes de llegar aquí; el micrófono del teclado, el de tu teclado.</div>
+      <div class="fh">Anthropic lo trata según la política de datos de su API y puede guardarlo hasta 30 días. El entrenador no es un profesional de la salud ni sustituye a uno.</div></details>
       ${si?`<div class="fh"><b>Aceptado el ${esc(String(c.fecha||"").split("-").reverse().join("/"))}.</b> Puedes retirarlo cuando quieras.</div>
       <button class="minibtn" onclick="iaRetirar()">Retirar el permiso</button>`
       :`<button class="minibtn" onclick="iaAceptar()">${ic("check","sm")} Acepto</button>`}</div>
@@ -6723,7 +6728,7 @@ function iaGuardarClave(){const el=$("iaClaveIn"),v=el?el.value.trim():"";
   try{localStorage.setItem("ia_clave",v);}catch(e){avisoLleno();return;}
   renderSettings();iaRefresca();toast(ic("check","sm")+" Clave guardada. Pulsa «Probar clave» para comprobarla.");}
 function iaQuitarClave(){
-  if(!confirm("¿Quitar la clave de este teléfono? El asistente se apaga. Para que no funcione en ningún sitio, revócala también en la Consola de Anthropic."))return;
+  if(!confirm("¿Quitar la clave de este teléfono? El entrenador se apaga. Para que no funcione en ningún sitio, revócala también en la Consola de Anthropic."))return;
   try{localStorage.removeItem("ia_clave");}catch(e){}
   renderSettings();iaRefresca();toast("Clave quitada de este teléfono.");}
 /* models.list no consume tokens: probar no gasta */
@@ -6741,7 +6746,7 @@ async function iaProbarClave(b){if(!iaClave())return;
   catch(e){toast(iaMensaje(c?iaTraduce(e,c.Anthropic):new IaError(iaEnLinea()?"sdk":"sinred")),6000);}
   finally{if(b)b.disabled=false;}}
 function iaAceptar(){iaGuardaAjustes({consentimiento:{v:IA_CONSENT,fecha:today()}});renderSettings();iaRefresca();}
-function iaRetirar(){iaGuardaAjustes({consentimiento:null});renderSettings();iaRefresca();toast("Permiso retirado: el asistente queda apagado.");}
+function iaRetirar(){iaGuardaAjustes({consentimiento:null});renderSettings();iaRefresca();toast("Permiso retirado: el entrenador queda apagado.");}
 function iaElegirModelo(id){if(!IA_MODELOS[id])return;iaGuardaAjustes({modelo:id});renderSettings();}
 function iaGuardarTope(){const el=$("iaTopeIn"),t=String(el?el.value:"").trim().replace(",",".");
   const v=Number(t);
@@ -6932,7 +6937,7 @@ function iaPinta(){const d=iaD,b=$("iaBody");if(!d||!b)return;let h="";
   else if(d.fase==="confirmar"){const n=d.filas.length;
     $("iaTitle").textContent="Revisa y guarda";
     h=(d.dolor?`<div class="caveatbox" role="note">${ic("alert","xs")} ${esc(IA_CONSULTA)}</div>`:"")
-      +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente: esto es lo que entendió. Corrige lo que haga falta.</div>`
+      +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador: esto es lo que entendió. Corrige lo que haga falta.</div>`
       +err+`<div>${d.filas.map(iaFilaHTML).join("")}</div>`
       +(n?"":`<div class="finempty">No entendió ninguna serie. Corrige el texto y vuelve a probar, o regístralas a mano.</div>`)
       +(d.noEnt.length?`<div><div class="fl">No entendí</div><ul class="ianoent">${d.noEnt.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:"")
@@ -6990,7 +6995,7 @@ async function iaEnviar(){const d=iaD;if(!d||d.fase==="pensando")return;
   if(!texto){d.error="Escribe o dicta lo que hiciste.";iaPinta();return;}
   if(d.rec)try{d.rec.stop();}catch(e){}
   d.perm=iaCandidatos(d.k);
-  if(!d.perm.length){d.error="No hay ejercicios que el asistente pueda usar contigo.";iaPinta();return;}
+  if(!d.perm.length){d.error="No hay ejercicios que el entrenador pueda usar contigo.";iaPinta();return;}
   const n=++d.n,ctrl=new AbortController();d.ctrl=ctrl;d.fase="pensando";d.error="";iaPinta();
   let r=null,e=null;
   try{r=await iaPedir("dictar",{sistema:IA_SIS_DICTAR,estable:iaCatalogo(d.perm),
@@ -7161,8 +7166,8 @@ const IA_ICONO={logro:"trophy",atencion:"alert",proxima_vez:"bulb"};
 function iaFinHTML(){const f=iaF;if(!f)return "";
   if(f.fase==="pensando")return iaPensandoHTML("iaFinCancela()");
   if(f.fase==="listo")return (f.r.consulta?iaConsultaHTML():"")
-    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente${f.r.titular?": <b>"+esc(f.r.titular)+"</b>":""}${f.r.puntos.length?`<ul class="iapts">${f.r.puntos.map(p=>`<li>${ic(IA_ICONO[p.tipo],"xs")}<span>${esc(p.texto)}</span></li>`).join("")}</ul>`:""}</div>`;
-  return iaErrorHTML(f)+(iaDisponible()?`<button class="minibtn" onclick="iaComentar()">${ic("bulb","sm")} Comentario del asistente</button>`:"");}
+    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${f.r.titular?": <b>"+esc(f.r.titular)+"</b>":""}${f.r.puntos.length?`<ul class="iapts">${f.r.puntos.map(p=>`<li>${ic(IA_ICONO[p.tipo],"xs")}<span>${esc(p.texto)}</span></li>`).join("")}</ul>`:""}</div>`;
+  return iaErrorHTML(f)+(iaDisponible()?`<button class="minibtn" onclick="iaComentar()">${ic("bulb","sm")} Comentario del entrenador</button>`:"");}
 function iaFinPinta(){const b=$("iaFinBox");if(b){const h=iaFinHTML();if(b.innerHTML!==h){cuidaFoco(null,"iaFinBox");b.innerHTML=h;}}}
 async function iaComentar(){const f=iaF;if(!f||f.fase==="pensando"||!iaDisponible()||performance.now()-f.t0<DOBLE_MS)return;
   const n=++f.n,ctrl=new AbortController(),ses=iaSesionFin(f.k,f.ids);let r=null,e=null;
@@ -7231,7 +7236,7 @@ function iaTextoRev(D){const una=x=>fmtC(Math.round(x*10)/10),w=weekStats(),lun=
   return iaObjetivo()+"\nSesiones de fuerza: "+w.hechas+" esta semana, "+(gymSessionsByWeek()[ds(lun)]||0)+" la semana pasada; meta "+w.goal+"."
     +(D.descarga?"\nHubo una semana de descarga, con la mitad de series a propósito: la media no la cuenta"+(D.descarga>1?", pero los últimos 7 días sí la tocan. Fíjate en la media.":"."):"")
     +"\nSeries por músculo y semana (músculo | últimos 7 días | media de las últimas "+una(D.dias/7)+" semanas | meta):\n"
-    +Object.keys(D.meta).filter(m=>ms[m]).map(m=>[MUSCNAME[m]||m,una(D.ult[m]||0),una(D.media(m)),D.meta[m]].join(" | ")).join("\n")
+    +Object.keys(D.meta).filter(m=>ms[m]).map(m=>[MUSCNAME[m]||m,una(D.ult[m]||0),una(D.media(m)),D.meta[m]||"sin meta"].join(" | ")).join("\n")
     +"\nEjercicios (rutina | id | nombre | músculos y cuánto cuenta cada serie | series | veces por semana que toca la rutina | sesiones en las últimas 4 semanas | marca | estancado | molestia | repeticiones de más que podía hacer, de media):\n"
     +D.filas.map(f=>[f.k,f.id,EX[f.id].name,Object.keys(MUSC[f.id]).map(m=>(MUSCNAME[m]||m)+" "+una(MUSC[f.id][m])).join(", "),f.sets,f.veces,f.n,f.marca,
       f.est?"sí":"no",f.dolor?"sí":"no",f.rir==null?"sin anotar":una(f.rir)].join(" | ")).join("\n");}
@@ -7293,7 +7298,7 @@ function iaRevHTML(LOGS){if(!iaClave()||!iaConsentido()||!iaRevActiva()||enDesca
         &&(x.p.hecha?dose(x.p.k,x.p.id,true).sets===x.p.a:iaRevVale(x.p,D))),
       quedan=v.some(x=>!x.p.hecha),duele=v.some(x=>molestiasDe(x.p.id)>0)||detectarDolor([g.resumen].concat(v.map(x=>x.p.motivo)).join(" "));
     if(!quedan&&!R.vista)return "";
-    return caja((duele?iaConsultaHTML():"")+`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente${g.resumen?": "+esc(g.resumen):""}</div>`
+    return caja((duele?iaConsultaHTML():"")+`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${g.resumen?": "+esc(g.resumen):""}</div>`
       +v.map(x=>iaRevFila(x.p,x.i)).join("")
       +(quedan?`<div class="expl">Nada cambia hasta que toques «Aplicar». Lo que dejes con «Ahora no» puede volver a salir hasta el domingo.</div>`
         :`<div class="expl">${v.length?"No queda nada más por decidir.":"Tus series se quedan como están."} La próxima revisión, desde el lunes.</div>`));}
@@ -7305,7 +7310,7 @@ function iaRevHTML(LOGS){if(!iaClave()||!iaConsentido()||!iaRevActiva()||enDesca
 function iaRevPinta(){const b=$("iaRevCaja");if(b){const h=iaRevHTML();if(b.innerHTML!==h){cuidaFoco(null,"iaRevCaja");b.innerHTML=h;}}}
 async function iaRevisar(){const R=iaR;if(R.fase==="pensando"||!iaDisponible()||iaRevGuardada()||iaRevDoble())return;
   const D=iaRevDatos();
-  if(!D.filas.length){R.error="No hay ejercicios que el asistente pueda usar contigo.";iaRevPinta();return;}
+  if(!D.filas.length){R.error="No hay ejercicios que el entrenador pueda usar contigo.";iaRevPinta();return;}
   const n=++R.n,ctrl=new AbortController(),datos=iaTextoRev(D);let r=null,e=null;
   R.ctrl=ctrl;R.fase="pensando";R.error="";R.tipo=null;iaRevPinta();
   try{r=await iaPedir("revision",{sistema:IA_SIS_REV,variable:datos,esquema:iaEsquemaRev(D),esfuerzo:"medium",maxTokens:12000,senal:ctrl.signal});}catch(x){e=x;}
@@ -7446,7 +7451,7 @@ function iaAdHTML(d){const err=iaErrorHTML(Object.assign({},d,d.fase==="pensando
   const D=iaAdDatos(d.k),q=iaAdQuedan(d,D),v=d.p.map((p,i)=>({p:p,i:i})).filter(x=>x.p.hecha||q.indexOf(x.p)>=0),
     otra=!iaAdOtraUsada(d)&&iaDisponible()&&D.filas.length&&(q.length||!v.length);
   return (d.dolor?iaConsultaHTML():"")+err
-    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del asistente${d.nota?": "+esc(d.nota):""}</div>`
+    +`<div class="qwhy">${ic("bulb","xs")} Sugerencia del entrenador${d.nota?": "+esc(d.nota):""}</div>`
     +(v.length?`<div class="fh" aria-live="polite">${iaAdDura(d,D,q)}</div>`+v.map(x=>iaAdFila(x.p,x.i,D)).join("")
       :`<div class="finempty">${d.p.length?"Tu sesión se queda como está.":"No encontró nada que cambiar en lo que te queda hoy."}</div>`)
     +(q.length>1?`<button class="btn" onclick="iaAdTodo()">${ic("check","sm")} Aplicar todo</button>`:"")
@@ -7532,7 +7537,7 @@ function iaPregAbrir(id){if(!iaPuedePreguntar(id)){iaRefresca();return;}
 /* lo escrito sin enviar se conserva, y el toque que llega tarde no cae en el guiado */
 function iaPregCierra(d){d.x.texto=d.texto;bajoElDedo();iaRefresca();}
 function iaPregTurno(t){return `<div class="iaprop"><b>${esc(t.q)}</b>${t.dolor?iaConsultaHTML():""}
-    ${t.r?`<div class="qwhy">${ic("bulb","xs")} Respuesta del asistente: ${esc(t.r)}</div>`:`<div>${esc(IA_PARA)}</div>`}
+    ${t.r?`<div class="qwhy">${ic("bulb","xs")} Respuesta del entrenador: ${esc(t.r)}</div>`:`<div>${esc(IA_PARA)}</div>`}
     ${t.puntos.length?`<ul class="ianoent">${t.puntos.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}</div>`;}
 /* recien respondida, la respuesta va arriba; mientras se escribe o se espera, el texto */
 function iaPregHTML(d){const pens=d.fase==="pensando",n=IA_PREG_DIA-d.x.turnos.length,l=d.x.turnos.map(iaPregTurno).reverse(),ver=d.fase==="ver"?l.splice(0,1):[],
@@ -7761,12 +7766,14 @@ const MUSCNAME={pecho:"Pecho",espalda:"Espalda",delt_lateral:"Hombro lateral",de
    grupo una vez. El objetivo refleja lo alcanzable, no lo ideal. */
 const MUSCGOAL={pecho:14,espalda:16,cuadriceps:12,delt_lateral:12,delt_posterior:10,
  delt_anterior:4,biceps:12,triceps:12,gluteo:8,isquios:8,gemelo:6,aductores:3,trapecio_cuello:6};
-/* Salud y mantenimiento (v35), para la instalacion de la madre: mantener
-   musculo pide mucho menos volumen que ganarlo (del orden de un tercio), y la
-   pauta de salud es cada grupo grande dos veces por semana. Con la tabla de
-   hipertrofia sus barras se leian siempre en rojo. Mismas claves. */
-const MUSCGOAL_SALUD={pecho:6,espalda:8,cuadriceps:6,delt_lateral:4,delt_posterior:4,
- delt_anterior:2,biceps:4,triceps:4,gluteo:6,isquios:4,gemelo:3,aductores:2,trapecio_cuello:2};
+/* Salud y mantenimiento (HU-100): desde donde ya rinde, no hasta donde se podria
+   llegar. 4 en los grandes (Iversen 2021), y la mitad en los pequeños, que es lo que
+   esas mismas 4 les dejan de ayuda; los isquios, en medio: son grandes, pero les llega
+   tambien del puente. 0 es sin meta: lo que se haga se ve, y nada lo pide. El plan de
+   Casa las cumple todas, y lo mira una prueba: la app no suspende su propio plan.
+   Mismas claves que MUSCGOAL. */
+const MUSCGOAL_SALUD={pecho:4,espalda:4,cuadriceps:4,delt_lateral:2,delt_posterior:2,
+ delt_anterior:2,biceps:2,triceps:2,gluteo:4,isquios:3,gemelo:0,aductores:0,trapecio_cuello:0};
 function goalPref(){return loadPrefs().goal==="salud"?"salud":"masa";}
 function muscGoal(){return goalPref()==="salud"?MUSCGOAL_SALUD:MUSCGOAL;}
 function setGoalPref(v){if(!PON.objetivo(v)){toast(NO_CUPO_AJ,7000);return;}renderSettings();
@@ -8666,9 +8673,9 @@ function heatmap(cells){const n=t=>cells.filter(c=>c.t===t).length,a=n("a"),
   cells.forEach(c=>{h+='<i class="h-'+(c.t||"n")+'" title="'+c.d+'"></i>';});
   return h+'</div>';}
 function bars(items){let h='<div class="mbars">';
-  items.forEach(it=>{const pct=Math.min(100,Math.round(100*it.v/Math.max(it.goal*1.6,1)));
-    const gmin=Math.round(100*it.goal/Math.max(it.goal*1.6,1));
-    h+='<div class="mrow"'+it.abre+'><span class="mn">'+it.name+'</span><span class="mtrack"><i class="mgoal" style="left:'+gmin+'%"></i>'
+  /* sin meta no hay marca, y la escala es la de uno grande en salud */
+  items.forEach(it=>{const pct=Math.min(100,Math.round(100*it.v/((it.goal||4)*1.6)));
+    h+='<div class="mrow"'+it.abre+'><span class="mn">'+it.name+'</span><span class="mtrack">'+(it.goal?'<i class="mgoal" style="left:63%"></i>':'')
       +'<i class="mfill '+it.cls+'" style="width:'+pct+'%"></i></span><span class="mv">'+fmtC(Math.round(it.v*10)/10)+'</span></div>'+it.det;});
   return h+'</div>';}
 
@@ -8685,8 +8692,10 @@ const tonKg=x=>x>=1000?fmtC(Math.round(x/100)/10)+" t":Math.round(x)+" kg";
 /* HU-46: los musculos cuya media por semana, en lo que va de mes, no llega al
    objetivo; el mas corto, primero. Se compara la media ya redondeada, que es la
    que se lee. Antes del dia 7 no hay una semana que medir, y sin series de
-   fuerza en el mes no hay reparto del que hablar */
-function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();if(dia<7)return "";
+   fuerza en el mes no hay reparto del que hablar. En salud no sale, como el musculo
+   corto del resumen de la semana: con la meta en lo justo, el redondeo del mes
+   suspenderia a quien lo cumple todo (HU-100) */
+function bajoObjetivoMes(logs){const h=today(),dia=+h.slice(8,10),G=muscGoal();if(dia<7||goalPref()==="salud")return "";
   const m=muscleSets(h.slice(0,8)+"01",h,logs);if(!Object.keys(m).length)return "";
   const l=Object.keys(G).map(k=>({k:k,n:Math.round((m[k]||0)*7/dia)})).filter(x=>x.n<G[x.k]).sort((a,b)=>(G[b.k]-b.n)-(G[a.k]-a.n));
   return l.length?'<div class="cs">Bajo objetivo este mes: '+l.map(x=>(MUSCNAME[x.k]||x.k)+' ('+x.n+'/sem)').join(", ")+'.</div>':"";}
@@ -9213,7 +9222,7 @@ function porQueDebil(o,logs){if(!rutinasDelPlan().some(k=>ROUTINES[k]))return ""
      ese musculo, aunque fuera con otro ejercicio, tampoco: la misma regla que en planMus */
   if(dueleEn(o.key,dolidos()))return '<div class="cmas">Anotaste una molestia ahí: primero que mejore.</div>';
   const q=descargaViva()?null:queSumar(o.key);
-  return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana: no llega al objetivo.':'Tu programa no trabaja ese músculo.')+'</div>'
+  return '<div class="cmas">'+(n?'Tu programa pone '+fmtC(r)+' '+plural(r,"serie","series")+'/semana'+(goalPref()==="salud"?'.':': no llega al objetivo.'):'Tu programa no trabaja ese músculo.')+'</div>'
     +(q?'<button class="minibtn" onclick="sumaSerie(\''+q.k+"','"+q.id+"'"+(q.extra?",true":"")+')">'+ic("plus","xs")+' '
       +(q.extra?'Agregar ':'Sumar 1 serie a ')+esc(nombreEj(q.id))+(q.extra?' a ':' en ')+esc(planShort(q.k))+'</button>':'');}
 /* el boton que queda bajo el dedo ya es el de otro ejercicio: sordo(), para que
@@ -9238,10 +9247,10 @@ function pintaSuma(){renderProgress(true);const m=sumaMus&&(document.querySelect
    todo el plan se llega. Lo segundo no se arregla entrenando mas: se completa el plan, y un
    toque abre la hoja de agregar con lo que lo trabaja, para esa rutina.
    null sin plan. n: series que da; falta: no llega; duele: no llega, pero primero que mejore; suma: se ofrece completarlo, que en
-   descarga o con una molestia anotada en ese musculo no toca */
+   descarga o con una molestia anotada en ese musculo no toca; mas: lo mismo, llegue o no (HU-100) */
 const dondeSumar=()=>rutinasDelPlan().filter(sinRepetir).filter(k=>hayRutina(k)&&GYMKEYS.indexOf(k)>=0&&puestosFijos(k).length<RUTMAX);
-function planMus(m){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=falta&&dueleEn(m,dolidos());
-  return {n:n,falta:falta,duele:duele,suma:falta&&!duele&&!descargaViva()&&dondeSumar().length>0};}
+function planMus(m){if(!rutinasDelPlan().some(hayRutina))return null;const n=plannedSets(m),falta=n<muscGoal()[m],duele=dueleEn(m,dolidos()),mas=!duele&&!descargaViva()&&dondeSumar().length>0;
+  return {n:n,falta:falta,duele:falta&&duele,suma:falta&&mas,mas:mas};}
 /* donde encaja otro de ese musculo, entre las de fuerza del plan. Primero, que quede alguno
    que esa rutina no lleve ya (con la biblioteca cargada). Luego la que mas lo trabaja, si ese
    dia aun le caben series (pasadas unas 11 ya casi no suman, y uno nuevo trae 3); si no, la
@@ -9254,13 +9263,14 @@ function rutinaPara(m){addSolo=true;const z=Object.values(FUERZA_ZONAS).map(z=>z
 function completaMus(m){sordo();return bibCarga().then(()=>{const k=$("progress").classList.contains("active")&&rutinaPara(m);if(!k)return;addMus={m:m,k:k};abreAgregar(k);});}
 const cortosDe=l=>l.filter(x=>x.avg<x.goal).slice(0,3),abreMas=m=>' data-mas="'+m+'" onclick="completaMus(\''+m+'\')"';
 function filaCorta(x,debil){const p=planMus(x.key),v=fmtC(Math.round(x.avg*10)/10)+' de '+x.goal,da=p&&(!p.falta?'Con tu plan completo llegas':p.duele?'Con molestia: no sumes aún':p.n?'Tu plan da '+fmtC(Math.round(p.n*10)/10):'Tu plan no lo trabaja');
-  return '<div class="mrow corta"'+(p&&p.suma?' role="button" tabindex="0" aria-label="'+x.name+': '+v+' series. '+da+'. Completar"'+abreMas(x.key):debil?' id="debil" tabindex="-1"':'')+'><span class="mn">'+x.name+'</span> <span class="mtrack"><i class="mfill" style="width:'+Math.round(100*x.avg/x.goal)+'%"></i></span> <span class="mv">'
+  return '<div class="mrow corta"'+(p&&p.suma?' role="button" tabindex="0" aria-label="'+x.name+': '+v+' series. '+da+'. Completar"'+abreMas(x.key):debil?' tabindex="-1"':'')+(debil?' id="debil"':'')+'><span class="mn">'+x.name+'</span> <span class="mtrack"><i class="mfill" style="width:'+Math.round(100*x.avg/x.goal)+'%"></i></span> <span class="mv">'
     +v+'</span>'+(da?' <span class="mplan">'+(p.suma?ic("plus","xs")+' '+da+' · Completar':da)+'</span>':'')+'</div>';}
-/* los demas a los que el plan no llega, tambien los que no toca, en una linea dentro del plegado */
-function masCortos(logs){const l=musculosHoy(logs),ya=cortosDe(l).concat(l.filter(x=>x.avg>=x.goal)).map(x=>x.key),
-    q=Object.keys(muscGoal()).filter(m=>ya.indexOf(m)<0).map(m=>({m:m,p:planMus(m)})).filter(x=>x.p&&x.p.suma);
-  return q.length?'<div class="cs">Tu plan tampoco llega en estos. Toca uno para completarlo:</div><div class="filtros">'+q.map(x=>'<button type="button" class="minibtn"'+abreMas(x.m)+'>'+ic("plus","xs")+' '+MUSCNAME[x.m]+' '
-    +fmtC(Math.round(x.p.n*10)/10)+' de '+muscGoal()[x.m]+'</button>').join("")+'</div>':'';}
+/* los demas a los que el plan no llega, tambien los que no toca, en una linea dentro del plegado.
+   En salud, con los que no tienen meta y el plan no lleva, y para quien quiera mas: nada falta */
+function masCortos(logs){const l=musculosHoy(logs),G=muscGoal(),ya=cortosDe(l).concat(l.filter(x=>x.avg>=x.goal)).map(x=>x.key),
+    q=Object.keys(G).filter(m=>ya.indexOf(m)<0).map(m=>({m:m,p:planMus(m)})).filter(x=>x.p&&(x.p.suma||!G[x.m]&&!x.p.n&&x.p.mas));
+  return q.length?'<div class="cs">'+(goalPref()==="salud"?'Si quieres más, toca uno para agregarlo a tu plan:':'Tu plan tampoco llega en estos. Toca uno para completarlo:')+'</div><div class="filtros">'+q.map(x=>'<button type="button" class="minibtn"'+abreMas(x.m)+'>'+ic("plus","xs")+' '+MUSCNAME[x.m]
+    +(G[x.m]?' '+fmtC(Math.round(x.p.n*10)/10)+' de '+G[x.m]:'')+'</button>').join("")+'</div>':'';}
 
 /* series por musculo. HU-46: las flechas llevan hasta 11 semanas atras y tocar
    un musculo abre sus 12 semanas. Lo elegido vive en memoria: mirar no guarda
@@ -9268,8 +9278,11 @@ function masCortos(logs){const l=musculosHoy(logs),ya=cortosDe(l).concat(l.filte
    buscar; lo que solo se hizo entonces va al final */
 const MUS_SEMANAS=12;let musSem=0;const musAbiertos={};
 function seriesSemana(n,logs){return muscleSets(weekStart(n),n?masDias(weekStart(n),6):today(),logs);}
-/* cada musculo en la semana n (0, la de hoy): sus series y su media con las tres de antes */
-function musculosEn(n,logs){const l=[0,1,2,3].map(w=>seriesSemana(n+w,logs));return k=>({v:l[0][k]||0,avg:l.reduce((s,m)=>s+(m[k]||0),0)/4});}
+/* cada musculo en la semana n (0, la de hoy): sus series y su media con las tres de antes. En salud
+   la de hoy, a medias, no resta: si las cuatro de antes dan mas, valen esas. La meta es lo que pone
+   el plan, y sin esto un miercoles faltaria algo a quien no ha faltado un dia (HU-100) */
+function musculosEn(n,logs){const l=[0,1,2,3].concat(n||goalPref()!=="salud"?[]:4).map(w=>seriesSemana(n+w,logs)),
+    de=(k,a)=>l.slice(a,a+4).reduce((s,m)=>s+(m[k]||0),0)/4;return k=>({v:l[0][k]||0,avg:l[4]?Math.max(de(k,0),de(k,1)):de(k,0)});}
 /* los trabajados en las ultimas cuatro semanas; al que mas le falta, primero */
 function musculosHoy(logs){const MG=muscGoal(),m=musculosEn(0,logs);
   return Object.keys(MG).map(k=>Object.assign({key:k,name:MUSCNAME[k]||k,goal:MG[k]},m(k))).filter(x=>x.avg>0).sort((a,b)=>(b.goal-b.avg)-(a.goal-a.avg));}
@@ -9278,15 +9291,15 @@ function puntoDebil(l,logs){const d=l[0];if(!d||d.goal-d.avg<=1)return null;
   const por=porQueDebil(d,logs);return Object.assign({por:por,accion:por.indexOf("<button")>=0},d);}
 /* a la vista, cuantos cumplen y los tres mas cortos; todos, plegados. #calor: el
    cuerpo coloreado, si la app sabe dibujarlo (cuerpoCalor) */
-function progMusculos(c){const l=c.mus,logs=c.logs,d=c.debil,cortos=cortosDe(l),de={},
-    /* con una molestia lo dice su fila, que ya es la primera: sin repetirlo debajo */
-    enFila=!!d&&!d.arriba&&!!(planMus(d.key)||{}).duele;
+function progMusculos(c){const l=c.mus,con=l.filter(x=>x.goal),logs=c.logs,d=c.debil,cortos=cortosDe(l),de={},
+    /* con una molestia, y en salud siempre, lo dice su fila, que ya es la primera: sin repetirlo debajo */
+    enFila=!!d&&!d.arriba&&(c.salud||!!(planMus(d.key)||{}).duele);
   let b='<div id="musBloque" tabindex="-1"><h2 class="grouptitle">Series por músculo</h2>';
   if(!l.length&&!Object.keys(muscleSets(weekStart(MUS_SEMANAS-1),today(),logs)).length){musSem=0;
     return b+tarjetaVacia('Registra tus series de fuerza y aquí verás si cada músculo recibe suficiente trabajo.',botonLlenar())+'</div>';}
   Object.keys(muscGoal()).forEach(k=>{de[k]=0;});l.forEach(x=>{de[x.key]=Math.min(1,x.avg/x.goal);});
   const calor=l.length&&typeof cuerpoCalor==="function"?cuerpoCalor(de):'';
-  b+='<div class="chartcard">'+(l.length?'<div class="ct cifra"><b>'+l.filter(x=>x.avg>=x.goal).length+' de '+l.length+'</b> en su objetivo</div>'
+  b+='<div class="chartcard">'+(l.length?(con.length?'<div class="ct cifra"><b>'+con.filter(x=>x.avg>=x.goal).length+' de '+con.length+'</b> en su objetivo</div>':'')
       +'<div class="cs">Media de las últimas 4 semanas.'+(calor?' Más color, más cerca.':'')+'</div>'
       :'<div class="cs">Sin series de fuerza esta semana ni en las tres anteriores.</div>'+botonLlenar())
     +'<div class="mcuerpo"><div id="calor">'+calor+'</div>'
@@ -9304,13 +9317,15 @@ function musSemana(logs){const MG=muscGoal(),hoy=musculosHoy(logs).map(x=>x.key)
   const doce=muscles.some(k=>musAbiertos[k])?Array.from({length:MUS_SEMANAS},(x,i)=>MUS_SEMANAS-1-i).map(n=>({date:weekStart(n),m:seriesSemana(n,logs)})):[];
   const items=muscles.map(k=>{const x=ver(k),g=MG[k],name=MUSCNAME[k]||k,ab=!!musAbiertos[k];
     return {name:name,v:x.v,goal:g,cls:x.avg>=g?"ok":(x.avg>=g*0.6?"mid":"low"),
-      abre:' role="button" tabindex="0" data-mus="'+k+'" aria-expanded="'+ab+'" aria-label="'+name+': '+fmtC(x.v)+' '+plural(x.v,"serie","series")+', objetivo '+g+'" onclick="abreMusculo(\''+k+'\')"',
-      det:ab?doceSemanas(doce.map(w=>({date:w.date,v:w.m[k]||0})),g):''};});
-  return b+bars(items)+'<div class="cs">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.'+(goalPref()==="salud"?' No hace falta llegar a todas: cada serie suma.':' La meta busca el máximo: desde unas 4 series ya se nota.')+'</div>'+(musSem?'':masCortos(logs));}
-/* la curva de las 12 semanas de un musculo, con la de hoy a medias */
-function doceSemanas(l,g){const m=Math.round(l.reduce((s,x)=>s+x.v,0)/l.length*10)/10;
+      abre:' role="button" tabindex="0" data-mus="'+k+'" aria-expanded="'+ab+'" aria-label="'+name+': '+fmtC(x.v)+' '+plural(x.v,"serie","series")+(g?', objetivo '+g:'')+'" onclick="abreMusculo(\''+k+'\')"',
+      det:ab?doceSemanas(doce.map(w=>({date:w.date,v:w.m[k]||0})),g,k):''};});
+  return b+bars(items)+'<div class="cs">Barra = series de '+(musSem?'esa':'esta')+' semana · la marca es tu objetivo semanal. Toca un músculo para ver sus 12 semanas.'+(goalPref()==="salud"?' No hace falta llegar a todas, y pasarte también suma.':' La meta busca el máximo: desde unas 4 series ya se nota.')+'</div>'+(musSem?'':masCortos(logs));}
+/* la curva de las 12 semanas de un musculo, con la de hoy a medias. En salud la fila no pide mas
+   al que ya llega; quien lo quiera lo tiene aqui (HU-100) */
+function doceSemanas(l,g,k){const s=goalPref()==="salud",p=s&&planMus(k),m=Math.round(l.reduce((s,x)=>s+x.v,0)/l.length*10)/10;
   return '<div class="musdet">'+chart(l,"",{goal:g,baseline:false,fmt:v=>fmtC(v)+" "+plural(v,"serie","series")})
-    +'<div class="cs">Media '+fmtC(m)+' · objetivo '+g+' · '+l.filter(x=>x.v>=g).length+' de '+l.length+' semanas cumplidas</div></div>';}
+    +'<div class="cs">Media '+fmtC(m)+(g?' · objetivo '+g+(s?'':' · '+l.filter(x=>x.v>=g).length+' de '+l.length+' semanas cumplidas'):' '+plural(m,"serie","series")+' por semana')+'</div>'
+    +(p&&p.mas?'<button type="button" class="minibtn" aria-label="Agregar otro ejercicio: '+MUSCNAME[k]+'"'+abreMas(k)+'>'+ic("plus","xs")+' Agregar otro ejercicio</button>':'')+'</div>';}
 /* repinta solo la semana y deja el foco en lo que se toco */
 function pintaMusculos(sel){const el=document.querySelector("#musTodos .pgc");if(!el)return;
   el.innerHTML=musSemana(loadLogs());const f=el.querySelector(sel);if(f)f.focus({preventScroll:true});}

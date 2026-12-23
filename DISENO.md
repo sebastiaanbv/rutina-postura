@@ -317,7 +317,7 @@ Cabecera con título a 30 px y **anillo de avance**. Los ejercicios en **una tar
 
 La fila **no despliega nada**: tocarla entra al ejercicio. Hasta v26 abría un panel acordeón con los pasos, la figura, el vídeo, la curva y los ajustes — una vista previa que obligaba a mirar el ejercicio antes de hacerlo y partía cada dato en dos sitios. Ahora todo eso vive dentro, y la lista vuelve a ser lo que dice ser: una lista.
 
-**Lo que agregas entra en su sitio, no al final** (HU-86). `colocaEn(k,id)` lo decide como un entrenador: calentar primero; lo que pide más fuerza, antes; lo pequeño, tras lo grande del mismo músculo y nunca delante de algo que lo necesita; pantorrilla, antebrazo y abdomen después; estirar al cierre. Debajo de la fila nueva, una sola vez, el porqué en una frase, con «Mover» y, si otro de la rutina hace lo mismo, «Turnarlo con …». Con el `+` de los opcionales la página no se mueve; desde la hoja, va hasta él. Los que se agregaron antes al final no se mueven solos: una línea ofrece «Ordenar», con vista previa y «Deshacer». Para que el orden que se ve y el que se ejecuta no puedan divergir, los dos salen de `routineBuckets(k)`.
+**Lo que agregas entra en su sitio, no al final** (HU-86). `colocaEn(k,id)` lo decide como un entrenador: calentar primero; lo que pide más fuerza, antes; lo pequeño, tras lo grande del mismo músculo y nunca delante de algo que lo necesita; pantorrilla, antebrazo y abdomen después; estirar al cierre. Debajo de la fila nueva, una sola vez, el porqué en una frase, con «Mover» y, si otro de la rutina hace lo mismo, «Turnarlo con …». Con el `+` de los opcionales la página no se mueve; desde la hoja, va hasta él. Los que se agregaron antes al final no se mueven solos: una línea ofrece «Ordenar», con vista previa y «Deshacer». Entre los grandes va primero **el que más pide** (HU-100, `ordenRecomendado`), con la pierna por delante a igual descanso; las series que suma su músculo solo desempatan. Antes mandaban ellas, y dos remos se ponían antes que el hack squat. Las de la app conservan su orden. Si la rutina nace de un motivo («me cuesta levantarme de la silla»), el entrenador lo da en `primero` y ese abre la sesión, tras el calentamiento. Para que el orden que se ve y el que se ejecuta no puedan divergir, los dos salen de `routineBuckets(k)`.
 
 Estados de la fila: pendiente · **siguiente** (filo de color, la figura grande y animada) · hecha (encoge: se ocultan objetivo y etiquetas, el mapa se atenúa, a 71 px). **En el detalle hay un solo primario sólido, el botón fijo de abajo** (§6), que nombra la rutina en corto: «Empezar Fuerza A».
 
@@ -455,7 +455,7 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 ### Progreso
 **Tres vistas, cada una con una pregunta** (HU-81): **Resumen**, si vas bien y qué hacer ahora; **Ejercicios**, cómo va cada uno; **Cuerpo**, peso, medidas y fotos, con registrar lo primero. El selector (`#progVistas`, pestañas con flechas del teclado) recuerda la última en `rp_prefs.progVista`. Solo se pinta la que se ve, y ninguna pasa de dos pantallas a 390 × 844. Lo que explica o se mira poco va en un plegado (`plega`, `filaPlega`): su fila ya da la cifra, y al repintar sigue como estaba. `irA("progress", id)` abre la vista y el plegado de ese bloque sin cambiar la recordada: un bloque nuevo fuera de Resumen se apunta en `PROG_DONDE`.
 
-**Qué hacer ahora enseña dos cosas como mucho**, la más importante primero, y el resto en «Ver más (N)»: la propuesta del asistente que espera respuesta, un ejercicio estancado, el punto débil si hay algo que sumar, y la revisión si solo se ofrece. Al tocar una, nada cambia de sitio bajo el dedo; lo resuelto baja la próxima vez que se entra.
+**Qué hacer ahora enseña dos cosas como mucho**, la más importante primero, y el resto en «Ver más (N)»: la propuesta del entrenador que espera respuesta, un ejercicio estancado, el punto débil si hay algo que sumar, y la revisión si solo se ofrece. Al tocar una, nada cambia de sitio bajo el dedo; lo resuelto baja la próxima vez que se entra.
 
 **Empieza por lo que importa a cada objetivo** (HU-68). El orden sale de una tabla, `PROG_ORDEN`, por objetivo, vista y columna, y cada bloque es una función de `PROG_BLOQUES` que recibe lo leído una vez y devuelve su HTML (o nada). En **masa**, Resumen abre con el índice de fuerza y Ejercicios con la sobrecarga y los récords. En **salud** manda la constancia: Resumen abre con la semana, y el índice de fuerza es la última fila, plegada; Ejercicios empieza por la lista. El hero oscuro es siempre el primer bloque de Resumen y solo hay uno (§2).
 
@@ -475,19 +475,22 @@ A su lado, **Registrar actividad** (HU-26) anota lo hecho fuera de la app: camin
 
 **Las curvas tienen periodo** (HU-48): «3 m», «1 año» o «Todo», el mismo para la ficha, el guiado y el peso corporal, en `rp_prefs.chartRange`; sin elegir, 3 m. Una fecha de otro año lleva el año («22/12/25»). El cambio que acompaña a la curva es el de lo que se ve; el récord, el de siempre. Lo de fuera del periodo no se borra: si no hay nada dentro, la tarjeta lo dice y remite a uno más largo. Con más de 60 puntos sale uno por semana, el más alto, y lo dice al pie. La del peso es la media de 7 días de cada pesaje.
 
-**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral, 4,5 de 12 series/semana» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, no hay nada que sumar y se dice qué falta: cuatro semanas completas (se empezó hace menos), que acabe esta (las cuatro de antes sí llegaban), sesiones, si de verdad faltan, o que se hicieron cortas o adaptadas. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Con botón va en «Qué hacer ahora»; sin él, al pie de Series por músculo.
+**El punto débil dice de quién es la falta y qué hacer** (HU-36). Bajo «Tu punto débil: Hombro lateral, 4,5 de 12 series/semana» se mira lo que pone el plan (`plannedSets`, con el mismo reparto por músculo que `muscleSets`). Si llega al objetivo, no hay nada que sumar y se dice qué falta: cuatro semanas completas (se empezó hace menos), que acabe esta (las cuatro de antes sí llegaban), sesiones, si de verdad faltan, o que se hicieron cortas o adaptadas. Si no llega, un botón: «Sumar 1 serie a Elevaciones laterales en Empuje», como mucho dos sobre las del programa. En salud no se suben series: se agrega un opcional de la rutina. Se deshace en el aviso, o con «Volver a las sugeridas». Con botón va en «Qué hacer ahora»; sin él, al pie de Series por músculo. En salud el pie no sale (HU-100): lo dice su fila, una vez, y en ninguna parte se lee «no llega al objetivo».
 
 El radar de estancamiento respeta el objetivo: en salud mantener es un logro, así que no marca lo que se mantiene en el tope del rango o por encima, y solo marca si las tres últimas sesiones **bajan** del mejor (más de un 0,5 %), no si se quedan igual. En masa marca, como siempre, tres sesiones sin superarlo. Los dos criterios salen de `REGLAS` (§8, Modo guiado). En los dos objetivos la ventana del mejor empieza **tras la última vuelta de un parón** (un hueco de más de `paronDias` entre dos sesiones) **o de la bajada tras dos sesiones por debajo del mínimo** (o de un cambio de banda, HU-40): el peso de antes no es el que batir cuando la app acaba de proponer bajarlo, y con menos de cuatro sesiones desde la vuelta no marca. Una bajada por cuenta propia, que no viene de un parón ni de dos fallos, no corta. Las sesiones de una **semana de descarga** (HU-44) no entran en la cuenta, ni para marcar ni para cortar. Si tras los dos fallos la app no pudo bajar el peso (la más ligera, una bajada de más del 25 % o sin carga) y se siguió con el mismo, también corta. Y no marca lo que sigue a la app cuando ella misma propone mantener: lo sin carga en su techo (tope+2, o lo marcado `sinPasarTope`) y aquello para lo que `todayTarget` dice hoy mantener, hacerlo más difícil, no forzar por molestia o volver suave de un parón (`appMantiene`). Su consejo habla de peso solo a las filas de peso; a las de reps, de una variante más fácil.
 
 **Cada fila de «Estancado» aplica su salida con un toque** (HU-45): «Bajar 10 %» (solo con peso, y si hay uno que no quite más de un cuarto), «Una serie más» (tres semanas) y «Cambiar», que abre la hoja de siempre con una sola pregunta, «Siempre en Empuje», y sin ninguno de los que las rutinas de Gimnasio no llevan. Todas se deshacen. Elegida una, la fila la dice con su fecha («Bajaste el 14/10: la próxima vez, 45 kg») y no ofrece otra hasta las 4 semanas: si entonces sigue en el radar, avisa y vuelve a ofrecer.
 
-**Series por músculo dice cuántos cumplen y enseña los tres más cortos** (HU-81), junto al cuerpo coloreado (`cuerpoCalor`); los demás, en «Ver los N músculos, por semanas». **Ahí se mira también hacia atrás** (HU-46): las flechas llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes: cobalto si llega al objetivo y neutro (`--ctl-line`) si no; lo largo que es ya dice cuánto falta, y un rojo por no llegar regañaría; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza.
+**Series por músculo dice cuántos cumplen y enseña los tres más cortos** (HU-81), junto al cuerpo coloreado (`cuerpoCalor`); los demás, en «Ver los N músculos, por semanas». **Ahí se mira también hacia atrás** (HU-46): las flechas llevan hasta 11 semanas atrás («semana del 6 oct»); en los extremos se quedan apagadas, sin moverse de sitio. Las filas y su orden son los de esta semana en todas, para comparar sin buscar. El color de cada barra es la media de esa semana y las tres de antes: cobalto si llega al objetivo y neutro (`--ctl-line`) si no; lo largo que es ya dice cuánto falta, y un rojo por no llegar regañaría; «Tu punto débil» habla siempre de hoy. Tocar un músculo abre sus 12 semanas ahí mismo, con la línea del objetivo y «Media 6,8 · objetivo 16 · 3 de 12 semanas cumplidas». La semana en curso y las que no tienen series cuentan: es la media de lo que se ve dibujado. La semana y las curvas abiertas viven en memoria y no se guardan. En el resumen del mes, «Bajo objetivo este mes: Isquios (6/sem)» lista los que no llegan, el más corto primero, desde el día 7 y si hubo alguna serie de fuerza; en salud no sale, ni al abrir un músculo la cuenta de semanas cumplidas.
 
 **Que falten sesiones no es lo mismo que un plan que no llega** (HU-97). Bajo cada una de esas barras, una línea: «Con tu plan completo llegas» o, si ni haciéndolo entero (`plannedSets`) se alcanza la meta, «+ Tu plan da 4 · Completar», y la fila entera es el botón. Con una molestia anotada en ese músculo, aunque fuera con otro ejercicio, la fila dice «Con molestia: no sumes aún» y nada propone sumarle, tampoco «Tu punto débil». Y al revés: lo que carga de paso una zona con molestia (`sinDolor`) no se ofrece para sumar series por ningún camino, ni al completar otro músculo, ni en un estancado, ni en el guiado, ni en la revisión de la semana, ni por el entrenador (`dosis`): a mano, sí. Los demás a los que el plan no llega, también los que ni toca, salen en una línea al pie del plegado. El toque abre la hoja de «Agregar ejercicio», sin salir de Progreso, con solo lo que trabaja ese músculo de lleno y su material (`paraMus`, `bibMus`), y ya con rutina: la de su plan que más lo trabaja si ese día aún le caben series, si no la de su zona (`rutinaPara`). Ganando músculo, lo primero es «Sumar 1 serie a…». La persona elige, y el aviso trae «Deshacer». **No se ofrece** en la semana de descarga ni si hay una molestia anotada en ese músculo; lo que no hace y lo que carga una zona con molestia no salen. Nada cambia solo: ni las rutinas de fábrica ni las guardadas.
 
 **Solo suma lo que es de fuerza** (v52). Un ejercicio agregado de estirar, movilidad, equilibrio o cardio (`SIN_SERIES`, por su `pat`) enseña su músculo en el mapa pero no reparte series: diez estiramientos de isquios no son diez series de isquios. Los de la app ya eran así.
 
-**La meta orienta, no examina.** Al pie de las barras, donde se explica la marca: «La meta busca el máximo: desde unas 4 series ya se nota» o, en salud, «No hace falta llegar a todas: cada serie suma». No se habla de déficit ni de mínimos.
+**La meta orienta, no examina.** Al pie de las barras, donde se explica la marca: «La meta busca el máximo: desde unas 4 series ya se nota» o, en salud, «No hace falta llegar a todas, y pasarte también suma». No se habla de déficit ni de mínimos.
+
+**En salud, quien cumple su plan cumple las metas** (HU-100, `MUSCGOAL_SALUD`). El plan de Casa hecho entero llegaba a 3 de 13: la app suspendía lo que ella misma puso. Ahora la meta es desde donde ya rinde: 4 series por semana en pecho, espalda, cuádriceps y glúteo, 3 en isquios y 2 en hombros, bíceps y tríceps, que es lo que esas mismas series les dejan. Gemelo, aductores y trapecio no tienen meta (`0`): lo que se haga se ve, sin marca ni cifra que alcanzar. Una prueba comprueba que el plan de fábrica las cumple todas. La semana de hoy, a medias, no resta: si las cuatro anteriores dan más, valen esas. **Quien quiera más** lo tiene en el plegado, «Si quieres más, toca uno para agregarlo a tu plan», y al abrir cualquier músculo, «Agregar otro ejercicio»; nunca donde hay una molestia ni en descarga. En masa no cambia nada.
+Fuentes: con 4 series semanales por grupo ya se gana fuerza y músculo (Iversen 2021, *Sports Med*), y pocas series dan casi la misma fuerza que muchas (Ralston 2017, *Sports Med* 47:2585); en mayores el volumen bajo ya mejora función y masa, y para más fuerza ayuda subirlo (*Sports Med* 2025;55:167-192), por eso se puede pedir más.
 
 Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo pasa a cada análisis (`strengthIdx`, `strengthSpark`, `overloadIndex`, `stalled`, `prFeed`, `muscleSets`, `monthSummary`), que solo lo leen, nunca lo modifican. Un bloque nuevo recibe ese `logs`; no llama a `loadLogs()`. Sin el argumento, cada análisis lo lee él mismo, igual que `exChart`.
 
@@ -496,15 +499,15 @@ Se pinta con **una sola lectura de `rp_logs`**: `renderProgress` lo lee y se lo 
 **Donde trabaja el cuerpo, la fuerza cuenta el cuerpo** (HU-51). En los fondos, y en un ejercicio propio con «Cuenta mi peso corporal» (`bw:true`), la carga que mide fuerza es el lastre más el último pesaje hasta ese día (`cargaEf`, `pesoEn`): el índice, la curva de peso y de 1RM, los récords, Estancado y la sobrecarga. **Los kg levantados, la propuesta de peso y lo que se lee de cada serie siguen siendo el lastre** («5 kg × 8»); la curva dice «con tu peso corporal». Las sesiones de antes de pesarse usan el primer pesaje, y sin ninguno todo queda como sin esta regla. La sobrecarga compara sus dos sesiones con el mismo peso corporal, y en salud Estancado también: ni engordar es progresar ni adelgazar es perder fuerza.
 
 ### Ajustes
-**Una lista de temas, no una página** (HU-80). Cabe en pantalla y media de teléfono, y contesta una sola pregunta: cómo está puesto cada ajuste. Cuatro grupos: **tu entrenamiento** (objetivo, material y pesos, rutinas que usas, ejercicios que no haces y, en masa, semana de descarga) · **durante el entreno** (pantalla encendida, aviso del descanso, sonido y vibración) · **asistente y recordatorios** · **esta app** (tema, copia y datos, acerca de).
+**Una lista de temas, no una página** (HU-80). Cabe en pantalla y media de teléfono, y contesta una sola pregunta: cómo está puesto cada ajuste. Cuatro grupos: **tu entrenamiento** (objetivo, material y pesos, rutinas que usas, ejercicios que no haces y, en masa, semana de descarga) · **durante el entreno** (pantalla encendida, aviso del descanso, sonido y vibración) · **entrenador y recordatorios** · **esta app** (tema, copia y datos, acerca de).
 
 - **La fila** (`.ajfila`, 52 px): icono, nombre y, a la derecha, el valor de ahora; el que no cabe baja bajo el nombre. Tocarla abre su tema. Lo que es un solo interruptor, y el tema claro u oscuro, se cambian en la propia fila.
-- **Lo que pide atención se ve sin abrir nada**: el valor pasa a tinta plena con el icono de alerta, en neutro (§2). Son la copia vieja o que falta (la misma regla que Inicio, `backupNag`), el historial casi lleno, los avisos encendidos sin permiso, los recordatorios sin hora o sin días, y el asistente sin tu permiso o con el tope gastado.
+- **Lo que pide atención se ve sin abrir nada**: el valor pasa a tinta plena con el icono de alerta, en neutro (§2). Son la copia vieja o que falta (la misma regla que Inicio, `backupNag`), el historial casi lleno, los avisos encendidos sin permiso, los recordatorios sin hora o sin días, y el entrenador sin tu permiso o con el tope gastado.
 - **El tema** ocupa la pantalla con su título y «Volver». Va en el historial (`{v:"settings",t:tema}`): el atrás vuelve a la lista por donde iba, con el foco en su fila, o a la pantalla que lo abrió. Tocar la pestaña vuelve a la lista. Las opciones son las tarjetas de la primera vez (`ajOpciones`), con una línea de qué hace cada una.
 - **Añadir un ajuste** es una entrada en `TEMAS`, su fila en `listaHTML` y su función en `PON`, que comprueba, guarda y dice si quedó sin mirar la pantalla. `renderSettings` no hace nada con otra pestaña delante.
 - La **zona de borrado** cierra «Copia y datos»: «Borrar todos mis datos» es el último control de ese tema y no está en ningún otro sitio.
 
-**Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el asistente, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
+**Los textos se entienden sin saber de informática**: «este teléfono», no «dispositivo»; «Hacer copia» y «Restaurar una copia», no «exportar» e «importar»; nunca dónde se guarda por dentro ni de qué servidor viene la app. La única excepción es el entrenador, que nombra la Consola de Anthropic porque hay que ir allí a por la clave.
 
 El objetivo y el material son los de la primera vez. La ayuda del objetivo dice todo lo que cambia: el ritmo al que propone subir, las series por músculo y cómo lee Progreso la fuerza y el peso.
 
@@ -530,10 +533,12 @@ El objetivo y el material son los de la primera vez. La ayuda del objetivo dice 
 
 **Las mancuernas que tienes** son las de casa. Con el material en «Gimnasio» solo cuentan en las rutinas de casa: el gimnasio tiene todas. Sin material (datos de v36 o anteriores), mandan donde mandaban. Los pesos se leen con la coma decimal española cuando no hay duda («2,5» son 2,5 kg; «1,2,3», tres pesos; con espacios, «1,5 2 3»), y lo que no se entiende (letras, «1-2-3», 0 kg, «1,5,2,5») no se adivina: no se guarda y se avisa, en Ajustes sin tocar la lista ni el campo, y en la primera vez al llegar a Inicio.
 
-### Asistente
-Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
-ni huecos. Se activa en su tema de Ajustes, «Asistente con Claude»: el estado en una
-línea, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
+### Entrenador
+**Un solo nombre, «Entrenador», en todo lo que se lee** (HU-100), también en `aria-label` y en los avisos: la
+charla, lo que se dicta, los comentarios y las revisiones son del mismo. «Asistente» queda solo por dentro: la clave
+del tema en Ajustes, los comentarios del código y las historias de abajo. Opcional y apagado de fábrica (HU-06a): sin él, cada pantalla es la de siempre, sin botones grises
+ni huecos. Se activa en su tema de Ajustes, «Entrenador con Claude»: el estado y dónde
+está cada ayuda, en pocas líneas, la clave de la API (tras guardarla solo se ven sus 4 últimos caracteres, con «Probar clave»,
 que no gasta, y «Quitar clave»), qué se envía con «Acepto», el modelo con su precio y el tope del
 mes con lo gastado. «Qué se envía» es un resumen (HU-80: cuándo, qué, qué nunca, quién lo recibe) y,
 plegado en la misma tarjeta y encima de «Acepto», el detalle entero función por función (`IA_ENVIA`).
@@ -541,7 +546,7 @@ Si cambia uno, se repasa el otro.
 
 - **Cuándo se ve.** Sus botones solo salen con clave, permiso de la versión vigente, tope sin gastar
   y conexión, y aparecen o desaparecen solos al irse y volver la red.
-- **Color.** Lo que dice el asistente va en el azul de información (la nota `.qwhy`: `--primary-tint`
+- **Color.** Lo que dice el entrenador va en el azul de información (la nota `.qwhy`: `--primary-tint`
   con `--primary-ink`, §2) y con su rótulo. No hay color nuevo.
 - **Voz (§11).** Cada error dice qué pasó y qué hacer, nunca con el contenido del error: sin red,
   tiempo agotado, clave que no funciona, sin saldo, límite de gasto de la cuenta, demasiadas
@@ -552,8 +557,8 @@ Si cambia uno, se repasa el otro.
   Durante una llamada, «Pensando…» con «Cancelar». Lo que propone se confirma siempre: nada se
   guarda sin un toque.
 - **Confianza.** Ningún texto del modelo se pinta sin `esc()`, nada sale sin el permiso y la copia
-  de seguridad no lleva nada del asistente.
-- **Entrenador (HU-89, HU-91, HU-92).** Una sola conversación para todo: preguntar, contar lo que se
+  de seguridad no lleva nada de esto.
+- **La charla (HU-89, HU-91, HU-92).** Una sola conversación para todo: preguntar, contar lo que se
   hizo y cambiar rutina, semana, calendario, progreso o ajustes. Vive en `entrenador.js`, que se baja al
   usarlo; el porqué, en `docs/ia-claude.md` §9.5.
   - **El botón** es el único círculo de la barra, en cobalto y en el centro, sin rótulo a la vista
@@ -585,10 +590,10 @@ Si cambia uno, se repasa el otro.
   «Cambiar», que abre la lista de lo permitido en la misma hoja: un `<select>` no cabe a 320 px con
   la letra grande), sus cifras en campos y una × para quitarla. Lo que se marca solo como hecho (por
   tiempo, o sin carga declarada) lo dice en la fila. Debajo, «No entendí» con lo que no pasó los
-  validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del asistente» y,
+  validadores y su motivo. Encima de todo, la nota azul con su rótulo «Sugerencia del entrenador» y,
   si el texto habla de dolor, antes que nada, la línea fija de consulta en la caja de aviso.
   «Guardar N series», «Corregir el texto» y «Cancelar».
-- **Comentario al terminar (HU-06c).** «Comentario del asistente» va en la pantalla de fin, debajo de
+- **Comentario al terminar (HU-06c).** «Comentario del entrenador» va en la pantalla de fin, debajo de
   todo lo de la sesión y pequeño: «Volver al inicio» sigue siendo el botón principal. El comentario
   se pinta en ese mismo sitio, sin hoja: la nota azul con su rótulo y como mucho tres puntos con su icono
   (trofeo, alerta, bombilla). La línea fija de consulta, si toca, va antes que la nota.
@@ -684,7 +689,7 @@ apunta una serie**: lo que se registra, se registra mirando.
 - **Avisos**: los mensajes no destructivos salen por el `toast()` propio, no por `alert()`. Los
   **10** `confirm()` que quedan son todos de quitar algo que no vuelve —borrar
   una sesión del calendario, quitar una rutina o una actividad anotadas a mano, borrar todas las series de un
-  ejercicio en un día, un ejercicio propio, un pesaje, una foto (HU-52), la clave del asistente y los dos de borrarlo
+  ejercicio en un día, un ejercicio propio, un pesaje, una foto (HU-52), la clave del entrenador y los dos de borrarlo
   todo— y ahí el diálogo del sistema es una ventaja: cuesta más pulsarlo por accidente
   (`tests/pruebas_mapa.js` compara este número con el código). Restaurar una copia no usa
   `confirm()`: su hoja dice qué hace cada salida (HU-67); descartar la sesión tampoco, se pregunta
@@ -1977,7 +1982,7 @@ avisos y Ajustes.
 
 El asistente con Claude: la base (HU-06a). Es la parte que no se ve: dónde vive la clave, qué se
 acepta, cuánto se gasta y cómo se llama a la API, para que cada función del asistente solo tenga que
-pedir y validar. Cómo se ve, en §8 «Asistente».
+pedir y validar. Cómo se ve, en §8 «Entrenador».
 
 - **La clave, en el teléfono y fuera de la copia.** `ia_clave`, `ia_ajustes` (`{modelo, tope_usd,
   consentimiento:{v, fecha}}`) e `ia_gasto` (`{mes, usd, llamadas, por_funcion}`) no empiezan por
@@ -3643,7 +3648,7 @@ caché. Las figuras no: se renombran.
 - **Aviso de copia de seguridad** en Inicio (≥5 sesiones y 14 días sin exportar) y «Última
   copia: hace N días» en Ajustes. `rp_lastexport`.
 - **Objetivo por teléfono** en Ajustes: «Ganar músculo» (`MUSCGOAL`) o «Salud y mantenimiento»
-  (`MUSCGOAL_SALUD`, ~⅓ del volumen). Resuelve las barras siempre bajas en el teléfono de la madre.
+  (`MUSCGOAL_SALUD`, ~⅓ del volumen; desde HU-100, desde 4 series en los grandes). Resuelve las barras siempre bajas en el teléfono de la madre.
 - **Nota fija por ejercicio** (`rp_notes`) en el guiado: ajuste de máquina, agarre. Reaparece
   cada vez que sale ese ejercicio.
 - **Mancuernas que tienes** (Ajustes, `rp_prefs.pesosDB`). Con 1-2-3 kg cualquier salto pasa del

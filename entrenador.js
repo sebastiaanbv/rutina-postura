@@ -84,11 +84,11 @@ Cuenta por músculo y semana: 1 por serie si es el principal, 0,5 si ayuda (un p
 | Empieza, o vuelve tras meses | 4–8 [P] |
 | Ya entrena seguido y quiere músculo | 10–14 [F] |
 | Uno o dos músculos prioritarios | hasta 16–20 [D] |
-| Salud y mantenimiento | 4–8 en los grandes [P] |
+| Salud y mantenimiento | desde 4 en los grandes; más, si quiere [P] |
 
 Más series dan más músculo, pero cada una añade menos que la anterior [F]. Por encima de 25 casi no hay datos.
 
-Metas de la app. Músculo: pecho 14, espalda 16, cuádriceps, hombro lateral, bíceps y tríceps 12, hombro posterior 10, glúteo e isquios 8, gemelo y trapecio 6, hombro frontal 4, aductores 3. Salud: espalda 8, pecho, cuádriceps y glúteo 6, isquios, bíceps, tríceps, hombro lateral y posterior 4, gemelo 3, hombro frontal, aductores y trapecio 2. Son un norte, no un examen: con pocos días no se llega a todas, y eso no es fallar.
+Metas de la app. Músculo: pecho 14, espalda 16, cuádriceps, hombro lateral, bíceps y tríceps 12, hombro posterior 10, glúteo e isquios 8, gemelo y trapecio 6, hombro frontal 4, aductores 3. Salud: pecho, espalda, cuádriceps y glúteo 4, isquios 3, hombros, bíceps y tríceps 2; gemelo, aductores y trapecio, sin meta. Son un norte, no un examen: con pocos días no se llega a todas, y eso no es fallar.
 
 Límites al proponer:
 - 2 a 4 series por ejercicio; 5 si está estancado; nunca más de 6.
@@ -215,7 +215,7 @@ Anota solo lo que dijo. Si falta un dato que cambia el registro (peso, series, q
 /* HU-90: como se usan los cuatro cambios de crear (al final de este archivo) */
 const ENT_ARMA=`# Crear ejercicios, rutinas y semanas
 - Lo que ya existe no se crea otra vez. Una rutina se arma con los ejercicios de la lista y con los de la biblioteca, por su clave: búscalos con buscar_ejercicio, por músculo o por nombre, antes de describir uno nuevo.
-- La app pone el orden, los pesos y, si no las das, las alternativas de otro aparato; también calcula los minutos. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. No des «primero» salvo que pida empezar por uno.
+- La app pone el orden, los pesos y, si no las das, las alternativas de otro aparato; también calcula los minutos. No escribas kilos en nombres ni en pasos. Tú eliges ejercicios, series, repeticiones y descansos. En «primero», el que pidió para empezar por él o el que es el motivo de la rutina: si le cuesta levantarse de la silla, sentarse y levantarse. Si no, null.
 - Mete el calentamiento en la lista. Una caminadora corta va con segundos.
 - Si dijo minutos, ponlos siempre: con eso se comprueba. Apunta al 95 %: ni pasarte ni dejarle media hora libre.
 - «Hazla de 40 minutos», «sin poleas» o «más de espalda» sobre una que ya tiene es rehacer_rutina: mira antes ver_rutina y manda la lista entera como debe quedar, con null en lo que no cambia. Conserva lo que ya progresa y quita primero lo secundario. Para solo hoy, adaptar_hoy.
@@ -352,7 +352,7 @@ function entVerHistorial(o){const de=o.desde==null?null:fechaDe(o.desde),a=o.has
 function entVerProgreso(){const hoy=muscleSets(dOffset(6),today()),ant=muscleSets(dOffset(34),dOffset(7)),g=muscGoal(),es=stalled(),pr=prReales(30),B=loadLogs(),
     pain=Object.keys(loadPain()).filter(id=>EX[id]&&molestiasDe(id));
   return ["Series por músculo (últimos 7 días | media de las 4 semanas de antes | lo que da su semana | meta):",
-    Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+fmtC(plannedSets(m))+" | "+g[m]).join("\n"),
+    Object.keys(g).map(m=>MUSCNAME[m]+": "+fmtC(hoy[m]||0)+" | "+fmtC((ant[m]||0)/4)+" | "+fmtC(plannedSets(m))+" | "+(g[m]||"sin meta")).join("\n"),
     "Récords en 30 días: "+(pr.slice(0,8).map(p=>entNom(p.id)+" "+conComa(p.txt)+" ("+p.date+")").join("; ")||"ninguno")+".",
     "Estancados: "+(es.map(x=>x.id+" ("+x.sesiones+" sesiones, última "+entSeries(x.id,((B[x.id]||[]).slice(-1)[0]||{}).sets)+")").join("; ")||"ninguno")+".",
     pain.length?"Con molestia anotada en 4 semanas: "+pain.map(id=>id+" ("+molestiasDe(id)+" "+plural(molestiasDe(id),"vez","veces")+")").join(", ")+".":"Sin molestias anotadas en 4 semanas."].join("\n");}
@@ -1294,16 +1294,16 @@ function entIdeas(){const v=(document.querySelector(".view.active")||{}).id,k=(v
     :["¿Qué me toca hoy y por qué?","Registra lo que hice ayer: ","Ármame una rutina: "];}
 function entIdea(i){const t=entIdeas()[i],el=$("entTxt");if(!t||entDoble())return;if(/: $/.test(t)&&el){el.value=t;entCrece(el);el.focus();el.setSelectionRange(t.length,t.length);entBoton();}else entEnvia(t);}
 /* sin clave, sin permiso o sin saldo del mes: que falta y donde se arregla */
-function entFalta0(){return !iaClave()?["Tu entrenador responde con Claude, usando una clave tuya.","Créala en la Consola de Anthropic, pégala en Ajustes, en Asistente, y acepta lo que se envía."]
-  :!iaConsentido()?["Ahora también se le puede hablar al entrenador, y para eso se envían más datos tuyos.","Mira cuáles en Ajustes, en Asistente, y acéptalo si te parece bien."]
-  :iaGasto().usd>=iaTope()?["Llegaste al tope de gasto de este mes.","Súbelo en Ajustes, en Asistente, o espera al mes que viene."]:null;}
+function entFalta0(){return !iaClave()?["Tu entrenador responde con Claude, usando una clave tuya.","Créala en la Consola de Anthropic, pégala en Ajustes, en Entrenador, y acepta lo que se envía."]
+  :!iaConsentido()?["Ahora también se le puede hablar al entrenador, y para eso se envían más datos tuyos.","Mira cuáles en Ajustes, en Entrenador, y acéptalo si te parece bien."]
+  :iaGasto().usd>=iaTope()?["Llegaste al tope de gasto de este mes.","Súbelo en Ajustes, en Entrenador, o espera al mes que viene."]:null;}
 function entAAjustes(){const ya=ajTema==="asistente"&&$("settings").classList.contains("active");alVolver=()=>{if(!ya)irAjuste("asistente");};history.back();}
 function entOculta(){iaGuardaAjustes({sinBoton:true});entBotones();history.back();toast("Botón oculto. Vuelve cuando guardes una clave en Ajustes.",5000);}
 function entPanelHTML(){const l=entCambios(),g=iaGasto(),f=(g.por_funcion||{}).entrenador||{usd:0},e=entS.perr;
   return `<div class="entpanel"><h3 class="fl">Últimos cambios</h3>
     ${l.length?`<ul class="enthist">${l.map(c=>{const p=entPisado(c);return `<li><div><b>${c.txt.map(esc).join("<br>")}</b><div class="fh">${esc(mayus(entCual(ds(new Date(c.t)))))} a las ${horaDe(new Date(c.t))}${p?". Después cambió "+p+": ya no se puede deshacer aquí":""}</div>${e&&e.id===c.id?`<div class="caveatbox" role="alert">${esc(e.t)}</div>`:""}</div>${p?"":`<button type="button" class="minibtn" onclick="entAtras('${c.id}')" aria-label="Deshacer: ${esc(c.txt[0]||"")}">Deshacer</button>`}</li>`;}).join("")}</ul>`
       :`<div class="finempty">Todavía no has aplicado ninguno.</div>`}
-    <h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes el entrenador ha gastado ${iaUSD(f.usd)}; todo el asistente, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>
+    <h3 class="fl">Esta conversación</h3><div class="fh">Se guarda solo en este teléfono y no va en tu copia de seguridad. Este mes, hablar con el entrenador ha costado ${iaUSD(f.usd)}; con sus otras ayudas, ${iaUSD(g.usd)} de ${iaUSD(iaTope())}.</div>
     ${entS.vista.length?`<button type="button" class="minibtn danger" onclick="entBorra()">Borrar la conversación</button>`:""}
     <button type="button" class="btn sec" onclick="entPanel(false)">Volver</button></div>`;}
 function entPanel(v){entS.panel=v;entS.perr=null;entPinta(!v);enfocaTitulo($("entov"));if(v)$("entLog").scrollTop=0;}
@@ -1549,7 +1549,7 @@ const crS=(t,n)=>ENT_J.nul(ENT_J.s(t)),crI=t=>ENT_J.nul(ENT_J.i(t)),
   CR_LISTA=ENT_J.l(ENT_J.o(Object.assign({ejercicio:ENT_J.s("Id, clave de la biblioteca o nombre de uno de nuevos.")},CR_DOSIS,{alternativas:ENT_J.nul(ENT_J.l(ENT_J.s(""),"Hasta 3 que hagan lo mismo con otro aparato."))})),"Todos, con el calentamiento. Lo que vaya en null queda como lo tiene la app."),
   CR_MINUTOS=crI("Los que tiene. null si no lo dijo."),CR_APARATOS=ENT_J.nul(ENT_J.l(ENT_J.e(Object.keys(EQ),""),"Solo si para esto cuenta con otros. Vacía: sin aparatos.")),
   /* sin repetir en cada uno los valores, que ya van en crear_ejercicio: la lista fija se paga en cada vuelta */
-  CR_NUEVOS=ENT_J.l(ENT_J.o(Object.fromEntries(Object.keys(CR_DEF).map(k=>[k,Object.assign({type:CR_DEF[k].type},CR_DEF[k].items?{items:{type:"string"}}:{})]))),"Los que no están en la app ni en la biblioteca, con los campos y los valores de crear_ejercicio. Casi siempre, vacía."),CR_PRIMERO=crS("Solo si pidió empezar por ese."),
+  CR_NUEVOS=ENT_J.l(ENT_J.o(Object.fromEntries(Object.keys(CR_DEF).map(k=>[k,Object.assign({type:CR_DEF[k].type},CR_DEF[k].items?{items:{type:"string"}}:{})]))),"Los que no están en la app ni en la biblioteca, con los campos y los valores de crear_ejercicio. Casi siempre, vacía."),CR_PRIMERO=crS("El que pidió primero, o el motivo de la rutina."),
   CR_ADREDE=ENT_J.b("true solo si ya viste un «ojo» y la persona lo quiere así.");
 Object.assign(ENT_TIPOS,{
   crear_ejercicio:crTipo("Crea un ejercicio que no está en la app, o trae uno de la biblioteca, y lo pone en una rutina. De la biblioteca basta el nombre y la clave. También sirve para que uno que ya está en la app sea alternativa o reemplazo de otro: nombre es su id, y lo demás null.",

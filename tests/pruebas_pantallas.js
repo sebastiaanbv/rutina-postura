@@ -2357,7 +2357,8 @@
       test("con datos de v35 se recorre entero sin errores",async app=>{
         for(const D of [F.dueno(),F.madre()]){pon(app,D);
           for(let n=0;n<11;n++)antes(app).click();expect(quieta(antes(app))).toBe(true);app.$$("#musTodos .mrow").map(r=>r.dataset.mus).forEach(k=>toca(app,k));
-          expect(app.$$("#musBloque .musdet svg").length).toBe(app.$$("#musTodos .mrow").length);}});
+          /* una curva por musculo; el icono de «Agregar otro ejercicio» (HU-100) no es una */
+          const c=app.$$("#musBloque .musdet svg:not(.ic)");expect(c.length).toBe(app.$$("#musTodos .mrow").length);expect(c.filter(x=>/NaN|Infinity|undefined/.test(x.outerHTML))).toHaveLength(0);}});
     });
 
     escenario("Series por músculo · la curva de 12 semanas (HU-46)",F.vacio,()=>{
@@ -2395,9 +2396,11 @@
       test("lista los que no llegan, con la media por semana redondeada y el más corto primero",app=>dia(app,()=>{
         /* 14 dias = dos semanas. Isquios: 12 series, 6 por semana de 8. Pecho: 28, justo 14 */
         const L={[PB]:[reg("2026-09-30",9),reg("2026-10-01",10),reg("2026-10-06",10),reg("2026-10-13",8)],[CF]:[reg("2026-09-29",20),reg("2026-10-05",6),reg("2026-10-12",6)]};
-        ["masa","salud"].forEach(g=>{pon(app,datos(L,{rp_prefs:{goal:g}}));const e=esperado(app,HOY),l=leidos(app);
-          expect(l.slice().sort()).toEqual(e.map(x=>x.slice(0,2)).sort());
-          const falta=l.map(x=>{const y=e.find(z=>z[0]===x[0]);return y[2]-y[1];});expect(falta).toEqual(falta.slice().sort((a,b)=>b-a));});
+        pon(app,datos(L,{rp_prefs:{goal:"masa"}}));const e=esperado(app,HOY),l=leidos(app);
+        expect(l.slice().sort()).toEqual(e.map(x=>x.slice(0,2)).sort());
+        const falta=l.map(x=>{const y=e.find(z=>z[0]===x[0]);return y[2]-y[1];});expect(falta).toEqual(falta.slice().sort((a,b)=>b-a));
+        /* en salud no se dice: la meta esta en lo justo y el redondeo del mes suspenderia a quien cumple (HU-100) */
+        pon(app,datos(L,{rp_prefs:{goal:"salud"}}));expect(esperado(app,HOY).length).toBeGreaterThan(0);expect(txt(app.$("#progBody .msum"))).toContain("sesi");expect(mes(app)).toBe("");
         pon(app,datos(L));expect(mes(app)).toContain("Isquios (6/sem)");expect(mes(app)).not.toContain("Pecho");}));
       test("compara la media que se lee: 7,5 redondea a 8 y con objetivo 8 no sale",app=>dia(app,()=>{
         pon(app,datos({[CF]:[reg("2026-10-05",15)]}));expect(mes(app)).not.toContain("Isquios");

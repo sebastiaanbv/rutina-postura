@@ -235,6 +235,7 @@
     CELDA=/ \d+ récords?(?: [+−]\d+)?(?= Comparado)/;
   const DESCARGA="Siete días con la mitad de series y un 10 % menos de peso en las rutinas de fuerza, para recuperarte. Cuentan como entrenados, y después sigues desde donde ibas. Semana de descarga";
   const HU36={dueno:"Tu programa pone 9,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje",
+    /* en salud eso ya no se dice (HU-100): solo sirve para leer lo guardado */
     madre:"Tu programa pone 4 series/semana: no llega al objetivo.",
     dosAnos:"Tu programa pone 10,5 series/semana: no llega al objetivo. Sumar 1 serie a Elevaciones laterales en Empuje"};
   /* HU-39: tras la media, las tres zonas; y, en el veredicto, la que va por detras */
@@ -340,16 +341,24 @@
        ofrece sumarle, y lo dice su fila: ni acto arriba ni parrafo debajo */
     const duele=app.ev("dueleEn")(Object.keys(MN).find(k=>MN[k]===m[1]),Object.keys(app.w.loadPain())),
       sumar=/ Sumar 1 serie/.test(m[4]),debil=m[1]+" "+m[2]+" de "+m[3]+" series/semana",mus=saca("musculos"),ah=v.ahora||"";delete v.ahora;
+    const barras=mus.slice(mus.indexOf(" por semanas Esta semana ")+25),G=app.w.muscGoal(),N=MN,faltan=app.$$("#musTodos .filtros [data-mas]").map(x=>x.dataset.mas);
+    /* HU-100: en salud las metas son otras, y nadie sale como punto debil. Las barras, las mismas cifras de
+       los mismos musculos, y lo que se ofrece detras son los que faltan o los que no tienen meta */
+    if(salud){const [cifras,pie]=barras.split(/ (?=Barra = )/),[deAntes,pieAntes]=m[5].split(/ (?=Barra = )/),pares=t=>t.match(/[^\d]+ [\d,]+/g).map(x=>x.trim()).sort();
+      expect(pares(deAntes).length).toBeGreaterThan(5);expect(pares(cifras)).toEqual(pares(deAntes));expect(pie.indexOf(pieAntes)).toBe(0);
+      expect(ah+mus).not.toMatch(/punto débil|no llega/i);expect(sumar).toBe(false);expect(mus).toMatch(/ \d+ de \d+ en su objetivo /);
+      expect(faltan.length).toBeGreaterThan(0);faltan.forEach(k=>{const n=app.w.plannedSets(k);expect([k,G[k]?n<G[k]:n===0]).toEqual([k,true]);});
+      expect(pie.slice(pieAntes.length)).toBe(" No hace falta llegar a todas, y pasarte también suma. Si quieres más, toca uno para agregarlo a tu plan: "+faltan.map(k=>N[k]+(G[k]?" "+app.w.fmtC(Math.round(app.w.plannedSets(k)*10)/10)+" de "+G[k]:"")).join(" "));}
+    else{
     if(duele){expect(mus).toContain(" "+m[1]+" "+m[2]+" de "+m[3]+" Con molestia: no sumes aún ");expect(ah+mus).not.toContain("Tu punto débil");}
     else{expect(sumar?ah:mus).toContain("Tu punto débil"+(sumar?" "+debil+" ":": "+debil+".")+m[4]);
       expect((sumar?mus:ah).indexOf("Tu punto débil")).toBe(-1);}
     expect(mus).toContain(" "+m[1]+" "+m[2]+" de "+m[3]+" ");
     /* y las barras de esta semana, las mismas y en el mismo orden */
-    const barras=mus.slice(mus.indexOf(" por semanas Esta semana ")+25);expect(barras.slice(0,m[5].length)).toBe(m[5]);
+    expect(barras.slice(0,m[5].length)).toBe(m[5]);
     /* HU-97: detras, y solo eso, que la meta orienta y los demas a los que el plan no llega, con lo que da y su meta */
-    const G=app.w.muscGoal(),N=app.ev("MUSCNAME"),faltan=app.$$("#musTodos .filtros [data-mas]").map(x=>x.dataset.mas);
     expect(faltan.length).toBeGreaterThan(0);faltan.forEach(k=>expect([k,app.w.plannedSets(k)<G[k]]).toEqual([k,true]));
-    expect(barras.slice(m[5].length)).toBe((salud?" No hace falta llegar a todas: cada serie suma.":" La meta busca el máximo: desde unas 4 series ya se nota.")+" Tu plan tampoco llega en estos. Toca uno para completarlo: "+faltan.map(k=>N[k]+" "+app.w.fmtC(Math.round(app.w.plannedSets(k)*10)/10)+" de "+G[k]).join(" "));
+    expect(barras.slice(m[5].length)).toBe(" La meta busca el máximo: desde unas 4 series ya se nota. Tu plan tampoco llega en estos. Toca uno para completarlo: "+faltan.map(k=>N[k]+" "+app.w.fmtC(Math.round(app.w.plannedSets(k)*10)/10)+" de "+G[k]).join(" "));}
     /* cada estancado, con lo que decia; ahora salen todos, no solo cuatro */
     if(salvo.indexOf("estancado")<0){const e=viejo.estancado;expect(!!e).toBe(!!r.calculos.st.length);
       if(e){const [,exp,filas,cons]=/^(.*? ocho semanas\.) (.*) (Elige tú: .*)$/.exec(e);
